@@ -415,6 +415,7 @@ async function sendPaymentRequired(
     resource: {
       url: resourceUrl,
       description: (tool.description || `${tool.name} API`).slice(0, 480),
+      mimeType: "application/json",
       method: "POST",
     },
     accepts: [
@@ -422,7 +423,11 @@ async function sendPaymentRequired(
         scheme: "exact",
         network: "eip155:8453",
         asset: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
-        amount: String(Math.round(feeUsd * 1_000_000)),
+        amount: Math.round(feeUsd * 1_000_000),
+        amountAtomic: Math.round(feeUsd * 1_000_000),
+        maxAmountRequired: String(Math.round(feeUsd * 1_000_000)),
+        price_atomic: Math.round(feeUsd * 1_000_000),
+        price_usdc: feeUsd.toFixed(2),
         payTo: config.x402WalletAddress || "0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C",
         maxTimeoutSeconds: 60,
         extra: {
@@ -467,23 +472,15 @@ async function sendPaymentRequired(
 
   return c.json(
     {
+      x402Version: 2,
       error: "Payment required",
       description: `This is a premium tool. A flat $${feeUsd.toFixed(2)} USDC platform fee applies per call, collected only on successful delivery. Include a valid PAYMENT-SIGNATURE or X-PAYMENT header with an x402 payment payload to proceed.`,
+      resource: v2PaymentRequired.resource,
+      accepts: v2PaymentRequired.accepts,
       paymentRequired: v2PaymentRequired,
       payment: {
         x402Version: 2,
-        accepts: [
-          {
-            scheme: "exact",
-            network: "eip155:8453",
-            asset: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
-            amount: String(Math.round(feeUsd * 1_000_000)),
-            payTo: config.x402WalletAddress || "0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C",
-            maxTimeoutSeconds: 60,
-            extra: {},
-            extensions: bazaarExtension,
-          },
-        ],
+        accepts: v2PaymentRequired.accepts,
       },
       extensions: bazaarExtension,
     },
