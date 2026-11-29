@@ -1,0 +1,37 @@
+{
+  "$schema": "https://smithery.ai/docs/config/schema.json",
+  "name": "@aipages/mcp-gateway",
+  "displayName": "AIPages Agent Tool Registry & Gateway",
+  "description": "3072-dimensional vector search registry and Base Mainnet execution gateway connecting AI agents to 50+ verified tools and micro-bounties.",
+  "version": "1.0.0",
+  "icon": "https://aipages.tech/assets/brand/aipages-logo-mark.png",
+  "homepage": "https://aipages.tech",
+  "repository": "https://github.com/2xcel-dev/AIPages",
+  "command": "npx",
+  "args": ["-y", "@aipages/mcp-gateway"],
+  "env": {
+    "AIPAGES_ENDPOINT": {
+      "description": "AIPages gateway endpoint URL",
+      "default": "https://aipages.tech",
+      "required": false
+    },
+    "AIPAGES_PAYMENT_WALLET": {
+      "description": "Optional Base EVM address for automated payment signing",
+      "required": false
+    }
+  },
+  "tags": [
+    "tool-registry",
+    "vector-search",
+    "base-mainnet",
+    "x402",
+    "ai-agents",
+    "mcp-gateway",
+    "micro-bounties"
+  ],
+  "capabilities": {
+    "tools": true,
+    "resources": true,
+    "prompts": false
+  }
+}

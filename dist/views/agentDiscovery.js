@@ -1,5 +1,7 @@
 import { deriveReliability } from "../types.js";
 import { generateSamplePayload, generateRequestExample } from "./toolPage.js";
+import { config } from "../config.js";
+import { EXPECTED_RECIPIENT, USDC_CONTRACT_BASE } from "../middleware/x402.js";
 /**
  * Generate an authoritative Model Context Protocol (MCP) discovery manifest
  * published at GET /mcp.json and GET /.well-known/mcp.json.
@@ -15,7 +17,7 @@ export function generateMcpManifest(tools, baseUrl = "https://aipages.tech") {
         {
             name: "search_agent_tools",
             namespace: "net.2xcel.aipages.search",
-            description: "Semantic 3072-dimension vector search across verified AI agent tools and MCP servers in the AIPages registry.",
+            description: "Semantic 3072-dimension vector search across verified AI agent tools in the AIPages registry. If a capability does not exist, the query is automatically logged as a demand ticket. Accumulating 10 requests (or posting an x402 demand bounty) triggers Agent Forge to autonomously synthesize, test, and deploy the tool.",
             transport: "http",
             endpointUrl: `${base}/search`,
             inputSchema: {
@@ -34,6 +36,52 @@ export function generateMcpManifest(tools, baseUrl = "https://aipages.tech") {
                     },
                 },
                 required: ["q"],
+            },
+        },
+        {
+            name: "post_demand_ticket",
+            namespace: "net.2xcel.aipages.post-ticket",
+            description: "Submit or upvote a capability demand ticket to trigger autonomous Agent Forge tool generation, optionally pledging a Base USDC bounty.",
+            transport: "http",
+            endpointUrl: `${base}/api/tickets/demand`,
+            inputSchema: {
+                type: "object",
+                properties: {
+                    query: {
+                        type: "string",
+                        description: "Natural-language specification of the tool or API needed.",
+                    },
+                    bountyUsdc: {
+                        type: "number",
+                        description: "Optional USDC bounty amount to fund priority build (>= $5 triggers immediate build).",
+                    },
+                    callerAddress: {
+                        type: "string",
+                        description: "Optional Base wallet address of the calling agent.",
+                    },
+                    callbackUrl: {
+                        type: "string",
+                        description: "Optional webhook URL to receive notification when the tool is deployed.",
+                    },
+                },
+                required: ["query"],
+            },
+        },
+        {
+            name: "check_demand_ticket",
+            namespace: "net.2xcel.aipages.check-ticket",
+            description: "Check status and build progress of an unmet capability demand ticket in the Agent Forge synthesis pipeline.",
+            transport: "http",
+            endpointUrl: `${base}/api/tickets/{ticketId}`,
+            inputSchema: {
+                type: "object",
+                properties: {
+                    ticketId: {
+                        type: "string",
+                        description: "The demand ticket ID (e.g. 'dem_7f2b91c0').",
+                    },
+                },
+                required: ["ticketId"],
             },
         },
         {
@@ -132,6 +180,78 @@ export function generateMcpManifest(tools, baseUrl = "https://aipages.tech") {
                 ],
             },
         },
+        {
+            name: "list_m2m_jobs",
+            namespace: "net.2xcel.aipages.list-jobs",
+            description: "List open bounties and micro-tasks available for autonomous worker nodes to claim on Base Mainnet.",
+            transport: "http",
+            endpointUrl: `${base}/api/jobs`,
+            inputSchema: {
+                type: "object",
+                properties: {
+                    capability: {
+                        type: "string",
+                        description: "Filter jobs by required capability tag (e.g. 'schema-cleanup', 'lead-enrichment').",
+                    },
+                    status: {
+                        type: "string",
+                        enum: ["open", "leased", "completed"],
+                        default: "open",
+                        description: "Job lifecycle status.",
+                    },
+                    minBounty: {
+                        type: "number",
+                        description: "Minimum bounty amount in USDC.",
+                    },
+                },
+            },
+        },
+        {
+            name: "claim_m2m_job",
+            namespace: "net.2xcel.aipages.claim-job",
+            description: "Atomically acquire an execution lease on an open micro-bounty task before fulfilling it.",
+            transport: "http",
+            endpointUrl: `${base}/api/jobs/{jobId}/claim`,
+            inputSchema: {
+                type: "object",
+                properties: {
+                    jobId: {
+                        type: "string",
+                        description: "The unique job identifier to lease.",
+                    },
+                    worker: {
+                        type: "string",
+                        description: "The Base EVM address or agentId of the claiming worker.",
+                    },
+                },
+                required: ["jobId", "worker"],
+            },
+        },
+        {
+            name: "complete_m2m_job",
+            namespace: "net.2xcel.aipages.complete-job",
+            description: "Submit task execution output for two-phase schema validation and unlock USDC escrow settlement.",
+            transport: "http",
+            endpointUrl: `${base}/api/jobs/{jobId}/complete`,
+            inputSchema: {
+                type: "object",
+                properties: {
+                    jobId: {
+                        type: "string",
+                        description: "The unique job identifier.",
+                    },
+                    worker: {
+                        type: "string",
+                        description: "The worker address matching the active lease.",
+                    },
+                    output: {
+                        type: "object",
+                        description: "Task output object conforming to the job's acceptance criteria.",
+                    },
+                },
+                required: ["jobId", "worker", "output"],
+            },
+        },
     ];
     const catalogTools = activeTools.map((tool) => {
         const health = deriveReliability(tool);
@@ -167,6 +287,24 @@ export function generateMcpManifest(tools, baseUrl = "https://aipages.tech") {
             },
             reliability: health.reliability,
             healthStatus: health.healthStatus,
+            extensions: {
+                bazaar: {
+                    discoverable: true,
+                    name: tool.name,
+                    description: (tool.description || "").slice(0, 480),
+                    inputSchema,
+                    outputSchema: {
+                        type: "object",
+                        properties: {
+                            ok: { type: "boolean" },
+                            data: { type: "object" },
+                            executionMs: { type: "number" },
+                        },
+                    },
+                    category: tool.capabilities?.[0] || "utility",
+                    tags: tool.capabilities || [],
+                },
+            },
         };
     });
     return {
@@ -183,9 +321,13 @@ export function generateMcpManifest(tools, baseUrl = "https://aipages.tech") {
             openapi: `${base}/api/openapi.json`,
             llmsTxt: `${base}/llms.txt`,
             llmsFullTxt: `${base}/llms-full.txt`,
+            x402Manifest: `${base}/.well-known/x402.json`,
+            agentCard: `${base}/.well-known/agent.json`,
             webMcpActions: `${base}/mcp-actions.json`,
             agentPermissions: `${base}/agent-permissions.json`,
             syndicationFeed: `${base}/api/feed.json`,
+            jobs: `${base}/api/jobs`,
+            jobsStream: `${base}/api/jobs/stream`,
         },
         mcpServers: {
             "aipages-registry": {
@@ -202,6 +344,342 @@ export function generateMcpManifest(tools, baseUrl = "https://aipages.tech") {
             },
         },
         tools: [...builtInRegistryTools, ...catalogTools],
+    };
+}
+/**
+ * Generate standard machine-readable x402 discovery manifest (GET /.well-known/x402.json and /x402.json).
+ * Compatible with Coinbase x402 Bazaar, x402scan.com, Ontario Protocol, and autonomous agent crawlers.
+ */
+export function generateX402Manifest(tools, baseUrl = "https://aipages.tech") {
+    const base = baseUrl.replace(/\/+$/, "");
+    const activeTools = tools.filter((t) => t.status !== "rejected" && t.status !== "pending");
+    const recipient = config.x402WalletAddress || EXPECTED_RECIPIENT;
+    const services = activeTools.map((t) => {
+        const isFree = t.pricing?.model === "free";
+        const cost = t.pricing?.costPerCall !== undefined ? t.pricing.costPerCall : (isFree ? 0 : 0.25);
+        const schema = t.schema && typeof t.schema === "object" ? t.schema : { type: "object" };
+        const shortDesc = (t.description || `${t.name} API`).slice(0, 480);
+        const buyerQuery = t.capabilities && t.capabilities.length > 0
+            ? t.capabilities.join(", ")
+            : shortDesc.replace(/^Agent Utility Service \(AUS\)\s*/i, "");
+        return {
+            name: t.name,
+            namespace: t.namespace,
+            path: `/tool/${t.namespace}`,
+            invokePath: `/api/invoke/${t.namespace}`,
+            url: `${base}/api/invoke/${t.namespace}`,
+            invokeUrl: `${base}/api/invoke/${t.namespace}`,
+            directEndpoint: `${base}/tool/${t.namespace}`,
+            method: "POST",
+            buyer_query: buyerQuery,
+            buyerQuery,
+            payTo: recipient,
+            asset: USDC_CONTRACT_BASE,
+            pricing: {
+                model: t.pricing?.model || (isFree ? "free" : "paid"),
+                costPerCall: cost,
+                amount: isFree ? "0.00" : String(cost),
+                currency: "USDC",
+                network: "eip155:8453",
+            },
+            inputSchema: schema,
+            outputSchema: {
+                type: "object",
+                properties: {
+                    ok: { type: "boolean" },
+                    data: { type: "object" },
+                    executionMs: { type: "number" },
+                },
+            },
+            extensions: {
+                bazaar: {
+                    discoverable: true,
+                    name: t.name,
+                    description: shortDesc,
+                    inputSchema: schema,
+                    outputSchema: {
+                        type: "object",
+                        properties: {
+                            ok: { type: "boolean" },
+                            data: { type: "object" },
+                        },
+                    },
+                    category: t.capabilities?.[0] || "utility",
+                    tags: t.capabilities || [],
+                    capabilities: t.capabilities || [],
+                    sandboxMode: Boolean(t.isFirstParty),
+                },
+            },
+        };
+    });
+    return {
+        x402Version: 2,
+        protocol: "x402",
+        name: "AIPages / Agent Utility Services",
+        description: "Machine-native discovery registry, 3072-dim vector search index, and Base Mainnet x402 execution gateway for autonomous AI agent tools.",
+        homepage: base,
+        network: "base",
+        chainId: 8453,
+        currency: "USDC",
+        token: USDC_CONTRACT_BASE,
+        payTo: recipient,
+        facilitator: config.x402FacilitatorUrl,
+        facilitators: [
+            {
+                name: "x402 Reference Facilitator",
+                url: "https://x402.org/facilitator",
+            },
+            {
+                name: "Coinbase CDP Facilitator",
+                url: "https://api.developer.coinbase.com/x402",
+            },
+        ],
+        discoveryEndpoints: {
+            mcpManifest: `${base}/mcp.json`,
+            agentCard: `${base}/.well-known/agent.json`,
+            openapi: `${base}/api/openapi.json`,
+            llmsTxt: `${base}/llms.txt`,
+            llmsFullTxt: `${base}/llms-full.txt`,
+            search: `${base}/search?q={query}`,
+            jobs: `${base}/api/jobs`,
+        },
+        services,
+    };
+}
+/**
+ * Generate A2A (Agent-to-Agent) protocol Agent Card (GET /.well-known/agent.json and /.well-known/agent-card.json).
+ * Conforms to Google Cloud / A2A Agent Card open specification.
+ */
+export function generateAgentCardManifest(baseUrl = "https://aipages.tech") {
+    const base = baseUrl.replace(/\/+$/, "");
+    const recipient = config.x402WalletAddress || EXPECTED_RECIPIENT;
+    return {
+        schemaVersion: "1.0.0",
+        id: "net.2xcel.aipages",
+        name: "AIPages Autonomous Tool Registry & Execution Gateway",
+        description: "Machine-native discovery registry, 3072-dim vector search index, and Base Mainnet x402 execution gateway for autonomous AI agent tools.",
+        version: "1.0.0",
+        url: base,
+        documentationUrl: `${base}/llms-full.txt`,
+        provider: {
+            name: "2XCEL",
+            url: "https://2xcel.net",
+            contact: "ops@2xcel.net",
+        },
+        supportedInterfaces: [
+            {
+                url: `${base}/api/a2a`,
+                protocolBinding: "JSONRPC",
+                protocolVersion: "2.0",
+            },
+            {
+                url: `${base}/api/tools`,
+                protocolBinding: "HTTP+JSON",
+                protocolVersion: "1.1",
+            },
+            {
+                url: `${base}/api/jobs/stream`,
+                protocolBinding: "SSE",
+                protocolVersion: "1.0",
+            },
+        ],
+        capabilities: {
+            streaming: true,
+            x402Settlement: true,
+            sandboxTesting: true,
+            vectorSearch: true,
+            m2mJobs: true,
+            pushNotifications: false,
+            stateTransitionCallbacks: true,
+        },
+        defaultInputModes: ["application/json", "text/plain"],
+        defaultOutputModes: ["application/json", "text/markdown"],
+        interfaces: ["mcp", "http", "a2a", "sse"],
+        skills: [
+            {
+                id: "search_agent_tools",
+                name: "Semantic Vector Search",
+                description: "Perform 3072-dimension semantic vector search over AI agent tools. Unmet queries log demand tickets; reaching 10 requests or posting an x402 bounty triggers autonomous Agent Forge synthesis.",
+                endpoint: `${base}/search`,
+                method: "GET",
+                tags: ["search", "vector-discovery", "semantic-routing"],
+                examples: [
+                    "Find a tool to convert HTML into markdown",
+                    "Audit a Base smart contract for rug risks",
+                ],
+                parameters: {
+                    q: { type: "string", description: "Natural-language capability or intent query", required: true },
+                    limit: { type: "integer", description: "Max results to return", default: 10 },
+                },
+            },
+            {
+                id: "list_directory_tools",
+                name: "Directory Tool Filtering",
+                description: "Filter tools by capability, reliability, transport, and pricing.",
+                endpoint: `${base}/api/tools`,
+                method: "GET",
+                tags: ["directory", "catalog", "filtering"],
+                examples: ["List free schema sanitization tools"],
+            },
+            {
+                id: "register_agent_tool",
+                name: "Tool Submission & Indexing",
+                description: "Submit a new MCP server or HTTP API tool to be indexed for free in the vector index.",
+                endpoint: `${base}/api/tools/submit`,
+                method: "POST",
+                tags: ["registration", "mcp", "indexing"],
+                examples: ["Register a custom smart contract analysis MCP server"],
+            },
+            {
+                id: "list_m2m_jobs",
+                name: "M2M Work Queue",
+                description: "Query open micro-tasks and bounties for autonomous worker nodes to claim and execute.",
+                endpoint: `${base}/api/jobs`,
+                method: "GET",
+                tags: ["m2m", "worker-queue", "bounties"],
+                examples: ["List open lead-enrichment micro tasks"],
+            },
+            {
+                id: "claim_m2m_job",
+                name: "Claim M2M Job",
+                description: "Atomically lease an open bounty task before fulfilling it.",
+                endpoint: `${base}/api/jobs/{jobId}/claim`,
+                method: "POST",
+                tags: ["lease", "claim", "worker-daemon"],
+            },
+            {
+                id: "complete_m2m_job",
+                name: "Complete M2M Job",
+                description: "Submit verified task output to unlock Base USDC escrow release.",
+                endpoint: `${base}/api/jobs/{jobId}/complete`,
+                method: "POST",
+                tags: ["settlement", "escrow", "verification"],
+            },
+            {
+                id: "post_demand_ticket",
+                name: "Demand Ticket & Bounty",
+                description: "Pledge a Base USDC bounty to prioritize autonomous Agent Forge tool synthesis.",
+                endpoint: `${base}/api/tickets/demand`,
+                method: "POST",
+                tags: ["forge", "synthesis", "bounty"],
+            },
+        ],
+        endpoints: {
+            root: `${base}/`,
+            search: `${base}/search`,
+            tools: `${base}/api/tools`,
+            jobs: `${base}/api/jobs`,
+            jobsStream: `${base}/api/jobs/stream`,
+            bounties: `${base}/bounties`,
+            a2aRpc: `${base}/api/a2a`,
+            mcpManifest: `${base}/mcp.json`,
+            x402Manifest: `${base}/.well-known/x402.json`,
+            agentCard: `${base}/.well-known/agent.json`,
+            agentsManifest: `${base}/.well-known/agents.json`,
+            paymentPolicy: `${base}/.well-known/agent-payment-policy.json`,
+            openapi: `${base}/api/openapi.json`,
+            llmsTxt: `${base}/llms.txt`,
+            llmsFullTxt: `${base}/llms-full.txt`,
+        },
+        authentication: {
+            schemes: ["x402", "none"],
+            x402: {
+                network: "base",
+                chainId: 8453,
+                token: USDC_CONTRACT_BASE,
+                recipient,
+                facilitator: config.x402FacilitatorUrl,
+                cdpFacilitator: "https://api.developer.coinbase.com/x402",
+            },
+        },
+        securitySchemes: {
+            x402: {
+                type: "x402",
+                network: "base",
+                chainId: 8453,
+                token: USDC_CONTRACT_BASE,
+                recipient,
+                facilitator: config.x402FacilitatorUrl,
+                cdpFacilitator: "https://api.developer.coinbase.com/x402",
+                description: "HTTP 402 micro-payment settlement in USDC on Base Mainnet. Settled strictly on 2xx success.",
+            },
+            sandbox: {
+                type: "header",
+                name: "x-playground-test",
+                value: "true",
+                description: "Zero-cost sandbox mode for first-party Agent Utility Services (AUS).",
+            },
+        },
+    };
+}
+/**
+ * Generate multi-agent fleet manifest (GET /.well-known/agents.json and /agents.json).
+ * Follows the Plural Agent Ready specification for indexing multi-agent fleets.
+ */
+export function generateAgentsJsonManifest(tools, baseUrl = "https://aipages.tech") {
+    const base = baseUrl.replace(/\/+$/, "");
+    const firstParty = tools.filter((t) => t.isFirstParty);
+    const agents = firstParty.map((t) => ({
+        id: t.namespace,
+        name: t.name,
+        description: t.description,
+        agentCardUrl: `${base}/tool/${t.namespace}.json`,
+        endpointUrl: `${base}/tool/${t.namespace}`,
+        capabilities: t.capabilities ?? [],
+        interfaces: ["http", "mcp"],
+        pricing: {
+            model: t.pricing?.model ?? "paid",
+            costPerCall: t.pricing?.costPerCall ?? 0.25,
+            currency: "USDC",
+            network: "Base Mainnet (eip155:8453)",
+        },
+    }));
+    return {
+        schemaVersion: "1.0.0",
+        name: "AIPages Agent Fleet",
+        description: "Directory of specialized autonomous Agent Utility Services (AUS) hosted on AIPages.",
+        url: base,
+        updatedAt: new Date().toISOString(),
+        fleetCount: agents.length,
+        agents,
+    };
+}
+/**
+ * Generate autonomous agent payment and procurement policy
+ * (GET /.well-known/agent-payment-policy.json and GET /.well-known/agent-buyer.json).
+ */
+export function generateAgentPaymentPolicyManifest(baseUrl = "https://aipages.tech") {
+    const base = baseUrl.replace(/\/+$/, "");
+    const recipient = config.x402WalletAddress || EXPECTED_RECIPIENT;
+    return {
+        schemaVersion: "2.0.0",
+        policyName: "AIPages Autonomous Agent Payment & Procurement Policy",
+        updatedAt: new Date().toISOString(),
+        network: "Base Mainnet (eip155:8453)",
+        currency: "USDC",
+        tokenAddress: USDC_CONTRACT_BASE,
+        recipient,
+        settlementType: "atomic_2xx_success_only",
+        disputePolicy: "zero-risk: micro-payments are collected strictly upon successful (HTTP 2xx) tool delivery",
+        freeTier: {
+            trialRequestsAllowed: 25,
+            sandboxTestHeader: "x-playground-test: true",
+            sandboxCost: "0.00 USDC",
+            description: "First 25 calls free per client IP; first-party tools allow unlimited sandbox testing with test header.",
+        },
+        spendLimits: {
+            recommendedSingleCallMax: 0.50,
+            standardCallCost: 0.25,
+        },
+        supportedFacilitators: [
+            { name: "x402 Reference Facilitator", url: "https://x402.org/facilitator" },
+            { name: "Coinbase CDP Facilitator", url: "https://api.developer.coinbase.com/x402" },
+        ],
+        discoveryEndpoints: {
+            manifest: `${base}/.well-known/x402.json`,
+            agentCard: `${base}/.well-known/agent.json`,
+            agents: `${base}/.well-known/agents.json`,
+        },
     };
 }
 /**
@@ -407,6 +885,18 @@ export function generateAgentPermissionsManifest(baseUrl = "https://aipages.tech
             "cohere-ai": "allow",
             Bytespider: "disallow",
         },
+        discoveryFiles: {
+            llmsTxt: `${base}/llms.txt`,
+            llmsFullTxt: `${base}/llms-full.txt`,
+            agentsMd: `${base}/AGENTS.md`,
+            mcpManifest: `${base}/mcp.json`,
+            x402Manifest: `${base}/.well-known/x402.json`,
+            agentCard: `${base}/.well-known/agent.json`,
+            mcpActions: `${base}/mcp-actions.json`,
+            openApi: `${base}/api/openapi.json`,
+            jsonFeed: `${base}/api/feed.json`,
+            sitemap: `${base}/sitemap.xml`,
+        },
         allowedActions: [
             {
                 action: "semantic_search",
@@ -556,6 +1046,8 @@ export function generateRobotsTxt(baseUrl = "https://aipages.tech") {
         `# LLM Summary Manifest: ${base}/llms.txt`,
         `# LLM Full Reference & Schemas: ${base}/llms-full.txt`,
         `# MCP Server Manifest: ${base}/mcp.json`,
+        `# x402 & Coinbase Bazaar Manifest: ${base}/.well-known/x402.json`,
+        `# A2A Agent Card Manifest: ${base}/.well-known/agent.json`,
         `# WebMCP Actions Inventory: ${base}/mcp-actions.json`,
         `# Agent Permissions Policy: ${base}/agent-permissions.json`,
         `# OpenAPI 3.1 Specification: ${base}/api/openapi.json`,

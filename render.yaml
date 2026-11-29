@@ -38,16 +38,3 @@ services:
         fromSecret: posthog_api_key
       - key: POSTHOG_HOST
         value: https://app.posthog.com
-  - type: cron
-    name: aipages-outreach
-    runtime: node
-    buildCommand: npm install && npm run build
-    startCommand: node dist/scripts/outreach.js once
-    schedule: "*/30 * * * *"
-    envVars:
-      - key: NODE_ENV
-        value: production
-      - key: GITHUB_TOKEN
-        fromSecret: github_personal_access_token
-      - key: MONGODB_URI
-        fromSecret: mongodb_connection_string

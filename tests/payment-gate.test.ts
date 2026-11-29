@@ -89,7 +89,7 @@ describe("x402 payment gate", () => {
     // x402 payment requirements in the response body
     const payment = body.payment as Record<string, unknown> | undefined;
     assert.ok(payment, "expected payment field in 402 response");
-    assert.equal(payment.x402Version, 1);
+    assert.equal(payment.x402Version, 2);
     assert.ok(Array.isArray(payment.accepts), "accepts should be an array of payment requirements");
 
     // Verify the payment requirement structure

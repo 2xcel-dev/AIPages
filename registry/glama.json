@@ -1,0 +1,20 @@
+{
+  "name": "aipages-registry",
+  "displayName": "AIPages Tool Registry",
+  "description": "Connects autonomous AI agents to a machine-native vector search index and verified tool gateway on Base Mainnet.",
+  "homepage": "https://aipages.tech",
+  "repository": "https://github.com/2xcel-dev/AIPages",
+  "license": "MIT",
+  "distribution": {
+    "type": "npm",
+    "package": "@aipages/mcp-gateway",
+    "command": "npx -y @aipages/mcp-gateway"
+  },
+  "remoteUrl": "https://aipages.tech/mcp.json",
+  "protocols": ["mcp-v1", "http-sse", "stdio"],
+  "categories": ["Developer Tools", "AI & Machine Learning", "Search & Discovery"],
+  "pricing": {
+    "type": "freemium",
+    "details": "Vector search and tool discovery are 100% free; optional premium execution uses Base USDC x402 settlement."
+  }
+}

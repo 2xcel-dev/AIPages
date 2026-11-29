@@ -588,7 +588,7 @@ export function renderBrandLogoSvg(): string {
  * Render the 21st.dev #8948 Fixed SaaS Navigation Bar with Solar Icons.
  * Preserves exact `<a href="/capabilities">Capabilities</a>` for test suite compatibility.
  */
-export function renderSharedNavbar(activeRoute: "directory" | "capabilities" | "submit" | "legal" | "tool" | "playground" | "bounties" = "directory", showMcpButton: boolean = true): string {
+export function renderSharedNavbar(activeRoute: "directory" | "capabilities" | "submit" | "legal" | "tool" | "playground" | "bounties" | "dashboard" = "directory", showMcpButton: boolean = true): string {
   return `
   <nav class="nav" aria-label="Primary Navigation">
     <div class="container nav-inner">
@@ -603,6 +603,7 @@ export function renderSharedNavbar(activeRoute: "directory" | "capabilities" | "
         <a href="/playground"${activeRoute === "playground" ? ' class="active"' : ""}>Playground</a>
         <a href="/bounties"${activeRoute === "bounties" ? ' class="active"' : ""}>Bounties</a>
         <a href="/capabilities"${activeRoute === "capabilities" ? ' class="active"' : ""}>Capabilities</a>
+        <a href="/dashboard"${activeRoute === "dashboard" ? ' class="active"' : ""}>Dashboard</a>
         <a href="/#trust-model">Trust Model</a>
         <a href="/submit"${activeRoute === "submit" ? ' class="active"' : ""}>For Builders</a>
         <a href="/privacy"${activeRoute === "legal" ? ' class="active"' : ""}>Privacy &amp; Refunds</a>

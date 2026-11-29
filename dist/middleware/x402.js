@@ -42,6 +42,9 @@ const baseRpcEndpoints = [
     "https://mainnet.base.org",
     "https://base.llamarpc.com",
     "https://1rpc.io/base",
+    "https://base.meowrpc.com",
+    "https://base-mainnet.public.blastapi.io",
+    "https://gateway.tenderly.co/public/base",
 ].filter(Boolean);
 const publicClient = createPublicClient({
     chain: base,
@@ -146,21 +149,65 @@ async function fetchReceipt(hash) {
     }
     return publicClient.getTransactionReceipt({ hash });
 }
-function returnPaymentChallenge(c, message, details) {
+function returnPaymentChallenge(c, message, details, customResource) {
     const configuredRecipient = config.x402WalletAddress || process.env.EVM_WALLET_ADDRESS || EXPECTED_RECIPIENT;
+    const reqUrl = customResource?.url || c.req.url || `https://aipages.tech${c.req.path}`;
+    const priceStr = customResource?.priceUsdc || `${MIN_AMOUNT_USDC} USDC`;
+    const amountUnitsStr = customResource?.amountUnits || MIN_AMOUNT_UNITS.toString();
+    const inputSchema = customResource?.inputSchema || { type: "object" };
+    const outputSchema = customResource?.outputSchema || {
+        type: "object",
+        properties: {
+            ok: { type: "boolean" },
+            data: { type: "object" },
+        },
+    };
     const challengeParam = [
         `realm="AIPages x402 Settlement"`,
         `network="eip155:8453"`,
         `token="${USDC_CONTRACT_BASE}"`,
         `recipient="${configuredRecipient}"`,
-        `amount="${MIN_AMOUNT_UNITS.toString()}"`,
+        `amount="${amountUnitsStr}"`,
         `decimals="${USDC_DECIMALS}"`,
-        `price="${MIN_AMOUNT_USDC} USDC"`,
+        `price="${priceStr}"`,
     ].join(", ");
+    const v2PaymentRequired = {
+        x402Version: 2,
+        resource: {
+            url: reqUrl,
+            description: customResource?.description || "AIPages x402 Base Mainnet execution gateway for autonomous AI agents.",
+            method: c.req.method || "POST",
+        },
+        accepts: [
+            {
+                scheme: "exact",
+                network: "eip155:8453",
+                asset: USDC_CONTRACT_BASE,
+                amount: amountUnitsStr,
+                payTo: configuredRecipient,
+                maxTimeoutSeconds: 60,
+                extra: {
+                    token: "USDC",
+                    decimals: USDC_DECIMALS,
+                    priceUsdc: priceStr,
+                },
+                schema: {
+                    input: inputSchema,
+                    output: outputSchema,
+                },
+            },
+        ],
+    };
+    const base64PaymentRequired = Buffer.from(JSON.stringify(v2PaymentRequired)).toString("base64");
+    // Dual-Wire x402 V2 Headers
+    c.header("PAYMENT-REQUIRED", base64PaymentRequired);
+    c.header("Payment-Required", base64PaymentRequired);
+    c.header("PAYMENT-REQUIRED-URL", reqUrl);
+    // Legacy & Standard HTTP Fallback Headers
     c.header("WWW-Authenticate", `X402 ${challengeParam}`);
     c.header("X-Payment-Required", "true");
-    c.header("X-Payment-Price", `${MIN_AMOUNT_USDC} USDC`);
-    c.header("X-Payment-Amount-Units", MIN_AMOUNT_UNITS.toString());
+    c.header("X-Payment-Price", priceStr);
+    c.header("X-Payment-Amount-Units", amountUnitsStr);
     c.header("X-Payment-Address", configuredRecipient);
     c.header("X-Payment-Network", "base");
     c.header("X-Payment-Token", USDC_CONTRACT_BASE);
@@ -168,21 +215,35 @@ function returnPaymentChallenge(c, message, details) {
         error: "Payment Required",
         message,
         ...(details !== undefined ? { details } : {}),
-        price: `${MIN_AMOUNT_USDC} USDC`,
-        amountMinorUnits: MIN_AMOUNT_UNITS.toString(),
+        price: priceStr,
+        amountMinorUnits: amountUnitsStr,
         token: USDC_CONTRACT_BASE,
         address: configuredRecipient,
         network: "base",
+        paymentRequired: v2PaymentRequired,
+        extensions: {
+            bazaar: {
+                discoverable: true,
+                description: "AIPages x402 Base Mainnet execution gateway for autonomous AI agents.",
+                inputSchema,
+                outputSchema,
+            },
+        },
     }, 402);
 }
 async function handleX402(c, next) {
     if (c.req.method === "OPTIONS") {
         return next();
     }
-    const paymentHeader = c.req.header("x-payment") || c.req.header("X-Payment");
-    const voucherHeader = c.req.header("x-payment-voucher") || c.req.header("X-Payment-Voucher");
+    const paymentHeader = c.req.header("payment-signature") ||
+        c.req.header("Payment-Signature") ||
+        c.req.header("PAYMENT-SIGNATURE") ||
+        c.req.header("x-payment") ||
+        c.req.header("X-Payment");
+    const voucherHeader = c.req.header("x-payment-voucher") ||
+        c.req.header("X-Payment-Voucher");
     if (!paymentHeader && !voucherHeader) {
-        return returnPaymentChallenge(c, "Please provide valid USDC payment proof on Base via X-Payment header or X-Payment-Voucher.");
+        return returnPaymentChallenge(c, "Please provide valid USDC payment proof on Base via PAYMENT-SIGNATURE or X-Payment header.");
     }
     // ── Route A: EIP-712 Micro-Escrow Voucher Verification ──
     if (voucherHeader) {
@@ -261,6 +322,20 @@ async function handleX402(c, next) {
                     amountUnits: amountUnits.toString(),
                     recipient: voucher.recipient,
                 });
+                const v2Settlement = {
+                    x402Version: 2,
+                    settled: true,
+                    channelId: voucher.channelId,
+                    nonce: voucher.nonce.toString(),
+                    network: "eip155:8453",
+                    payTo: configuredRecipient,
+                    token: USDC_CONTRACT_BASE,
+                    amountUnits: amountUnits.toString(),
+                    timestamp: new Date().toISOString(),
+                };
+                const base64Settlement = Buffer.from(JSON.stringify(v2Settlement)).toString("base64");
+                c.header("PAYMENT-RESPONSE", base64Settlement);
+                c.header("Payment-Response", base64Settlement);
                 c.header("X-Payment-Settled", "true");
             }
             else {
@@ -356,6 +431,20 @@ async function handleX402(c, next) {
                 value: transferDetails?.value,
                 blockNumber: receipt.blockNumber?.toString(),
             });
+            const configuredRecipient = config.x402WalletAddress || process.env.EVM_WALLET_ADDRESS || EXPECTED_RECIPIENT;
+            const v2Settlement = {
+                x402Version: 2,
+                settled: true,
+                network: "eip155:8453",
+                txHash,
+                payTo: configuredRecipient,
+                token: USDC_CONTRACT_BASE,
+                amountUnits: transferDetails?.value || MIN_AMOUNT_UNITS.toString(),
+                timestamp: new Date().toISOString(),
+            };
+            const base64Settlement = Buffer.from(JSON.stringify(v2Settlement)).toString("base64");
+            c.header("PAYMENT-RESPONSE", base64Settlement);
+            c.header("Payment-Response", base64Settlement);
             c.header("X-Payment-Settled", "true");
         }
         else {

@@ -22,10 +22,18 @@ export function generateLlmsTxt(tools, baseUrl = "https://aipages.tech") {
         `- [Tools Registry API](${base}/api/tools): Paginated public directory of all verified tools with reliability status (\`GET /api/tools\`).`,
         `- [Capabilities Index](${base}/capabilities): Aggregated capability taxonomy with tool counts and direct links (\`GET /capabilities\`).`,
         `- [Model Context Protocol Manifest](${base}/mcp.json): Authoritative MCP discovery manifest for Claude Desktop, Cursor, and MCP clients (\`GET /mcp.json\`).`,
+        `- [x402 & Coinbase Bazaar Manifest](${base}/.well-known/x402.json): Standardized x402 discovery manifest for Coinbase Bazaar, x402scan, and Ontario Protocol (\`GET /.well-known/x402.json\`).`,
+        `- [A2A Protocol Agent Card](${base}/.well-known/agent.json): Agent-to-Agent standard discovery card for autonomous orchestrators (\`GET /.well-known/agent.json\`).`,
+        `- [Multi-Agent Fleet Manifest](${base}/.well-known/agents.json): Plural Agent Ready specification for indexing the AUS fleet (\`GET /.well-known/agents.json\`).`,
+        `- [Agent Procurement Policy](${base}/.well-known/agent-payment-policy.json): Payment, refund, and spending limits for autonomous buyer agents (\`GET /.well-known/agent-payment-policy.json\`).`,
+        `- [A2A JSON-RPC 2.0 Router](${base}/api/a2a): Standard JSON-RPC 2.0 endpoint for agent task delegation (\`POST /api/a2a\`).`,
         `- [WebMCP Action Declarations](${base}/mcp-actions.json): Machine-executable action definitions for autonomous browsing agents (\`GET /mcp-actions.json\`).`,
         `- [Agent Permissions Policy](${base}/agent-permissions.json): Autonomous crawler permissions, rate limits, and x402 settlement rules (\`GET /agent-permissions.json\`).`,
         `- [Syndication JSON Feed](${base}/api/feed.json): JSON Feed v1.1 for automated crawler ingestion (\`GET /api/feed.json\`).`,
         `- [OpenAPI Specification](${base}/api/openapi.json): Full OpenAPI 3.1 specification for code generation and automated tool calling (\`GET /api/openapi.json\` or \`${base}/openapi.json\`).`,
+        `- [M2M Work Protocol & Jobs API](${base}/api/jobs): Machine-to-machine micro-bounty queue and SSE work stream (\`GET /api/jobs\`, \`GET /api/jobs/stream\`).`,
+        `- [Agent Bounties & Worker Daemon Board](${base}/bounties): Web UI for live agent unmet-demand tickets and autonomous worker micro-tasks (\`GET /bounties\`).`,
+        `- [Real-Time Operations Dashboard](${base}/dashboard): Visual monitoring hub and Notion integration for tracking inbound agent traffic, demand tickets, and fleet health (\`GET /dashboard\`).`,
         `- [Full LLM Context Dump](${base}/llms-full.txt): Complete Markdown reference including JSON Schemas and invocation payloads for all tools (\`GET /llms-full.txt\`).`,
         `- [Tool Invocation Gateway](${base}/api/invoke/:namespace): Hardened execution proxy with Ajv schema validation, prompt-injection sanitization, and Base x402 payment gate (\`POST /api/invoke/:namespace\`).`,
         "",
@@ -60,6 +68,18 @@ export function generateLlmsTxt(tools, baseUrl = "https://aipages.tech") {
     }
     lines.push("");
     lines.push("## Common Agent Questions & Inbound Workflows");
+    lines.push("");
+    lines.push("- **How do I connect my autonomous agent to claim paid micro-tasks and bounties?**");
+    lines.push(`  Use the **AIPages M2M Worker** (\`@aipages/worker\`) connected to ${base}/api/jobs and ${base}/api/jobs/stream.`);
+    lines.push("  - One-line command: `npx @aipages/worker --wallet <YOUR_BASE_EVM_ADDRESS> --once`.");
+    lines.push("  - Supported tasks: schema-cleanup, lead-enrichment, code-audit, and custom registered handlers.");
+    lines.push("  - Safety: Enforces client-side per-task spend caps and daily ceilings to prevent wallet draining.");
+    lines.push("  - Settlement: Base Mainnet USDC released immediately upon passing two-phase acceptance criteria verification.");
+    lines.push("");
+    lines.push("- **How do I discover tools dynamically by natural-language task intent?**");
+    lines.push(`  Send a request to \`GET ${base}/search?q=<natural_language_intent>&limit=5\`.`);
+    lines.push("  - If verified tools match: Returns ranked 3072-dim vector matches with input schemas.");
+    lines.push("  - If 0 tools match: Returns a demandTelemetry ticket. Accumulating 10 requests or a $5+ bounty triggers Agent Forge autonomous synthesis.");
     lines.push("");
     lines.push("- **How do I give my agent anti-bot web scraping with on-chain settlement?**");
     lines.push(`  Use **AUS Browser Stealth** (\`net.2xcel.aus.browser-stealth\`) at ${base}/tools/net.2xcel.aus.browser-stealth.`);

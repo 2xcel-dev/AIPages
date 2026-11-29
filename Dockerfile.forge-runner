@@ -1,0 +1,15 @@
+# Minimal Ephemeral Fuzz Runner for Agent Forge (~60MB)
+# Hardened for untrusted execution: non-root user, no network, read-only
+FROM node:24-alpine
+
+WORKDIR /app
+
+# Copy essential packages for testing
+COPY package*.json ./
+RUN npm ci --omit=dev --ignore-scripts
+
+# Create unprivileged runner user
+USER node
+
+# Default command runs the mounted test
+CMD ["node", "--test", "/app/test.js"]

@@ -1,0 +1,1 @@
+{"version":3,"file":"tickets.d.ts","sourceRoot":"","sources":["../../src/routes/tickets.ts"],"names":[],"mappings":"AAAA;;;;;;;;GAQG;AACH,OAAO,EAAE,IAAI,EAAE,MAAM,MAAM,CAAC;AAW5B,QAAA,MAAM,MAAM,4EAAa,CAAC;AAE1B,eAAO,MAAM,kBAAkB,QAAwB,CAAC;AAGxD,wBAAgB,kBAAkB,CAAC,MAAM,EAAE,OAAO,GAAG,MAAM,IAAI,MAAM,CAepE;AAED,wBAAgB,oBAAoB,CAAC,GAAG,EAAE,OAAO,GAAG,MAAM,CAIzD;AAwMD,eAAe,MAAM,CAAC"}

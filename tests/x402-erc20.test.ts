@@ -34,7 +34,7 @@ describe("Strict x402 Base ERC-20 Payment Middleware", () => {
     });
   });
 
-  test("missing X-Payment header returns 402 challenge with token and recipient details", async () => {
+  test("missing X-Payment header returns 402 challenge with token and recipient details and Dual-Wire V2 PAYMENT-REQUIRED", async () => {
     const res = await app.request("http://localhost/test-protected", {
       method: "POST",
     });
@@ -47,11 +47,64 @@ describe("Strict x402 Base ERC-20 Payment Middleware", () => {
     assert.equal(res.headers.get("x-payment-token"), USDC_CONTRACT_BASE);
     assert.match(res.headers.get("www-authenticate") || "", /^X402 /);
 
+    // Dual-Wire V2 PAYMENT-REQUIRED validation
+    const paymentRequiredB64 = res.headers.get("payment-required");
+    assert.ok(paymentRequiredB64, "Must provide PAYMENT-REQUIRED header");
+    const decodedRequired = JSON.parse(Buffer.from(paymentRequiredB64, "base64").toString("utf-8"));
+    assert.equal(decodedRequired.x402Version, 2);
+    assert.equal(decodedRequired.accepts[0].network, "eip155:8453");
+    assert.equal(decodedRequired.accepts[0].asset, USDC_CONTRACT_BASE);
+    assert.equal(decodedRequired.accepts[0].payTo, EXPECTED_RECIPIENT);
+
     const body = (await res.json()) as any;
     assert.equal(body.error, "Payment Required");
     assert.equal(body.token, USDC_CONTRACT_BASE);
     assert.equal(body.amountMinorUnits, MIN_AMOUNT_UNITS.toString());
     assert.equal(body.network, "base");
+  });
+
+  test("PAYMENT-SIGNATURE header is accepted for Dual-Wire V2 inbound payment", async () => {
+    const validHash = "0x9999999999999999999999999999999999999999999999999999999999999999";
+    setReceiptGetterForTesting(async () => ({
+      status: "success",
+      blockNumber: BigInt(999999),
+      logs: [
+        {
+          address: USDC_CONTRACT_BASE,
+          data: encodeAbiParameters([{ type: "uint256" }], [MIN_AMOUNT_UNITS]),
+          topics: [
+            encodeEventTopics({
+              abi: [parseAbiItem("event Transfer(address indexed from, address indexed to, uint256 value)")],
+              eventName: "Transfer",
+              args: {
+                from: "0x1111111111111111111111111111111111111111",
+                to: EXPECTED_RECIPIENT,
+              },
+            })[0],
+            "0x0000000000000000000000001111111111111111111111111111111111111111",
+            `0x000000000000000000000000${EXPECTED_RECIPIENT.slice(2).toLowerCase()}`,
+          ],
+        },
+      ],
+    }));
+
+    const res = await app.request("http://localhost/test-protected", {
+      method: "POST",
+      headers: {
+        "PAYMENT-SIGNATURE": validHash,
+      },
+    });
+
+    assert.equal(res.status, 200);
+    assert.equal(res.headers.get("x-payment-settled"), "true");
+    const paymentResponseB64 = res.headers.get("payment-response");
+    assert.ok(paymentResponseB64, "Must provide PAYMENT-RESPONSE header on settlement");
+    const decodedResponse = JSON.parse(Buffer.from(paymentResponseB64, "base64").toString("utf-8"));
+    assert.equal(decodedResponse.x402Version, 2);
+    assert.equal(decodedResponse.settled, true);
+    assert.equal(decodedResponse.txHash, validHash);
+
+    setReceiptGetterForTesting(null);
   });
 
   test("malformed transaction hash returns 402 format error", async () => {

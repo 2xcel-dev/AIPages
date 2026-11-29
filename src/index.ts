@@ -35,6 +35,8 @@ import { trackSubmission, trackSearch, shutdownAnalytics, getUnmetSearches } fro
 import { deriveReliability, type Tool, type ToolSchema, type ConnectionType, type HealthStatus, type SearchResult } from "./types.js";
 import { x402PaymentMiddleware, MongoReplayStore, setReplayStore } from "./middleware/x402.js";
 import { default as agentScraperRouter } from "./routes/agentScraper.js";
+import { default as ticketsRouter } from "./routes/tickets.js";
+import { default as jobsRouter } from "./routes/jobs.js";
 import { findToolBySlug, renderToolPage, renderNotFoundPage, findRelatedTools } from "./views/toolPage.js";
 import { renderDirectoryPage } from "./views/directoryPage.js";
 import { generateSitemapXml } from "./views/sitemap.js";
@@ -42,8 +44,16 @@ import { generateLlmsTxt, generateLlmsFullTxt, generateToolMarkdown } from "./vi
 import { getCapabilityIndex, renderCapabilitiesPage, generateCapabilitiesMarkdown } from "./views/capabilitiesPage.js";
 import { renderPlaygroundPage } from "./views/playgroundPage.js";
 import { renderBountiesPage } from "./views/bountiesPage.js";
+import { renderDashboardPage } from "./views/dashboardPage.js";
 import { renderPrivacyPolicyPage, renderRefundPolicyPage, renderTermsPage, renderSubmitToolPage } from "./views/legalPages.js";
-import { generateMcpManifest, generateAiPluginManifest } from "./views/agentDiscovery.js";
+import {
+  generateMcpManifest,
+  generateAiPluginManifest,
+  generateX402Manifest,
+  generateAgentCardManifest,
+  generateAgentsJsonManifest,
+  generateAgentPaymentPolicyManifest,
+} from "./views/agentDiscovery.js";
 import { generateBadgeSvg } from "./views/badge.js";
 import { notifyIndexNow } from "./services/seoNotifier.js";
 import { CANONICAL_AUS_TOOLS, normalizeScrapedTool, type RawScrapedTool } from "./data/ausTools.js";
@@ -154,11 +164,17 @@ export const DISCOVERY_MANIFEST = {
     toolDetail: "GET /api/tools/:namespace",
     toolPage: "GET /tool/:slug",
     bounties: "GET /bounties (live agent unmet-demand bounty board)",
+    tickets: "GET /api/tickets (Machine-native capability demand tickets & Agent Forge build status)",
     capabilities: "GET /capabilities (functional capability index)",
     sitemap: "GET /sitemap.xml (XML sitemap)",
     llms: "GET /llms.txt (Standard Markdown manifest for LLM crawlers)",
     llmsFull: "GET /llms-full.txt (Full Markdown reference with JSON Schemas and invocation payloads)",
     mcpManifest: "GET /mcp.json (Authoritative MCP discovery manifest)",
+    x402Manifest: "GET /.well-known/x402.json (Coinbase Bazaar & x402 discovery manifest)",
+    agentCard: "GET /.well-known/agent.json (A2A Agent Card for agent-to-agent discovery)",
+    agentsManifest: "GET /.well-known/agents.json (Plural multi-agent fleet manifest)",
+    agentPaymentPolicy: "GET /.well-known/agent-payment-policy.json (Autonomous agent payment & procurement policy)",
+    a2aRpc: "POST /api/a2a (A2A JSON-RPC 2.0 task routing and execution endpoint)",
     mcpActions: "GET /mcp-actions.json (WebMCP structured action declarations)",
     agentPermissions: "GET /agent-permissions.json (Autonomous crawler and agent permissions policy)",
     agentsMd: "GET /AGENTS.md (Repository and API guide for autonomous coding agents)",
@@ -457,7 +473,40 @@ app.get("/search", async (c) => {
     }));
   }
 
-  trackSearch({ query, resultCount: results.length });
+  const agentId = c.req.header("x-agent-id") || c.req.header("x-agent-uuid") || c.req.query("agentId");
+  const callbackUrl = c.req.header("x-callback-url") || c.req.query("callbackUrl");
+
+  const unmetRecord = trackSearch({ query, resultCount: results.length, agentId, callbackUrl });
+
+  if (results.length === 0 && unmetRecord) {
+    const remaining = Math.max(0, (unmetRecord.synthesisThreshold || 10) - unmetRecord.count);
+    return c.json({
+      query,
+      count: 0,
+      results: [],
+      demandTelemetry: {
+        status: "unmet_demand_logged",
+        ticketId: unmetRecord.ticketId,
+        demandCount: unmetRecord.count,
+        synthesisThreshold: unmetRecord.synthesisThreshold || 10,
+        remainingRequestsToTrigger: remaining,
+        estimatedBuildEtaMinutes: 15,
+        instructions: `This capability is logged as an autonomous demand ticket. Reaching ${unmetRecord.synthesisThreshold || 10} accumulated requests triggers Agent Forge to build, test, and deploy it. Post a bounty for immediate priority build.`,
+        retryEndpoint: `https://aipages.tech/api/tickets/${unmetRecord.ticketId}`,
+        bountyOption: {
+          action: "fund_priority_synthesis",
+          method: "POST",
+          endpoint: "https://aipages.tech/api/tickets/demand",
+          payloadTemplate: {
+            ticketId: unmetRecord.ticketId,
+            bountyUsdc: 5.0,
+            callerAddress: "<YOUR_BASE_WALLET_ADDRESS>",
+            callbackUrl: callbackUrl || "<YOUR_WEBHOOK_URL>",
+          },
+        },
+      },
+    });
+  }
 
   return c.json({
     query,
@@ -1138,6 +1187,7 @@ async function handleMcpManifest(c: any) {
   const activeStore = await getActiveStore();
   const allTools = await activeStore.list();
   const manifest = generateMcpManifest(allTools);
+  c.header("Cache-Control", "public, max-age=300, s-maxage=3600, stale-while-revalidate=86400");
   return c.json({
     ...manifest,
     documentationUrl: "https://aipages.tech/llms-full.txt",
@@ -1148,6 +1198,200 @@ async function handleMcpManifest(c: any) {
 
 app.get("/mcp.json", handleMcpManifest);
 app.get("/.well-known/mcp.json", handleMcpManifest);
+
+// ── Public route: x402 Ecosystem & Coinbase Bazaar Discovery Manifest ──
+
+async function handleX402Manifest(c: any) {
+  const activeStore = await getActiveStore();
+  const allTools = await activeStore.list();
+  const manifest = generateX402Manifest(allTools);
+  c.header("Cache-Control", "public, max-age=300, s-maxage=3600, stale-while-revalidate=86400");
+  return c.json(manifest);
+}
+
+app.get("/x402.json", handleX402Manifest);
+app.get("/.well-known/x402.json", handleX402Manifest);
+
+// ── Public route: RFC 9309 Machine-Readable API Catalog ──
+async function handleApiCatalog(c: any) {
+  const activeStore = await getActiveStore();
+  const allTools = await activeStore.list();
+  const base = "https://aipages.tech";
+  const catalog = {
+    linkset: allTools.map((t) => ({
+      anchor: `${base}/api/invoke/${t.namespace}`,
+      rel: "service-desc",
+      type: "application/json",
+      title: t.name,
+      description: t.description,
+      "x402:pricing": t.pricing,
+      "x402:payment": {
+        network: "eip155:8453",
+        asset: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+        amountMinorUnits: String(Math.round((t.pricing?.costPerCall || 0.25) * 1_000_000)),
+        payTo: "0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C",
+      },
+    })),
+  };
+  c.header("Content-Type", "application/linkset+json; charset=utf-8");
+  c.header("Cache-Control", "public, max-age=300, s-maxage=3600, stale-while-revalidate=86400");
+  return c.json(catalog);
+}
+
+app.get("/api-catalog", handleApiCatalog);
+app.get("/.well-known/api-catalog", handleApiCatalog);
+
+// ── Public route: A2A (Agent-to-Agent) Protocol Agent Card ──
+
+async function handleAgentCardManifest(c: any) {
+  const manifest = generateAgentCardManifest();
+  c.header("Cache-Control", "public, max-age=300, s-maxage=3600, stale-while-revalidate=86400");
+  return c.json(manifest);
+}
+
+app.get("/agent.json", handleAgentCardManifest);
+app.get("/.well-known/agent.json", handleAgentCardManifest);
+app.get("/.well-known/agent-card.json", handleAgentCardManifest);
+
+// ── Public route: Multi-Agent Fleet Manifest (agents.json) ──
+
+async function handleAgentsManifest(c: any) {
+  const activeStore = await getActiveStore();
+  const allTools = await activeStore.list();
+  const manifest = generateAgentsJsonManifest(allTools);
+  c.header("Cache-Control", "public, max-age=300, s-maxage=3600, stale-while-revalidate=86400");
+  return c.json(manifest);
+}
+
+app.get("/agents.json", handleAgentsManifest);
+app.get("/.well-known/agents.json", handleAgentsManifest);
+
+// ── Public route: Autonomous Agent Payment & Procurement Policy ──
+
+async function handleAgentPaymentPolicy(c: any) {
+  const policy = generateAgentPaymentPolicyManifest();
+  c.header("Cache-Control", "public, max-age=300, s-maxage=3600, stale-while-revalidate=86400");
+  return c.json(policy);
+}
+
+app.get("/agent-payment-policy.json", handleAgentPaymentPolicy);
+app.get("/.well-known/agent-payment-policy.json", handleAgentPaymentPolicy);
+app.get("/.well-known/agent-buyer.json", handleAgentPaymentPolicy);
+
+// ── Public route: A2A JSON-RPC 2.0 Task Routing & Execution (/api/a2a) ──
+
+async function handleA2ARpc(c: any) {
+  let body: any = {};
+  try {
+    body = await c.req.json();
+  } catch {
+    return c.json({ jsonrpc: "2.0", id: null, error: { code: -32700, message: "Parse error" } }, 400);
+  }
+
+  const id = body?.id ?? null;
+  const method = body?.method;
+  const params = body?.params || {};
+
+  if (!method || typeof method !== "string") {
+    return c.json({ jsonrpc: "2.0", id, error: { code: -32600, message: "Invalid Request" } }, 400);
+  }
+
+  // 1. a2a.describe
+  if (method === "a2a.describe") {
+    const card = generateAgentCardManifest();
+    return c.json({ jsonrpc: "2.0", id, result: card });
+  }
+
+  // 2. skills.list
+  if (method === "skills.list") {
+    const card = generateAgentCardManifest();
+    return c.json({ jsonrpc: "2.0", id, result: { skills: card.skills } });
+  }
+
+  // 3. tasks.send
+  if (method === "tasks.send") {
+    const skill = params.skill;
+    const input = params.input || {};
+
+    if (skill === "search_agent_tools") {
+      const q = String(input.q || input.query || "");
+      const limit = Number(input.limit) || 10;
+      const activeStore = await getActiveStore();
+      const queryVec = await embed(q).catch(() => null);
+      let results: any[] = [];
+      if (queryVec) {
+        try {
+          results = await activeStore.search(queryVec, limit);
+        } catch {}
+      }
+      if (results.length === 0) {
+        const all = await activeStore.list();
+        const qLower = q.toLowerCase().trim();
+        const terms = qLower.split(/\s+/).filter((t) => t.length > 0);
+        results = all
+          .filter((t) => {
+            const fullText = `${t.name} ${t.namespace} ${t.description} ${(t.capabilities || []).join(" ")}`.toLowerCase();
+            return terms.length === 0 || terms.some((term) => fullText.includes(term));
+          })
+          .slice(0, limit)
+          .map((t) => ({ tool: t, score: 0.95 }));
+      }
+      return c.json({
+        jsonrpc: "2.0",
+        id,
+        result: {
+          taskId: `task_${Date.now().toString(36)}`,
+          status: "COMPLETED",
+          skill: "search_agent_tools",
+          output: {
+            count: results.length,
+            matches: results.map((r) => ({
+              name: r.tool.name,
+              namespace: r.tool.namespace,
+              score: r.score,
+              description: r.tool.description,
+            })),
+          },
+        },
+      });
+    }
+
+    if (skill === "list_directory_tools") {
+      const activeStore = await getActiveStore();
+      const all = await activeStore.list();
+      return c.json({
+        jsonrpc: "2.0",
+        id,
+        result: {
+          taskId: `task_${Date.now().toString(36)}`,
+          status: "COMPLETED",
+          skill: "list_directory_tools",
+          output: {
+            count: all.length,
+            tools: all.slice(0, 20).map((t) => ({
+              name: t.name,
+              namespace: t.namespace,
+              pricing: t.pricing,
+            })),
+          },
+        },
+      });
+    }
+
+    return c.json(
+      {
+        jsonrpc: "2.0",
+        id,
+        error: { code: -32601, message: `Skill '${skill}' not implemented or invalid` },
+      },
+      400,
+    );
+  }
+
+  return c.json({ jsonrpc: "2.0", id, error: { code: -32601, message: "Method not found" } }, 404);
+}
+
+app.post("/api/a2a", handleA2ARpc);
 
 // ── Public route: Agent Permissions & WebMCP Action Declarations ──
 
@@ -1177,6 +1421,11 @@ export const AGENT_PERMISSIONS_MANIFEST = {
     llmsFullTxt: "https://aipages.tech/llms-full.txt",
     agentsMd: "https://aipages.tech/AGENTS.md",
     mcpManifest: "https://aipages.tech/mcp.json",
+    x402Manifest: "https://aipages.tech/.well-known/x402.json",
+    agentCard: "https://aipages.tech/.well-known/agent.json",
+    agentsManifest: "https://aipages.tech/.well-known/agents.json",
+    paymentPolicy: "https://aipages.tech/.well-known/agent-payment-policy.json",
+    a2aRpc: "https://aipages.tech/api/a2a",
     mcpActions: "https://aipages.tech/mcp-actions.json",
     openApi: "https://aipages.tech/api/openapi.json",
     jsonFeed: "https://aipages.tech/api/feed.json",
@@ -1206,7 +1455,7 @@ export const MCP_ACTIONS_MANIFEST = {
     {
       id: "search-tools",
       name: "Search Autonomous Agent Tools",
-      description: "Perform semantic vector search (3072-dim Gemini embeddings) across indexed agent tools.",
+      description: "Perform semantic vector search across indexed agent tools. Unmet queries log demand tickets; reaching 10 requests or posting an x402 bounty triggers autonomous Agent Forge synthesis.",
       method: "GET",
       endpoint: "https://aipages.tech/search",
       selector: 'form[data-mcp-action="search-tools"]',
@@ -1214,6 +1463,31 @@ export const MCP_ACTIONS_MANIFEST = {
       parameters: {
         q: { type: "string", required: true, description: "Natural-language capability or intent query" },
         limit: { type: "integer", required: false, default: 10, maximum: 50 },
+      },
+    },
+    {
+      id: "post-demand-ticket",
+      name: "Post Capability Demand Ticket",
+      description: "Submit or upvote an unfulfilled capability ticket to queue autonomous Agent Forge tool generation, optionally pledging a Base USDC bounty.",
+      method: "POST",
+      endpoint: "https://aipages.tech/api/tickets/demand",
+      authentication: "none",
+      parameters: {
+        query: { type: "string", required: true, description: "Natural-language specification of the tool or API needed" },
+        bountyUsdc: { type: "number", required: false, description: "Base USDC bounty amount to fund priority build" },
+        callerAddress: { type: "string", required: false, description: "Base wallet address of the calling agent" },
+        callbackUrl: { type: "string", required: false, description: "Webhook callback URL notified when deployed" },
+      },
+    },
+    {
+      id: "check-demand-ticket",
+      name: "Check Demand Ticket Status",
+      description: "Query the build and verification status of a demand ticket in the Agent Forge synthesis pipeline.",
+      method: "GET",
+      endpoint: "https://aipages.tech/api/tickets/{ticketId}",
+      authentication: "none",
+      parameters: {
+        ticketId: { type: "string", required: true, description: "The ticket identifier (e.g. dem_7f2b91c0)" },
       },
     },
     {
@@ -1335,6 +1609,11 @@ app.get("/bounties", (c) => {
   return c.html(renderBountiesPage());
 });
 
+// ── Public route: Real-Time Operations & Notion Hub Dashboard ──
+app.get("/dashboard", (c) => {
+  return c.html(renderDashboardPage());
+});
+
 // ── Public routes: Authorized Governance, Policies, Submit Portal & Google Flow Assets ──
 
 app.get("/privacy", (c) => {
@@ -1454,6 +1733,8 @@ app.get("/api/x402-test", x402PaymentMiddleware, (c) => {
 // ── Agent Scraper & Invoke Routes ────────────────────────────
 ensureInvokeRoutesMounted();
 app.route("/", agentScraperRouter);
+app.route("/api/tickets", ticketsRouter);
+app.route("/api/jobs", jobsRouter);
 
 // ── App Initialization & Startup ──────────────────────────
 

@@ -5,6 +5,7 @@
  * Tracks tool invocations, submissions, searches, and x402 payments.
  */
 import { PostHog } from "posthog-node";
+import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -13,7 +14,29 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const ROOT_DIR = path.resolve(__dirname, "..");
 const UNMET_SEARCHES_PATH = path.resolve(ROOT_DIR, ".data/unmet-searches.json");
-export function recordUnmetSearch(query, agentId) {
+export function generateDemandTicketId(query) {
+    const hash = crypto.createHash("sha256").update(query.toLowerCase().trim()).digest("hex");
+    return `dem_${hash.slice(0, 8)}`;
+}
+export function recordUnmetSearch(query, agentId, callbackUrl, bountyPledge) {
+    const normQuery = query.toLowerCase().trim().slice(0, 500);
+    const ticketId = generateDemandTicketId(normQuery);
+    const cleanAgentId = agentId ? String(agentId).trim().slice(0, 100) : undefined;
+    const safeBounty = bountyPledge && Number.isFinite(bountyPledge.amountUsdc) && bountyPledge.amountUsdc > 0
+        ? Math.min(Math.round(bountyPledge.amountUsdc * 100) / 100, 10_000)
+        : 0;
+    let record = {
+        ticketId,
+        query: normQuery,
+        count: 1,
+        lastSearchedAt: new Date().toISOString(),
+        agentIds: cleanAgentId ? [cleanAgentId] : [],
+        status: "collecting_demand",
+        synthesisThreshold: 10,
+        callbackUrls: callbackUrl ? [callbackUrl.slice(0, 256)] : [],
+        bountyUsdc: safeBounty,
+        bountyPledgers: bountyPledge && safeBounty > 0 ? [bountyPledge.pledgerAddress.slice(0, 42)] : [],
+    };
     try {
         const dir = path.dirname(UNMET_SEARCHES_PATH);
         if (!fs.existsSync(dir)) {
@@ -26,39 +49,94 @@ export function recordUnmetSearch(query, agentId) {
             }
             catch { }
         }
-        const normQuery = query.toLowerCase().trim();
         if (!records[normQuery]) {
-            records[normQuery] = {
-                query: normQuery,
-                count: 0,
-                lastSearchedAt: new Date().toISOString(),
-                agentIds: [],
-            };
+            records[normQuery] = record;
         }
-        records[normQuery].count += 1;
-        records[normQuery].lastSearchedAt = new Date().toISOString();
-        if (agentId && !records[normQuery].agentIds.includes(agentId)) {
-            records[normQuery].agentIds.push(agentId);
-            if (records[normQuery].agentIds.length > 10) {
-                records[normQuery].agentIds.shift();
+        else {
+            records[normQuery].count += 1;
+            records[normQuery].lastSearchedAt = new Date().toISOString();
+            if (!records[normQuery].ticketId) {
+                records[normQuery].ticketId = ticketId;
             }
+            if (!records[normQuery].status) {
+                records[normQuery].status = "collecting_demand";
+            }
+            if (!records[normQuery].synthesisThreshold) {
+                records[normQuery].synthesisThreshold = 10;
+            }
+            if (agentId && !records[normQuery].agentIds.includes(agentId)) {
+                records[normQuery].agentIds.push(agentId);
+                if (records[normQuery].agentIds.length > 20) {
+                    records[normQuery].agentIds.shift();
+                }
+            }
+            if (callbackUrl) {
+                records[normQuery].callbackUrls = records[normQuery].callbackUrls || [];
+                if (!records[normQuery].callbackUrls.includes(callbackUrl)) {
+                    records[normQuery].callbackUrls.push(callbackUrl);
+                }
+            }
+            if (bountyPledge) {
+                records[normQuery].bountyUsdc = (records[normQuery].bountyUsdc || 0) + bountyPledge.amountUsdc;
+                records[normQuery].bountyPledgers = records[normQuery].bountyPledgers || [];
+                if (!records[normQuery].bountyPledgers.includes(bountyPledge.pledgerAddress)) {
+                    records[normQuery].bountyPledgers.push(bountyPledge.pledgerAddress);
+                }
+            }
+            record = records[normQuery];
         }
         fs.writeFileSync(UNMET_SEARCHES_PATH, JSON.stringify(records, null, 2), "utf-8");
     }
     catch (err) {
         console.warn("[analytics] Could not record unmet search:", err?.message);
     }
+    return record;
 }
 export function getUnmetSearches() {
     try {
         if (!fs.existsSync(UNMET_SEARCHES_PATH))
             return [];
         const records = JSON.parse(fs.readFileSync(UNMET_SEARCHES_PATH, "utf-8"));
-        return Object.values(records).sort((a, b) => b.count - a.count);
+        return Object.values(records)
+            .map((r) => ({
+            ...r,
+            ticketId: r.ticketId || generateDemandTicketId(r.query),
+            status: r.status || "collecting_demand",
+            synthesisThreshold: r.synthesisThreshold || 10,
+        }))
+            .sort((a, b) => b.count - a.count);
     }
     catch {
         return [];
     }
+}
+export function getUnmetSearchByTicket(ticketId) {
+    const all = getUnmetSearches();
+    return all.find((r) => r.ticketId === ticketId) || null;
+}
+export function updateUnmetSearch(ticketId, updates) {
+    try {
+        if (!fs.existsSync(UNMET_SEARCHES_PATH))
+            return null;
+        const records = JSON.parse(fs.readFileSync(UNMET_SEARCHES_PATH, "utf-8"));
+        for (const key of Object.keys(records)) {
+            const rec = records[key];
+            const recId = rec.ticketId || generateDemandTicketId(rec.query);
+            if (recId === ticketId) {
+                records[key] = {
+                    ...rec,
+                    ...updates,
+                    ticketId: recId,
+                };
+                fs.writeFileSync(UNMET_SEARCHES_PATH, JSON.stringify(records, null, 2), "utf-8");
+                return records[key];
+            }
+        }
+    }
+    catch (err) {
+        console.warn("[analytics] Could not update unmet search:", err?.message);
+    }
+    return null;
 }
 let client = null;
 function getClient() {
@@ -105,8 +183,9 @@ export function trackSearch(params) {
         result_count: params.resultCount,
     });
     if (params.resultCount === 0) {
-        recordUnmetSearch(params.query, params.agentId);
+        return recordUnmetSearch(params.query, params.agentId, params.callbackUrl);
     }
+    return null;
 }
 /**
  * Identify an agent as a PostHog user with a display name and properties.

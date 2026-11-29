@@ -404,28 +404,9 @@ ${payload.body}
     return { live: false, path: filepath };
   }
 
-  const url = `https://api.github.com/repos/${payload.owner}/${payload.repo}/issues`;
-
-  const resp = await fetch(url, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${token}`,
-      Accept: "application/vnd.github+json",
-    },
-    body: JSON.stringify({
-      title: payload.title,
-      body: payload.body,
-    }),
-  });
-
-  if (!resp.ok) {
-    const text = await resp.text();
-    throw new Error(`GitHub issue creation failed: ${resp.status} ${text}`);
-  }
-
-  const issueData = await resp.json();
-  console.log(`[outreach] Issue created successfully on ${payload.owner}/${payload.repo}: ${issueData.html_url}`);
-  return { live: true };
+  // PERMANENT SAFETY GUARD: External automated issue creation is disabled to prevent account bans and spam violations.
+  console.warn(`[outreach] Live issue creation to external repositories is permanently disabled.`);
+  return { live: false, path: filepath };
 }
 
 /**

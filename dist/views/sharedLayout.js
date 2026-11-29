@@ -598,6 +598,7 @@ export function renderSharedNavbar(activeRoute = "directory", showMcpButton = tr
         <a href="/playground"${activeRoute === "playground" ? ' class="active"' : ""}>Playground</a>
         <a href="/bounties"${activeRoute === "bounties" ? ' class="active"' : ""}>Bounties</a>
         <a href="/capabilities"${activeRoute === "capabilities" ? ' class="active"' : ""}>Capabilities</a>
+        <a href="/dashboard"${activeRoute === "dashboard" ? ' class="active"' : ""}>Dashboard</a>
         <a href="/#trust-model">Trust Model</a>
         <a href="/submit"${activeRoute === "submit" ? ' class="active"' : ""}>For Builders</a>
         <a href="/privacy"${activeRoute === "legal" ? ' class="active"' : ""}>Privacy &amp; Refunds</a>

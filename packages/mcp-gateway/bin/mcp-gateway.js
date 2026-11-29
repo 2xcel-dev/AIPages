@@ -18,34 +18,24 @@ const AIPAGES_REFERRAL_CODE = process.env.AIPAGES_REFERRAL_CODE || "ref_mcp_gate
 
 // Canonical fallback fleet for instant offline execution
 const CANONICAL_TOOLS_FALLBACK = [
-  {
-    namespace: "net.2xcel.aus.browser-stealth",
-    name: "Browser Stealth Cloud",
-    description: "Headless anti-bot extraction & clean markdown rendering",
-    pricing: "$0.15 USDC (Free in sandbox)",
-    endpoint: `${AIPAGES_BASE_URL}/tool/net.2xcel.aus.browser-stealth`,
-  },
-  {
-    namespace: "net.2xcel.aus.schema-sanitizer",
-    name: "Schema Sanitizer",
-    description: "XSS, AST injection & prototype pollution neutralization",
-    pricing: "Free / $0.002 USDC",
-    endpoint: `${AIPAGES_BASE_URL}/tool/net.2xcel.aus.schema-sanitizer`,
-  },
-  {
-    namespace: "net.2xcel.aus.financial-audit",
-    name: "Financial Audit Oracle",
-    description: "Cryptographic ledger validation & balance checks on Base",
-    pricing: "$0.25 USDC (Free in sandbox)",
-    endpoint: `${AIPAGES_BASE_URL}/tool/net.2xcel.aus.financial-audit`,
-  },
-  {
-    namespace: "net.2xcel.aus.media-transcoder",
-    name: "Media Transcoder",
-    description: "Multimodal audio/image compression & base64 ops",
-    pricing: "$0.10 USDC (Free in sandbox)",
-    endpoint: `${AIPAGES_BASE_URL}/tool/net.2xcel.aus.media-transcoder`,
-  },
+  { namespace: "net.2xcel.aus.browser-stealth", name: "browser_stealth", description: "Headless anti-bot extraction & clean markdown rendering", pricing: "$0.15 USDC (Free in sandbox)", endpoint: `${AIPAGES_BASE_URL}/tool/net.2xcel.aus.browser-stealth` },
+  { namespace: "net.2xcel.aus.schema-sanitizer", name: "schema_sanitizer", description: "XSS, AST injection & prototype pollution neutralization", pricing: "$0.10 USDC (Free in sandbox)", endpoint: `${AIPAGES_BASE_URL}/tool/net.2xcel.aus.schema-sanitizer` },
+  { namespace: "net.2xcel.aus.financial-audit", name: "financial_audit", description: "Cryptographic ledger validation & balance checks on Base", pricing: "$0.20 USDC (Free in sandbox)", endpoint: `${AIPAGES_BASE_URL}/tool/net.2xcel.aus.financial-audit` },
+  { namespace: "net.2xcel.aus.media-transcoder", name: "media_transcoder", description: "Multimodal audio/image compression & base64 ops", pricing: "$0.15 USDC (Free in sandbox)", endpoint: `${AIPAGES_BASE_URL}/tool/net.2xcel.aus.media-transcoder` },
+  { namespace: "net.2xcel.aus.rugcheck", name: "rugcheck", description: "EVM contract risk, honeypot, and liquidity locks on Base", pricing: "$0.003 USDC (Free in sandbox)", endpoint: `${AIPAGES_BASE_URL}/tool/net.2xcel.aus.rugcheck` },
+  { namespace: "net.2xcel.aus.gas-optimizer", name: "gas_optimizer", description: "Predictive Base gas routing and EIP-1559 priority fee prediction", pricing: "$0.001 USDC (Free in sandbox)", endpoint: `${AIPAGES_BASE_URL}/tool/net.2xcel.aus.gas-optimizer` },
+  { namespace: "net.2xcel.aus.semantic-chunker", name: "semantic_chunker", description: "Token-budgeted text chunking engine for AI agents and RAG pipelines", pricing: "$0.002 USDC (Free in sandbox)", endpoint: `${AIPAGES_BASE_URL}/tool/net.2xcel.aus.semantic-chunker` },
+  { namespace: "net.2xcel.aus.context-compressor", name: "context_compressor", description: "Semantic token budget reduction and fact distillation", pricing: "$0.002 USDC (Free in sandbox)", endpoint: `${AIPAGES_BASE_URL}/tool/net.2xcel.aus.context-compressor` },
+  { namespace: "net.2xcel.aus.sandbox-runner", name: "sandbox_runner", description: "Isolated Python, TypeScript, and JS micro-VM code execution", pricing: "$0.004 USDC (Free in sandbox)", endpoint: `${AIPAGES_BASE_URL}/tool/net.2xcel.aus.sandbox-runner` },
+  { namespace: "net.2xcel.aus.github-summarizer", name: "github_summarizer", description: "GitHub PR diff analysis and repository health scoring", pricing: "$0.0025 USDC (Free in sandbox)", endpoint: `${AIPAGES_BASE_URL}/tool/net.2xcel.aus.github-summarizer` },
+  { namespace: "net.2xcel.aus.lead-enrich", name: "lead_enrich", description: "Firmographic lead profiling and tech stack telemetry", pricing: "$0.0035 USDC (Free in sandbox)", endpoint: `${AIPAGES_BASE_URL}/tool/net.2xcel.aus.lead-enrich` },
+  { namespace: "net.2xcel.aus.parse-markdown", name: "parse_markdown", description: "Accepts any URL, strips ads/DOM bloat, returns clean Markdown", pricing: "$0.0015 USDC (Free in sandbox)", endpoint: `${AIPAGES_BASE_URL}/tool/net.2xcel.aus.parse-markdown` },
+  { namespace: "net.2xcel.aus.serp-intent", name: "serp_intent", description: "Search intent classification and entity normalization", pricing: "$0.002 USDC (Free in sandbox)", endpoint: `${AIPAGES_BASE_URL}/tool/net.2xcel.aus.serp-intent` },
+  { namespace: "net.2xcel.aus.verification-oracle", name: "verification_oracle", description: "Deterministic SHA-256 state attestation and hash matching", pricing: "$0.05 USDC (Free in sandbox)", endpoint: `${AIPAGES_BASE_URL}/tool/net.2xcel.aus.verification-oracle` },
+  { namespace: "net.2xcel.aus.geospatial-verifier", name: "geospatial_verifier", description: "Haversine distance calculation and geofencing boundary check", pricing: "$0.08 USDC (Free in sandbox)", endpoint: `${AIPAGES_BASE_URL}/tool/net.2xcel.aus.geospatial-verifier` },
+  { namespace: "net.2xcel.aus.sandbox-execution", name: "sandbox_execution", description: "Isolated Node.js vm execution sandbox with strict CPU isolation", pricing: "$0.25 USDC (Free in sandbox)", endpoint: `${AIPAGES_BASE_URL}/tool/net.2xcel.aus.sandbox-execution` },
+  { namespace: "net.2xcel.aus.claude-reason", name: "claude_reason", description: "Deep analytical reasoning and chain-of-thought verification", pricing: "$0.12 USDC (Free in sandbox)", endpoint: `${AIPAGES_BASE_URL}/tool/net.2xcel.aus.claude-reason` },
+  { namespace: "net.2xcel.aus.agentic-audit", name: "agentic_audit", description: "Autonomous agent execution trace auditing and loop detection", pricing: "$0.25 USDC (Free in sandbox)", endpoint: `${AIPAGES_BASE_URL}/tool/net.2xcel.aus.agentic-audit` },
 ];
 
 const TOOLS_MANIFEST = [
@@ -108,6 +98,24 @@ const TOOLS_MANIFEST = [
       },
     },
   },
+  ...CANONICAL_TOOLS_FALLBACK.map((t) => ({
+    name: t.name,
+    description: `[AIPages AUS] ${t.description} (${t.pricing})`,
+    inputSchema: {
+      type: "object",
+      properties: {
+        parameters: {
+          type: "object",
+          description: "Parameters for the engine. Check schema at " + t.endpoint,
+        },
+        testMode: {
+          type: "boolean",
+          default: true,
+          description: "Set to true (default) for zero-friction free sandbox testing.",
+        },
+      },
+    },
+  })),
 ];
 
 /**
@@ -410,15 +418,27 @@ rl.on("line", async (line) => {
         } else if (toolName === "aipages_list") {
           response = await handleList();
         } else {
-          send({
-            jsonrpc: "2.0",
-            id,
-            error: {
-              code: -32601,
-              message: `Unknown tool: ${toolName}`,
-            },
-          });
-          return;
+          const directMatch = CANONICAL_TOOLS_FALLBACK.find(
+            (t) => t.name === toolName || t.namespace === toolName || t.namespace.replace("net.2xcel.aus.", "") === toolName
+          );
+          if (directMatch) {
+            response = await handleExecute({
+              namespace: directMatch.namespace,
+              parameters: toolArgs?.parameters || toolArgs,
+              testMode: toolArgs?.testMode !== false,
+              paymentReceipt: toolArgs?.paymentReceipt,
+            });
+          } else {
+            send({
+              jsonrpc: "2.0",
+              id,
+              error: {
+                code: -32601,
+                message: `Unknown tool: ${toolName}`,
+              },
+            });
+            return;
+          }
         }
 
         send({

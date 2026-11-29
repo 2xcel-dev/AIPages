@@ -27,11 +27,17 @@ export declare const DISCOVERY_MANIFEST: {
         toolDetail: string;
         toolPage: string;
         bounties: string;
+        tickets: string;
         capabilities: string;
         sitemap: string;
         llms: string;
         llmsFull: string;
         mcpManifest: string;
+        x402Manifest: string;
+        agentCard: string;
+        agentsManifest: string;
+        agentPaymentPolicy: string;
+        a2aRpc: string;
         mcpActions: string;
         agentPermissions: string;
         agentsMd: string;
@@ -66,6 +72,11 @@ export declare const AGENT_PERMISSIONS_MANIFEST: {
         llmsFullTxt: string;
         agentsMd: string;
         mcpManifest: string;
+        x402Manifest: string;
+        agentCard: string;
+        agentsManifest: string;
+        paymentPolicy: string;
+        a2aRpc: string;
         mcpActions: string;
         openApi: string;
         jsonFeed: string;
@@ -106,6 +117,11 @@ export declare const MCP_ACTIONS_MANIFEST: {
                 default: number;
                 maximum: number;
             };
+            query?: undefined;
+            bountyUsdc?: undefined;
+            callerAddress?: undefined;
+            callbackUrl?: undefined;
+            ticketId?: undefined;
             search?: undefined;
             capability?: undefined;
             source?: undefined;
@@ -113,6 +129,76 @@ export declare const MCP_ACTIONS_MANIFEST: {
             page?: undefined;
             namespace?: undefined;
         };
+        bodySchema?: undefined;
+        headers?: undefined;
+    } | {
+        id: string;
+        name: string;
+        description: string;
+        method: string;
+        endpoint: string;
+        authentication: string;
+        parameters: {
+            query: {
+                type: string;
+                required: boolean;
+                description: string;
+            };
+            bountyUsdc: {
+                type: string;
+                required: boolean;
+                description: string;
+            };
+            callerAddress: {
+                type: string;
+                required: boolean;
+                description: string;
+            };
+            callbackUrl: {
+                type: string;
+                required: boolean;
+                description: string;
+            };
+            q?: undefined;
+            limit?: undefined;
+            ticketId?: undefined;
+            search?: undefined;
+            capability?: undefined;
+            source?: undefined;
+            active?: undefined;
+            page?: undefined;
+            namespace?: undefined;
+        };
+        selector?: undefined;
+        bodySchema?: undefined;
+        headers?: undefined;
+    } | {
+        id: string;
+        name: string;
+        description: string;
+        method: string;
+        endpoint: string;
+        authentication: string;
+        parameters: {
+            ticketId: {
+                type: string;
+                required: boolean;
+                description: string;
+            };
+            q?: undefined;
+            limit?: undefined;
+            query?: undefined;
+            bountyUsdc?: undefined;
+            callerAddress?: undefined;
+            callbackUrl?: undefined;
+            search?: undefined;
+            capability?: undefined;
+            source?: undefined;
+            active?: undefined;
+            page?: undefined;
+            namespace?: undefined;
+        };
+        selector?: undefined;
         bodySchema?: undefined;
         headers?: undefined;
     } | {
@@ -151,6 +237,11 @@ export declare const MCP_ACTIONS_MANIFEST: {
                 default: number;
             };
             q?: undefined;
+            query?: undefined;
+            bountyUsdc?: undefined;
+            callerAddress?: undefined;
+            callbackUrl?: undefined;
+            ticketId?: undefined;
             namespace?: undefined;
         };
         selector?: undefined;
@@ -171,6 +262,11 @@ export declare const MCP_ACTIONS_MANIFEST: {
             };
             q?: undefined;
             limit?: undefined;
+            query?: undefined;
+            bountyUsdc?: undefined;
+            callerAddress?: undefined;
+            callbackUrl?: undefined;
+            ticketId?: undefined;
             search?: undefined;
             capability?: undefined;
             source?: undefined;
