@@ -3,12 +3,16 @@
   "name": "io.github.2xcel-dev/aipages-mcp-gateway",
   "title": "AIPages MCP Gateway",
   "description": "Dynamic 3072-dimensional vector tool discovery and Base Mainnet x402 upstream execution for autonomous AI agents.",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "packages": [
     {
       "registry_type": "npm",
+      "registry_base_url": "https://registry.npmjs.org",
       "identifier": "@aipages/mcp",
-      "transport_type": "stdio"
+      "version": "1.1.0",
+      "transport": {
+        "type": "stdio"
+      }
     }
   ],
   "homepage": "https://aipages.tech",
