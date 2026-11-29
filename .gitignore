@@ -3,6 +3,8 @@ node_modules/
 *.log
 .DS_Store
 storage/
+dist/storage/
+src/storage/
 .data/
 agentskills/
 generate-wallet.ts

@@ -7,7 +7,7 @@
   "packages": [
     {
       "registry_type": "npm",
-      "identifier": "aipages-mcp-gateway",
+      "identifier": "@aipages/mcp",
       "transport_type": "stdio"
     }
   ],

@@ -158,6 +158,7 @@ export async function runCdpSettlementSeed(options: {
   const privateKey =
     options.privateKey ||
     process.env.TEST_BUYER_PRIVATE_KEY ||
+    process.env.X402_PRIVATE_KEY ||
     process.env.EVM_PRIVATE_KEY ||
     (isLive ? undefined : generatePrivateKey());
 

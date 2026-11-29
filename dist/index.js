@@ -122,6 +122,15 @@ export function isAiOrSearchCrawler(userAgent) {
 app.use("*", cors());
 app.use("*", compress());
 app.use("*", async (c, next) => {
+    const host = c.req.header("host") || "";
+    if (host.startsWith("www.")) {
+        const rawUrl = c.req.url;
+        const targetUrl = rawUrl.replace(/^https?:\/\/www\./i, "https://");
+        return c.redirect(targetUrl, 301);
+    }
+    await next();
+});
+app.use("*", async (c, next) => {
     await next();
     metrics.recordHttpRequest(c.req.method, c.req.path, c.res.status, c.req.header("user-agent"));
 });
