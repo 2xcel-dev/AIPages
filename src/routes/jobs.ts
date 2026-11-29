@@ -130,7 +130,7 @@ router.get("/stream", (c) => {
       data: JSON.stringify({
         type: "open_jobs_snapshot",
         count: openJobs.length,
-        jobs: openJobs.map((j) => ({
+        jobs: openJobs.map((j: any) => ({
           jobId: j.jobId,
           title: j.title,
           capabilities: j.capabilities,

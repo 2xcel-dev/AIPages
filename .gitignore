@@ -2,9 +2,7 @@ node_modules/
 .env
 *.log
 .DS_Store
-storage/
-dist/storage/
-src/storage/
+/storage/
 .data/
 agentskills/
 generate-wallet.ts
