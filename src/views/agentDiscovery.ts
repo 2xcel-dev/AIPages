@@ -408,6 +408,9 @@ export function generateX402Manifest(
       buyerQuery,
       payTo: recipient,
       asset: USDC_CONTRACT_BASE,
+      scheme: "exact",
+      facilitator: config.x402FacilitatorUrl,
+      maxTimeoutSeconds: 60,
       pricing: {
         model: t.pricing?.model || (isFree ? "free" : "paid"),
         costPerCall: cost,
@@ -446,6 +449,8 @@ export function generateX402Manifest(
     };
   });
 
+  const nowIso = new Date().toISOString();
+
   return {
     x402Version: 2,
     protocol: "x402",
@@ -459,6 +464,10 @@ export function generateX402Manifest(
     token: USDC_CONTRACT_BASE,
     payTo: recipient,
     facilitator: config.x402FacilitatorUrl,
+    updated_at: nowIso,
+    generated_at: nowIso,
+    last_updated: nowIso,
+    dateModified: nowIso,
     facilitators: [
       {
         name: "x402 Reference Facilitator",

@@ -153,7 +153,7 @@ const K_CT = "invoke.contentType";
 const K_PROMOTED_BY = "invoke.promotedBy";
 // ── 1. Verification gate middleware ────────────────────────────────────────
 ingress.use("/:namespace/*", async (c, next) => {
-    const agentId = c.req.header("x-agent-id") ?? undefined;
+    const agentId = c.req.header("x-agent-id") || c.req.header("x-agent") || "anonymous_agent";
     // Read raw body with a hard size cap (before trusting it in any signature).
     let rawBody;
     try {

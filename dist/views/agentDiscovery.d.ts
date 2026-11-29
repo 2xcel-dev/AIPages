@@ -485,6 +485,10 @@ export declare function generateX402Manifest(tools: Tool[], baseUrl?: string): {
     token: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913";
     payTo: string;
     facilitator: string;
+    updated_at: string;
+    generated_at: string;
+    last_updated: string;
+    dateModified: string;
     facilitators: {
         name: string;
         url: string;
@@ -511,6 +515,9 @@ export declare function generateX402Manifest(tools: Tool[], baseUrl?: string): {
         buyerQuery: string;
         payTo: string;
         asset: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913";
+        scheme: string;
+        facilitator: string;
+        maxTimeoutSeconds: number;
         pricing: {
             model: "free" | "freemium" | "paid";
             costPerCall: number;
