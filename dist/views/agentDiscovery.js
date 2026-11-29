@@ -385,6 +385,11 @@ export function generateX402Manifest(tools, baseUrl = "https://aipages.tech") {
             price_atomic: isFree ? 0 : Math.round(cost * 1_000_000),
             price_usdc: isFree ? "0.00" : String(cost),
             owner_url: base,
+            owner_contact: "contact@aipages.tech",
+            contact: "contact@aipages.tech",
+            mcp_remote_url: `${base}/mcp`,
+            mcp_server_json_url: `${base}/server.json`,
+            mcp_server_name: "aipages",
             category: "tools",
             tags: t.capabilities || [],
             pricing: {
@@ -408,6 +413,29 @@ export function generateX402Manifest(tools, baseUrl = "https://aipages.tech") {
                     discoverable: true,
                     name: t.name,
                     description: shortDesc,
+                    info: {
+                        input: {
+                            type: "http",
+                            method: "POST",
+                        },
+                        output: {
+                            type: "json",
+                            example: {
+                                ok: true,
+                                data: {},
+                            },
+                        },
+                    },
+                    schema: {
+                        input: schema,
+                        output: {
+                            type: "object",
+                            properties: {
+                                ok: { type: "boolean" },
+                                data: { type: "object" },
+                            },
+                        },
+                    },
                     inputSchema: schema,
                     outputSchema: {
                         type: "object",
@@ -420,6 +448,9 @@ export function generateX402Manifest(tools, baseUrl = "https://aipages.tech") {
                     tags: t.capabilities || [],
                     capabilities: t.capabilities || [],
                     sandboxMode: Boolean(t.isFirstParty),
+                    owner_url: base,
+                    owner_contact: "contact@aipages.tech",
+                    contact: "contact@aipages.tech",
                 },
             },
         };
@@ -431,6 +462,12 @@ export function generateX402Manifest(tools, baseUrl = "https://aipages.tech") {
         name: "AIPages / Agent Utility Services",
         description: "Machine-native discovery registry, 3072-dim vector search index, and Base Mainnet x402 execution gateway for autonomous AI agent tools.",
         homepage: base,
+        owner_url: base,
+        owner_contact: "contact@aipages.tech",
+        contact: "contact@aipages.tech",
+        mcp_remote_url: `${base}/mcp`,
+        mcp_server_json_url: `${base}/server.json`,
+        mcp_server_name: "aipages",
         network: "base",
         chainId: 8453,
         currency: "USDC",

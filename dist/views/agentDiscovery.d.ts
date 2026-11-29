@@ -479,6 +479,12 @@ export declare function generateX402Manifest(tools: Tool[], baseUrl?: string): {
     name: string;
     description: string;
     homepage: string;
+    owner_url: string;
+    owner_contact: string;
+    contact: string;
+    mcp_remote_url: string;
+    mcp_server_json_url: string;
+    mcp_server_name: string;
     network: string;
     chainId: number;
     currency: string;
@@ -519,6 +525,11 @@ export declare function generateX402Manifest(tools: Tool[], baseUrl?: string): {
         price_atomic: number;
         price_usdc: string;
         owner_url: string;
+        owner_contact: string;
+        contact: string;
+        mcp_remote_url: string;
+        mcp_server_json_url: string;
+        mcp_server_name: string;
         category: string;
         tags: string[];
         pricing: {
@@ -548,6 +559,33 @@ export declare function generateX402Manifest(tools: Tool[], baseUrl?: string): {
                 discoverable: boolean;
                 name: string;
                 description: string;
+                info: {
+                    input: {
+                        type: string;
+                        method: string;
+                    };
+                    output: {
+                        type: string;
+                        example: {
+                            ok: boolean;
+                            data: {};
+                        };
+                    };
+                };
+                schema: {
+                    input: import("../types.js").ToolSchema;
+                    output: {
+                        type: string;
+                        properties: {
+                            ok: {
+                                type: string;
+                            };
+                            data: {
+                                type: string;
+                            };
+                        };
+                    };
+                };
                 inputSchema: import("../types.js").ToolSchema;
                 outputSchema: {
                     type: string;
@@ -564,6 +602,9 @@ export declare function generateX402Manifest(tools: Tool[], baseUrl?: string): {
                 tags: string[];
                 capabilities: string[];
                 sandboxMode: boolean;
+                owner_url: string;
+                owner_contact: string;
+                contact: string;
             };
         };
     }[];
@@ -590,6 +631,11 @@ export declare function generateX402Manifest(tools: Tool[], baseUrl?: string): {
         price_atomic: number;
         price_usdc: string;
         owner_url: string;
+        owner_contact: string;
+        contact: string;
+        mcp_remote_url: string;
+        mcp_server_json_url: string;
+        mcp_server_name: string;
         category: string;
         tags: string[];
         pricing: {
@@ -619,6 +665,33 @@ export declare function generateX402Manifest(tools: Tool[], baseUrl?: string): {
                 discoverable: boolean;
                 name: string;
                 description: string;
+                info: {
+                    input: {
+                        type: string;
+                        method: string;
+                    };
+                    output: {
+                        type: string;
+                        example: {
+                            ok: boolean;
+                            data: {};
+                        };
+                    };
+                };
+                schema: {
+                    input: import("../types.js").ToolSchema;
+                    output: {
+                        type: string;
+                        properties: {
+                            ok: {
+                                type: string;
+                            };
+                            data: {
+                                type: string;
+                            };
+                        };
+                    };
+                };
                 inputSchema: import("../types.js").ToolSchema;
                 outputSchema: {
                     type: string;
@@ -635,6 +708,9 @@ export declare function generateX402Manifest(tools: Tool[], baseUrl?: string): {
                 tags: string[];
                 capabilities: string[];
                 sandboxMode: boolean;
+                owner_url: string;
+                owner_contact: string;
+                contact: string;
             };
         };
     }[];
@@ -674,6 +750,11 @@ export declare function generateX402Manifest(tools: Tool[], baseUrl?: string): {
         price_atomic: number;
         price_usdc: string;
         owner_url: string;
+        owner_contact: string;
+        contact: string;
+        mcp_remote_url: string;
+        mcp_server_json_url: string;
+        mcp_server_name: string;
         category: string;
         tags: string[];
         pricing: {
@@ -703,6 +784,33 @@ export declare function generateX402Manifest(tools: Tool[], baseUrl?: string): {
                 discoverable: boolean;
                 name: string;
                 description: string;
+                info: {
+                    input: {
+                        type: string;
+                        method: string;
+                    };
+                    output: {
+                        type: string;
+                        example: {
+                            ok: boolean;
+                            data: {};
+                        };
+                    };
+                };
+                schema: {
+                    input: import("../types.js").ToolSchema;
+                    output: {
+                        type: string;
+                        properties: {
+                            ok: {
+                                type: string;
+                            };
+                            data: {
+                                type: string;
+                            };
+                        };
+                    };
+                };
                 inputSchema: import("../types.js").ToolSchema;
                 outputSchema: {
                     type: string;
@@ -719,6 +827,9 @@ export declare function generateX402Manifest(tools: Tool[], baseUrl?: string): {
                 tags: string[];
                 capabilities: string[];
                 sandboxMode: boolean;
+                owner_url: string;
+                owner_contact: string;
+                contact: string;
             };
         };
     }[];

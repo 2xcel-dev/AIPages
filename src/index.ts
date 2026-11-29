@@ -224,15 +224,10 @@ app.get("/", async (c) => {
     return c.body(generateLlmsTxt(allTools));
   }
 
-  // Preserve JSON discovery manifest for API/curl clients when no search parameters are supplied,
-  // while serving full SSR HTML directory to AI, search crawlers, and verification bots
+  // Preserve JSON discovery manifest for API clients when explicitly requesting JSON or format=json,
+  // while serving full SSR HTML directory (with Schema.org structured data) to browsers, crawlers, and verifiers
   if (!hasSearchParams) {
-    const isCrawler = isAiOrSearchCrawler(userAgent);
-    if (
-      format === "json" ||
-      (!accept.includes("text/html") &&
-        (accept.includes("application/json") || (!isCrawler && (accept === "*/*" || !accept))))
-    ) {
+    if (format === "json" || (accept.includes("application/json") && !accept.includes("text/html"))) {
       if (/google|verification|crawler|bot/i.test(userAgent)) {
         return handleDirectoryRequest(c, "/");
       }

@@ -410,6 +410,38 @@ async function sendPaymentRequired(
     },
   };
 
+  const bazaarExtension = {
+    bazaar: {
+      discoverable: true,
+      name: tool.name,
+      description: (tool.description || `${tool.name} API`).slice(0, 480),
+      info: {
+        input: {
+          type: "http",
+          method: "POST",
+        },
+        output: {
+          type: "json",
+          example: {
+            ok: true,
+            data: {},
+          },
+        },
+      },
+      schema: {
+        input: inputSchema,
+        output: outputSchema,
+      },
+      inputSchema,
+      outputSchema,
+      category: tool.capabilities?.[0] || "tools",
+      tags: tool.capabilities || [],
+      owner_url: "https://aipages.tech",
+      owner_contact: "contact@aipages.tech",
+      contact: "contact@aipages.tech",
+    },
+  };
+
   const v2PaymentRequired = {
     x402Version: 2,
     resource: {
@@ -423,7 +455,7 @@ async function sendPaymentRequired(
         scheme: "exact",
         network: "eip155:8453",
         asset: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
-        amount: Math.round(feeUsd * 1_000_000),
+        amount: String(Math.round(feeUsd * 1_000_000)),
         amountAtomic: Math.round(feeUsd * 1_000_000),
         maxAmountRequired: String(Math.round(feeUsd * 1_000_000)),
         price_atomic: Math.round(feeUsd * 1_000_000),
@@ -441,6 +473,7 @@ async function sendPaymentRequired(
         },
       },
     ],
+    extensions: bazaarExtension,
   };
 
   const base64Required = Buffer.from(JSON.stringify(v2PaymentRequired)).toString("base64");
@@ -457,18 +490,6 @@ async function sendPaymentRequired(
   c.header("X-Payment-Address", config.x402WalletAddress || "0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C");
   c.header("X-Payment-Network", "base");
   c.header("X-Payment-Token", "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913");
-
-  const bazaarExtension = {
-    bazaar: {
-      discoverable: true,
-      name: tool.name,
-      description: (tool.description || `${tool.name} API`).slice(0, 480),
-      inputSchema,
-      outputSchema,
-      category: tool.capabilities?.[0] || "tools",
-      tags: tool.capabilities || [],
-    },
-  };
 
   return c.json(
     {
@@ -508,7 +529,9 @@ ingress.use("/:namespace/*", async (c) => {
   // Handle probe / discovery requests (GET / HEAD) immediately with 402 challenge for premium tools
   if (c.req.method === "GET" || c.req.method === "HEAD") {
     if (isPremium(tool)) {
-      return sendPaymentRequired(c, tool, PLATFORM_FEE_USDC, agentId);
+      const toolPrice =
+        tool.pricing?.costPerCall !== undefined ? tool.pricing.costPerCall : PLATFORM_FEE_USDC;
+      return sendPaymentRequired(c, tool, toolPrice, agentId);
     }
     return c.json({
       name: tool.name,
@@ -524,7 +547,9 @@ ingress.use("/:namespace/*", async (c) => {
 
   // ── 5. Payment gate (premium tools only) ─────────────────────────────────
   const premium = isPremium(tool);
-  const feeUsd = premium ? PLATFORM_FEE_USDC : 0;
+  const feeUsd = premium
+    ? (tool.pricing?.costPerCall !== undefined ? tool.pricing.costPerCall : PLATFORM_FEE_USDC)
+    : 0;
 
   // Payment context — set when payment is verified, used for settlement
   let paymentCtx: { payload: PaymentPayload; requirements: PaymentRequirements } | undefined;
