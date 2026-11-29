@@ -523,41 +523,6 @@ ingress.use("/:namespace/*", async (c) => {
     });
   }
 
-  // ── 4. Schema validation ─────────────────────────────────────────────────
-  const sv = validatePayload(tool.schema, bodyJson);
-  if (!sv.ok) {
-    await logInvocation(
-      tool,
-      agentId,
-      "invalid_payload",
-      0,
-      400,
-      0,
-      "none",
-      sv.errors?.join("; "),
-    );
-    return c.json({ error: "Invalid payload", details: sv.errors }, 400);
-  }
-
-  // ── 4b. Prompt-injection / payload sanitization ──────────────────────────
-  const sanitize = sanitizePayload(bodyJson);
-  if (!sanitize.ok) {
-    await logInvocation(
-      tool,
-      agentId,
-      "invalid_payload",
-      0,
-      422,
-      0,
-      "none",
-      `sanitizer blocked: ${sanitize.matched?.join(", ")}`,
-    );
-    return c.json(
-      { error: "Payload rejected by sanitizer", matched: sanitize.matched },
-      422,
-    );
-  }
-
   const t0 = Date.now();
 
   // ── 5. Payment gate (premium tools only) ─────────────────────────────────
@@ -699,6 +664,41 @@ ingress.use("/:namespace/*", async (c) => {
       // Payment verified — store context for settlement in executeAndLog
       paymentCtx = { payload: paymentPayload, requirements: matching };
     }
+  }
+
+  // ── 5. Schema validation ─────────────────────────────────────────────────
+  const sv = validatePayload(tool.schema, bodyJson);
+  if (!sv.ok) {
+    await logInvocation(
+      tool,
+      agentId,
+      "invalid_payload",
+      0,
+      400,
+      0,
+      "none",
+      sv.errors?.join("; "),
+    );
+    return c.json({ error: "Invalid payload", details: sv.errors }, 400);
+  }
+
+  // ── 5b. Prompt-injection / payload sanitization ──────────────────────────
+  const sanitize = sanitizePayload(bodyJson);
+  if (!sanitize.ok) {
+    await logInvocation(
+      tool,
+      agentId,
+      "invalid_payload",
+      0,
+      422,
+      0,
+      "none",
+      `sanitizer blocked: ${sanitize.matched?.join(", ")}`,
+    );
+    return c.json(
+      { error: "Payload rejected by sanitizer", matched: sanitize.matched },
+      422,
+    );
   }
 
   // ── 6–8. Egress guard + proxy + collect ──────────────────────────────────
