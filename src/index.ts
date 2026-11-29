@@ -1233,7 +1233,7 @@ async function handleApiCatalog(c: any) {
       "x402:payment": {
         network: "eip155:8453",
         asset: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
-        amountMinorUnits: String(Math.round((t.pricing?.costPerCall || 0.25) * 1_000_000)),
+        amountMinorUnits: String(Math.round((t.pricing?.costPerCall ?? (t.pricing?.model === "free" ? 0 : 0.25)) * 1_000_000)),
         payTo: "0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C",
       },
     })),
@@ -1646,9 +1646,9 @@ app.get("/refund-policy", (c) => {
   const accept = c.req.header("Accept") ?? "";
   if (c.req.query("format") === "json" || (accept.includes("application/json") && !accept.includes("text/html"))) {
     return c.json({
-      policy: "24-Hour USDT Refund Policy",
+      policy: "24-Hour USDC Refund Policy",
       effectiveDate: "2026-11-10",
-      settlementCurrency: "USDT",
+      settlementCurrency: "USDC",
       network: "Base Mainnet (Chain ID 8453)",
       chargeOnFailure: false,
       refundWindowHours: 24,
@@ -1666,8 +1666,8 @@ app.get("/terms", (c) => {
     return c.json({
       policy: "Terms of Service",
       effectiveDate: "2026-11-10",
-      settlementProtocol: "HTTP 402 (x402) Base Mainnet USDT",
-      listingFee: "0.00 USDT",
+      settlementProtocol: "HTTP 402 (x402) Base Mainnet USDC",
+      listingFee: "0.00 USDC",
       url: "https://aipages.tech/terms",
     });
   }

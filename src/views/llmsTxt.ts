@@ -50,7 +50,7 @@ export function generateLlmsTxt(
     "## Payment & Execution Protocol (x402)",
     "",
     "AIPages uses the HTTP 402 Payment Required standard on Base Mainnet (EIP-155: 8453).",
-    "- Premium tools incur micro-payments in USDT (and USDC compatible) on Base.",
+    "- Premium tools incur micro-payments in USDC on Base Mainnet.",
     "- Pay-per-call settlement: Include verified Base transaction hash in `x-payment-receipt` (or `X-Payment`) header.",
     "- Zero-risk execution: Payments are collected strictly upon successful (2xx) completion.",
     "",
@@ -112,7 +112,7 @@ export function generateLlmsTxt(
   lines.push(`- [Full Schema & Tool Reference](${base}/llms-full.txt): Complete JSON Schemas and invocation payloads.`);
   lines.push(`- [Submit Your Tool](${base}/submit): Free developer submission portal for listing MCP servers and HTTP APIs.`);
   lines.push(`- [Privacy Policy](${base}/privacy): Ephemeral zero-retention privacy architecture for humans and AI agents.`);
-  lines.push(`- [24-Hour USDT Refund Policy](${base}/refund-policy): Automated on-chain refund guarantee for failed HTTP 402 calls.`);
+  lines.push(`- [24-Hour USDC Refund Policy](${base}/refund-policy): Automated on-chain refund guarantee for failed HTTP 402 calls.`);
   lines.push(`- [Terms of Service](${base}/terms): Machine-to-machine execution terms and developer listing governance.`);
   lines.push(`- [Repository Agent Guide](${base}/AGENTS.md): Instructions for autonomous coding agents.`);
   lines.push(`- [XML Sitemap](${base}/sitemap.xml): Full URL sitemap for automated indexing.`);

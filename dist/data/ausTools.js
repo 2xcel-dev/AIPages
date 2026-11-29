@@ -1105,7 +1105,7 @@ export function normalizeScrapedTool(raw) {
         capabilities: raw.capabilities || [],
         pricing: {
             model: raw.pricingModel || "paid",
-            costPerCall: typeof raw.costPerCall === "number" ? raw.costPerCall : 0.001,
+            costPerCall: typeof raw.costPerCall === "number" ? raw.costPerCall : (raw.pricingModel === "free" ? 0 : 0.02),
         },
         authentication: isFirstParty ? AUS_AUTH_SPEC : undefined,
         rateLimit: isFirstParty ? AUS_STANDARD_RATE_LIMIT : undefined,

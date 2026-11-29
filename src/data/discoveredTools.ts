@@ -31,7 +31,7 @@ export const DISCOVERED_GEMINI_TOOLS: Omit<Tool, "embedding" | "updatedAt">[] = 
     ],
     "pricing": {
       "model": "paid",
-      "costPerCall": 0.0015
+      "costPerCall": 0.02
     },
     "authentication": "x402 payment protocol (Header: x-payment-receipt; Token: USDC on Base Mainnet; Recipient: 0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C)",
     "rateLimit": "100 requests per 60 seconds per IP",
@@ -74,7 +74,7 @@ export const DISCOVERED_GEMINI_TOOLS: Omit<Tool, "embedding" | "updatedAt">[] = 
     ],
     "pricing": {
       "model": "paid",
-      "costPerCall": 0.0095
+      "costPerCall": 0.15
     },
     "authentication": "x402 payment protocol (Header: x-payment-receipt; Token: USDC on Base Mainnet; Recipient: 0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C)",
     "rateLimit": "100 requests per 60 seconds per IP",
@@ -117,7 +117,7 @@ export const DISCOVERED_GEMINI_TOOLS: Omit<Tool, "embedding" | "updatedAt">[] = 
     ],
     "pricing": {
       "model": "paid",
-      "costPerCall": 0.003
+      "costPerCall": 0.05
     },
     "authentication": "x402 payment protocol (Header: x-payment-receipt; Token: USDC on Base Mainnet; Recipient: 0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C)",
     "rateLimit": "100 requests per 60 seconds per IP",
@@ -160,7 +160,7 @@ export const DISCOVERED_GEMINI_TOOLS: Omit<Tool, "embedding" | "updatedAt">[] = 
     ],
     "pricing": {
       "model": "paid",
-      "costPerCall": 0.0016
+      "costPerCall": 0.02
     },
     "authentication": "x402 payment protocol (Header: x-payment-receipt; Token: USDC on Base Mainnet; Recipient: 0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C)",
     "rateLimit": "100 requests per 60 seconds per IP",
@@ -203,7 +203,7 @@ export const DISCOVERED_GEMINI_TOOLS: Omit<Tool, "embedding" | "updatedAt">[] = 
     ],
     "pricing": {
       "model": "paid",
-      "costPerCall": 0.0092
+      "costPerCall": 0.15
     },
     "authentication": "x402 payment protocol (Header: x-payment-receipt; Token: USDC on Base Mainnet; Recipient: 0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C)",
     "rateLimit": "100 requests per 60 seconds per IP",
@@ -246,7 +246,7 @@ export const DISCOVERED_GEMINI_TOOLS: Omit<Tool, "embedding" | "updatedAt">[] = 
     ],
     "pricing": {
       "model": "paid",
-      "costPerCall": 0.0032
+      "costPerCall": 0.05
     },
     "authentication": "x402 payment protocol (Header: x-payment-receipt; Token: USDC on Base Mainnet; Recipient: 0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C)",
     "rateLimit": "100 requests per 60 seconds per IP",
@@ -289,7 +289,7 @@ export const DISCOVERED_GEMINI_TOOLS: Omit<Tool, "embedding" | "updatedAt">[] = 
     ],
     "pricing": {
       "model": "paid",
-      "costPerCall": 0.0018
+      "costPerCall": 0.02
     },
     "authentication": "x402 payment protocol (Header: x-payment-receipt; Token: USDC on Base Mainnet; Recipient: 0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C)",
     "rateLimit": "100 requests per 60 seconds per IP",
@@ -332,7 +332,7 @@ export const DISCOVERED_GEMINI_TOOLS: Omit<Tool, "embedding" | "updatedAt">[] = 
     ],
     "pricing": {
       "model": "paid",
-      "costPerCall": 0.0034
+      "costPerCall": 0.05
     },
     "authentication": "x402 payment protocol (Header: x-payment-receipt; Token: USDC on Base Mainnet; Recipient: 0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C)",
     "rateLimit": "100 requests per 60 seconds per IP",
@@ -375,7 +375,7 @@ export const DISCOVERED_GEMINI_TOOLS: Omit<Tool, "embedding" | "updatedAt">[] = 
     ],
     "pricing": {
       "model": "paid",
-      "costPerCall": 0.0019
+      "costPerCall": 0.02
     },
     "authentication": "x402 payment protocol (Header: x-payment-receipt; Token: USDC on Base Mainnet; Recipient: 0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C)",
     "rateLimit": "100 requests per 60 seconds per IP",
@@ -418,7 +418,7 @@ export const DISCOVERED_GEMINI_TOOLS: Omit<Tool, "embedding" | "updatedAt">[] = 
     ],
     "pricing": {
       "model": "paid",
-      "costPerCall": 0.0098
+      "costPerCall": 0.15
     },
     "authentication": "x402 payment protocol (Header: x-payment-receipt; Token: USDC on Base Mainnet; Recipient: 0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C)",
     "rateLimit": "100 requests per 60 seconds per IP",
@@ -461,7 +461,7 @@ export const DISCOVERED_GEMINI_TOOLS: Omit<Tool, "embedding" | "updatedAt">[] = 
     ],
     "pricing": {
       "model": "paid",
-      "costPerCall": 0.0036
+      "costPerCall": 0.05
     },
     "authentication": "x402 payment protocol (Header: x-payment-receipt; Token: USDC on Base Mainnet; Recipient: 0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C)",
     "rateLimit": "100 requests per 60 seconds per IP",
@@ -504,7 +504,7 @@ export const DISCOVERED_GEMINI_TOOLS: Omit<Tool, "embedding" | "updatedAt">[] = 
     ],
     "pricing": {
       "model": "paid",
-      "costPerCall": 0.002
+      "costPerCall": 0.02
     },
     "authentication": "x402 payment protocol (Header: x-payment-receipt; Token: USDC on Base Mainnet; Recipient: 0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C)",
     "rateLimit": "100 requests per 60 seconds per IP",
@@ -547,7 +547,7 @@ export const DISCOVERED_GEMINI_TOOLS: Omit<Tool, "embedding" | "updatedAt">[] = 
     ],
     "pricing": {
       "model": "paid",
-      "costPerCall": 0.0038
+      "costPerCall": 0.05
     },
     "authentication": "x402 payment protocol (Header: x-payment-receipt; Token: USDC on Base Mainnet; Recipient: 0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C)",
     "rateLimit": "100 requests per 60 seconds per IP",
@@ -590,7 +590,7 @@ export const DISCOVERED_GEMINI_TOOLS: Omit<Tool, "embedding" | "updatedAt">[] = 
     ],
     "pricing": {
       "model": "paid",
-      "costPerCall": 0.0022
+      "costPerCall": 0.02
     },
     "authentication": "x402 payment protocol (Header: x-payment-receipt; Token: USDC on Base Mainnet; Recipient: 0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C)",
     "rateLimit": "100 requests per 60 seconds per IP",
@@ -633,7 +633,7 @@ export const DISCOVERED_GEMINI_TOOLS: Omit<Tool, "embedding" | "updatedAt">[] = 
     ],
     "pricing": {
       "model": "paid",
-      "costPerCall": 0.0096
+      "costPerCall": 0.15
     },
     "authentication": "x402 payment protocol (Header: x-payment-receipt; Token: USDC on Base Mainnet; Recipient: 0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C)",
     "rateLimit": "100 requests per 60 seconds per IP",
@@ -676,7 +676,7 @@ export const DISCOVERED_GEMINI_TOOLS: Omit<Tool, "embedding" | "updatedAt">[] = 
     ],
     "pricing": {
       "model": "paid",
-      "costPerCall": 0.0039
+      "costPerCall": 0.05
     },
     "authentication": "x402 payment protocol (Header: x-payment-receipt; Token: USDC on Base Mainnet; Recipient: 0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C)",
     "rateLimit": "100 requests per 60 seconds per IP",
@@ -719,7 +719,7 @@ export const DISCOVERED_GEMINI_TOOLS: Omit<Tool, "embedding" | "updatedAt">[] = 
     ],
     "pricing": {
       "model": "paid",
-      "costPerCall": 0.0024
+      "costPerCall": 0.02
     },
     "authentication": "x402 payment protocol (Header: x-payment-receipt; Token: USDC on Base Mainnet; Recipient: 0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C)",
     "rateLimit": "100 requests per 60 seconds per IP",
@@ -762,7 +762,7 @@ export const DISCOVERED_GEMINI_TOOLS: Omit<Tool, "embedding" | "updatedAt">[] = 
     ],
     "pricing": {
       "model": "paid",
-      "costPerCall": 0.004
+      "costPerCall": 0.05
     },
     "authentication": "x402 payment protocol (Header: x-payment-receipt; Token: USDC on Base Mainnet; Recipient: 0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C)",
     "rateLimit": "100 requests per 60 seconds per IP",
@@ -805,7 +805,7 @@ export const DISCOVERED_GEMINI_TOOLS: Omit<Tool, "embedding" | "updatedAt">[] = 
     ],
     "pricing": {
       "model": "paid",
-      "costPerCall": 0.0025
+      "costPerCall": 0.02
     },
     "authentication": "x402 payment protocol (Header: x-payment-receipt; Token: USDC on Base Mainnet; Recipient: 0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C)",
     "rateLimit": "100 requests per 60 seconds per IP",
@@ -848,7 +848,7 @@ export const DISCOVERED_GEMINI_TOOLS: Omit<Tool, "embedding" | "updatedAt">[] = 
     ],
     "pricing": {
       "model": "paid",
-      "costPerCall": 0.0099
+      "costPerCall": 0.15
     },
     "authentication": "x402 payment protocol (Header: x-payment-receipt; Token: USDC on Base Mainnet; Recipient: 0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C)",
     "rateLimit": "100 requests per 60 seconds per IP",
@@ -891,7 +891,7 @@ export const DISCOVERED_GEMINI_TOOLS: Omit<Tool, "embedding" | "updatedAt">[] = 
     ],
     "pricing": {
       "model": "paid",
-      "costPerCall": 0.0042
+      "costPerCall": 0.05
     },
     "authentication": "x402 payment protocol (Header: x-payment-receipt; Token: USDC on Base Mainnet; Recipient: 0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C)",
     "rateLimit": "100 requests per 60 seconds per IP",
@@ -934,7 +934,7 @@ export const DISCOVERED_GEMINI_TOOLS: Omit<Tool, "embedding" | "updatedAt">[] = 
     ],
     "pricing": {
       "model": "paid",
-      "costPerCall": 0.0026
+      "costPerCall": 0.02
     },
     "authentication": "x402 payment protocol (Header: x-payment-receipt; Token: USDC on Base Mainnet; Recipient: 0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C)",
     "rateLimit": "100 requests per 60 seconds per IP",
@@ -977,7 +977,7 @@ export const DISCOVERED_GEMINI_TOOLS: Omit<Tool, "embedding" | "updatedAt">[] = 
     ],
     "pricing": {
       "model": "paid",
-      "costPerCall": 0.0045
+      "costPerCall": 0.05
     },
     "authentication": "x402 payment protocol (Header: x-payment-receipt; Token: USDC on Base Mainnet; Recipient: 0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C)",
     "rateLimit": "100 requests per 60 seconds per IP",
@@ -1020,7 +1020,7 @@ export const DISCOVERED_GEMINI_TOOLS: Omit<Tool, "embedding" | "updatedAt">[] = 
     ],
     "pricing": {
       "model": "paid",
-      "costPerCall": 0.0048
+      "costPerCall": 0.05
     },
     "authentication": "x402 payment protocol (Header: x-payment-receipt; Token: USDC on Base Mainnet; Recipient: 0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C)",
     "rateLimit": "100 requests per 60 seconds per IP",

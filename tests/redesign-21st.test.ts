@@ -18,13 +18,13 @@ describe("UI/UX Pro Max & 21st.dev MCP Redesign Verification Suite", () => {
       baseUrl: "/",
     });
 
-    // 1. #8948 SaaS Hero + USDT settlement
+    // 1. #8948 SaaS Hero + USDC settlement
     assert.ok(html.includes("The API Marketplace <span>Built for AI Agents</span>"), "Missing SaaS Hero headline");
-    assert.ok(html.includes("instant USDT micro-payments on Base Mainnet"), "Missing USDT subheadline");
+    assert.ok(html.includes("instant USDC micro-payments on Base Mainnet"), "Missing USDC subheadline");
 
     // 2. #29870 Stats Section
     assert.ok(html.includes("class=\"stats-block-grid\""), "Missing 21st.dev #29870 stats grid");
-    assert.ok(html.includes("0.00 USDT"), "Missing 0.00 USDT metric");
+    assert.ok(html.includes("0.00 USDC"), "Missing 0.00 USDC metric");
 
     // 3. #10025 Elegant Split-Panel Carousel with 7 Google Flow slides
     assert.ok(html.includes("id=\"flow-showcase\""), "Missing 21st.dev #10025 carousel showcase");
@@ -61,7 +61,7 @@ describe("UI/UX Pro Max & 21st.dev MCP Redesign Verification Suite", () => {
   it("serves authorized legal and developer pages (/privacy, /refund-policy, /terms, /submit)", async () => {
     const routes = [
       { path: "/privacy", expected: "Privacy Policy" },
-      { path: "/refund-policy", expected: "USDT Refund Policy" },
+      { path: "/refund-policy", expected: "USDC Refund Policy" },
       { path: "/terms", expected: "Terms of Service" },
       { path: "/submit", expected: "List Your Tool in the" },
     ];

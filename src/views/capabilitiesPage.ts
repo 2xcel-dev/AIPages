@@ -337,7 +337,7 @@ export function renderCapabilitiesPage(
         pricing:
           t.pricingModel === "free" || t.costPerCall === 0
             ? "Free"
-            : `${t.costPerCall} USDT`,
+            : `$${t.costPerCall} USDC`,
         reliability: t.reliability,
         healthStatus: t.healthStatus,
       })),
@@ -377,7 +377,7 @@ export function renderCapabilitiesPage(
           const priceDisplay =
             t.pricingModel === "free" || t.costPerCall === 0
               ? "Free"
-              : `${t.costPerCall} USDT`;
+              : `$${t.costPerCall} USDC`;
 
           return `
             <a href="/tool/${encodeURIComponent(t.namespace)}" class="cap-tool-pill" title="${escapedNs}">
@@ -1154,7 +1154,7 @@ ${jsonLdScript}
       <h1 class="hero-title">AI Agent Tool Capabilities</h1>
       <p class="hero-subtitle">
         Browse and discover autonomous agent tools by functional capability.
-        Filter directly into the directory to inspect schemas, live endpoints, and HTTP 402 USDT payment specifications.
+        Filter directly into the directory to inspect schemas, live endpoints, and HTTP 402 USDC payment specifications.
       </p>
     </section>
 

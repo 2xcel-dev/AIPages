@@ -643,7 +643,7 @@ export function renderSharedFooter() {
             <span class="brand-wordmark">AI<span>Pages</span></span>
           </a>
           <p>
-            The API marketplace and cross-protocol discovery registry built for autonomous AI agents and human developers. Instant USDT micro-payments on Base Mainnet via HTTP 402.
+            The API marketplace and cross-protocol discovery registry built for autonomous AI agents and human developers. Instant USDC micro-payments on Base Mainnet via HTTP 402.
           </p>
           <div class="minimal-footer-socials">
             <a href="https://github.com/2xcel-dev/AIPages" target="_blank" rel="noopener" class="minimal-footer-social-btn" aria-label="GitHub Repository">
@@ -688,7 +688,7 @@ export function renderSharedFooter() {
           <span class="minimal-footer-col-title">Policies &amp; Governance</span>
           <div class="minimal-footer-links">
             <a href="/privacy">Privacy Policy</a>
-            <a href="/refund-policy">USDT Refund Policy</a>
+            <a href="/refund-policy">USDC Refund Policy</a>
             <a href="/terms">Terms of Service</a>
             <a href="/health">Gateway Health Status</a>
           </div>
@@ -699,7 +699,7 @@ export function renderSharedFooter() {
         <div>&copy; ${escapeHtml(String(year))} AIPages.tech (2xcel). All rights reserved. Base Mainnet (Chain ID 8453).</div>
         <div class="minimal-footer-status">
           <span class="minimal-footer-status-dot"></span>
-          <span>HTTP 402 USDT Settlement Gateway Online</span>
+          <span>HTTP 402 USDC Settlement Gateway Online</span>
         </div>
       </div>
     </div>

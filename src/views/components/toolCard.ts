@@ -64,7 +64,7 @@ export function classifyToolGroup(tool: Tool): "core" | "mesh" | "framework" {
   if (
     CORE_AUS_NAMES.has(lowerName) ||
     (isFirstParty &&
-      (tool.pricing?.costPerCall ?? 0) <= 0.001 &&
+      (tool.pricing?.costPerCall ?? 0) <= 0.05 &&
       (tool.pricing?.costPerCall ?? 0) > 0)
   ) {
     return "core";
@@ -258,13 +258,13 @@ export function renderToolCard(
           ${
             pricingModel === "free" || costPerCall === 0
               ? `<div class="price-display">
-                  <span class="price-main">0.00 USDT</span>
+                  <span class="price-main">0.00 USDC</span>
                   <span class="pill pill-free">FREE</span>
                 </div>`
               : `<div class="price-display">
-                  <span class="price-main">${costPerCall} USDT</span>
+                  <span class="price-main">$${costPerCall} USDC</span>
                   <span class="price-unit">per call on Base</span>
-                  <span class="pill pill-paid" title="Settled in USDT or USDC on Base Mainnet">$${costPerCall} USDC</span>
+                  <span class="pill pill-paid" title="Settled in USDC on Base Mainnet">$${costPerCall} USDC</span>
                 </div>`
           }
         </div>
@@ -356,7 +356,7 @@ export function renderToolCard(
           <span class="fee-note">${
             pricingModel === "free" || costPerCall === 0
               ? "Free open-source endpoint"
-              : "Success-only HTTP 402 USDT settlement"
+              : "Success-only HTTP 402 USDC settlement"
           }</span>
           <div class="card-footer-actions">
             <button type="button" class="btn-card-copy-mcp" onclick="copyCardMcpConfig('${escapedNamespace}', this, event)" title="Copy MCP server configuration snippet">

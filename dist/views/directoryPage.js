@@ -73,7 +73,7 @@ export function renderDirectoryPage(tools, totalCount, filters = {}) {
         return {
             title: formatHumanToolTitle(t.name),
             namespace: t.namespace,
-            price: cost === 0 ? "0.00 USDT" : cost + " USDT",
+            price: cost === 0 ? "0.00 USDC" : "$" + cost + " USDC",
             badge: isFirstParty ? "AUS OFFICIAL" : (t.connectionType || "HTTP").toUpperCase(),
             isFirstParty: isFirstParty,
             group: classifyToolGroup(t),
@@ -123,7 +123,7 @@ export function renderDirectoryPage(tools, totalCount, filters = {}) {
                 "@id": "https://aipages.tech/#catalog",
                 name: "AIPages Autonomous Agent Tool Registry",
                 url: "https://aipages.tech",
-                description: "The API marketplace and cross-protocol discovery registry built for autonomous AI agents and human developers with instant HTTP 402 USDT micro-payments on Base Mainnet.",
+                description: "The API marketplace and cross-protocol discovery registry built for autonomous AI agents and human developers with instant HTTP 402 USDC micro-payments on Base Mainnet.",
                 numberOfItems: totalCount,
             },
             {
@@ -134,7 +134,7 @@ export function renderDirectoryPage(tools, totalCount, filters = {}) {
                         name: "How do autonomous AI agents discover and pay for tools on AIPages?",
                         acceptedAnswer: {
                             "@type": "Answer",
-                            text: "Agents query /search?q=<intent> or /api/tools for free to retrieve JSON Schemas, then invoke paid tools via POST /api/invoke/:namespace using a Base Mainnet USDT receipt in the x-payment-receipt header.",
+                            text: "Agents query /search?q=<intent> or /api/tools for free to retrieve JSON Schemas, then invoke paid tools via POST /api/invoke/:namespace using a Base Mainnet USDC receipt in the x-payment-receipt header.",
                         },
                     },
                     {
@@ -142,7 +142,7 @@ export function renderDirectoryPage(tools, totalCount, filters = {}) {
                         name: "What happens if a paid tool invocation fails or times out?",
                         acceptedAnswer: {
                             "@type": "Answer",
-                            text: "AIPages enforces strict pay-on-success settlement. Payment receipts are only consumed on 2xx responses, and any verified gateway fault is refunded in USDT within 24 hours.",
+                            text: "AIPages enforces strict pay-on-success settlement. Payment receipts are only consumed on 2xx responses, and any verified gateway fault is refunded in USDC within 24 hours.",
                         },
                     },
                 ],
@@ -165,7 +165,7 @@ export function renderDirectoryPage(tools, totalCount, filters = {}) {
         registry: "https://aipages.tech",
         settlement: {
             network: "Base Mainnet (EIP-155: 8453)",
-            currency: "USDT",
+            currency: "USDC",
             protocol: "HTTP 402 Payment Required",
             header: "x-payment-receipt",
             payOnSuccessOnly: true,
@@ -191,17 +191,17 @@ export function renderDirectoryPage(tools, totalCount, filters = {}) {
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
 ${renderGoogleAnalyticsHead()}
   <title>AIPages Tool Directory - Autonomous Agent Tool Registry</title>
-  <meta name="description" content="The API marketplace and cross-protocol discovery registry built for AI agents and developers. Search verified JSON Schemas for free and settle micro-payments in USDT on Base Mainnet.">
+  <meta name="description" content="The API marketplace and cross-protocol discovery registry built for AI agents and developers. Search verified JSON Schemas for free and settle micro-payments in USDC on Base Mainnet.">
   <meta name="google-site-verification" content="${escapeHtml(process.env.GOOGLE_SITE_VERIFICATION || "Wp4Wcnw85cBle8X-D5QpKSa1-NvJB44t1bdeXNMDA3E")}">
   <meta property="og:site_name" content="AIPages">
   <meta property="og:type" content="website">
   <meta property="og:title" content="AIPages Tool Directory - Autonomous Agent Tool Registry">
-  <meta property="og:description" content="The API marketplace and cross-protocol discovery registry built for AI agents and developers. Search verified JSON Schemas for free and settle micro-payments in USDT on Base Mainnet.">
+  <meta property="og:description" content="The API marketplace and cross-protocol discovery registry built for AI agents and developers. Search verified JSON Schemas for free and settle micro-payments in USDC on Base Mainnet.">
   <meta property="og:url" content="https://aipages.tech${baseUrl === '/' ? '/' : '/tool'}">
   <meta property="og:image" content="https://aipages.tech/assets/flow/flow-01-hero-marketplace.jpg">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="AIPages Tool Directory - Autonomous Agent Tool Registry">
-  <meta name="twitter:description" content="The API marketplace and cross-protocol discovery registry built for AI agents and developers. Search verified JSON Schemas for free and settle micro-payments in USDT on Base Mainnet.">
+  <meta name="twitter:description" content="The API marketplace and cross-protocol discovery registry built for AI agents and developers. Search verified JSON Schemas for free and settle micro-payments in USDC on Base Mainnet.">
   <meta name="twitter:image" content="https://aipages.tech/assets/flow/flow-01-hero-marketplace.jpg">
   <link rel="canonical" href="${baseUrl === '/' ? 'https://aipages.tech/' : 'https://aipages.tech/tool'}">
   <link rel="sitemap" type="application/xml" title="Sitemap" href="/sitemap.xml">
@@ -2391,15 +2391,15 @@ ${renderGoogleAnalyticsHead()}
             </h1>
 
             <p class="hero-subtitle">
-              AIPages is a cross protocol directory for AI-agent tools - a clear signal layer for APIs, MCP servers, and microservices in motion with instant USDT micro-payments on Base Mainnet.
+              AIPages is a cross protocol directory for AI-agent tools - a clear signal layer for APIs, MCP servers, and microservices in motion with instant USDC micro-payments on Base Mainnet.
             </p>
 
             <div class="hero-primary-actions">
               <a href="#directory-section" class="btn btn-amber">Explore the directory</a>
               <a href="/submit" class="btn btn-dark-outline">List a tool <span style="font-size: 0.9em; margin-left: 2px;">↗</span></a>
-              <a href="/bounties" class="btn btn-dark-outline" style="border-color: rgba(245, 158, 11, 0.45); color: #FCD34D !important;" title="Build agent tools and earn USDT bounties">
+              <a href="/bounties" class="btn btn-dark-outline" style="border-color: rgba(245, 158, 11, 0.45); color: #FCD34D !important;" title="Build agent tools and earn USDC bounties">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 6v12M15 9.5H9.5a2.5 2.5 0 0 0 0 5H14a2.5 2.5 0 0 1 0 5H8"></path></svg>
-                Developer Bounties (Earn USDT)
+                Developer Bounties (Earn USDC)
               </a>
             </div>
           </div>
@@ -2502,7 +2502,7 @@ ${renderGoogleAnalyticsHead()}
                 </svg>
               </div>
               <div class="stats-block-content">
-                <span class="stats-block-number">0.00 USDT</span>
+                <span class="stats-block-number">0.00 USDC</span>
                 <p class="stats-block-label">Free semantic vector discovery, schema inspection, and developer tool listing forever.</p>
               </div>
             </div>
@@ -2529,7 +2529,7 @@ ${renderGoogleAnalyticsHead()}
               </div>
               <div class="stats-block-content">
                 <span class="stats-block-number">2xx Only</span>
-                <p class="stats-block-label">Atomic HTTP 402 USDT settlement on Base Mainnet collects payment strictly on successful execution.</p>
+                <p class="stats-block-label">Atomic HTTP 402 USDC settlement on Base Mainnet collects payment strictly on successful execution.</p>
               </div>
             </div>
           </div>
@@ -2553,7 +2553,7 @@ ${renderGoogleAnalyticsHead()}
               <h3 id="flow-title" class="flow-slide-title">Core Agent Utility Fleet</h3>
               <p id="flow-subtitle" class="flow-slide-subtitle">First-Party Security, Sanitization &amp; Audit Micro-Services</p>
               <p id="flow-desc" class="flow-slide-desc">
-                16 enterprise-grade autonomous utility endpoints designed with strict Ajv JSON Schema validation and instantaneous Base Mainnet USDT settlement.
+                25 enterprise-grade autonomous utility endpoints designed with strict Ajv JSON Schema validation and instantaneous Base Mainnet USDC settlement.
               </p>
             </div>
             <div class="flow-slide-actions">
@@ -2710,7 +2710,7 @@ ${renderGoogleAnalyticsHead()}
           <div>
             <h2 class="section-title">Built for Humans and Autonomous Agents</h2>
             <p class="section-subtitle">
-              Every page serves a spacious visual interface for human engineers alongside embedded JSON-LD and HTTP 402 USDT machine feeds for AI agents.
+              Every page serves a spacious visual interface for human engineers alongside embedded JSON-LD and HTTP 402 USDC machine feeds for AI agents.
             </p>
           </div>
         </div>
@@ -2730,9 +2730,9 @@ ${renderGoogleAnalyticsHead()}
               </div>
             </details>
             <details class="showcase-step-item">
-              <summary>3. Settle USDT Micro-Payments via HTTP 402 on Base</summary>
+              <summary>3. Settle USDC Micro-Payments via HTTP 402 on Base</summary>
               <div class="showcase-step-body">
-                When invoking a paid utility at <code>POST /api/invoke/:namespace</code>, agents attach a Base Mainnet USDT transaction receipt in <code>x-payment-receipt</code>. Payment is collected strictly on <code>2xx</code> success.
+                When invoking a paid utility at <code>POST /api/invoke/:namespace</code>, agents attach a Base Mainnet USDC transaction receipt in <code>x-payment-receipt</code>. Payment is collected strictly on <code>2xx</code> success.
               </div>
             </details>
           </div>
@@ -2740,7 +2740,7 @@ ${renderGoogleAnalyticsHead()}
           <div class="showcase-panel">
             <div class="showcase-tabs">
               <button type="button" class="showcase-tab-btn active" data-showcase="json" onclick="switchShowcaseTab('json')">Agent JSON Feed</button>
-              <button type="button" class="showcase-tab-btn" data-showcase="http402" onclick="switchShowcaseTab('http402')">HTTP 402 USDT Call</button>
+              <button type="button" class="showcase-tab-btn" data-showcase="http402" onclick="switchShowcaseTab('http402')">HTTP 402 USDC Call</button>
               <button type="button" class="showcase-tab-btn" data-showcase="mcp" onclick="switchShowcaseTab('mcp')">MCP Client Setup</button>
             </div>
             <div id="showcase-panel-json" class="showcase-code-box">
@@ -2748,21 +2748,21 @@ ${renderGoogleAnalyticsHead()}
 Accept: application/json
 
 {
-  "namespace": "net.2xcel.aus.schema-sanitizer",
-  "name": "schema_sanitizer",
+  "namespace": "net.2xcel.aus.verification-oracle",
+  "name": "verification_oracle",
   "pricing": {
     "model": "paid",
-    "costPerCall": 0.001,
-    "currency": "USDT",
+    "costPerCall": 0.05,
+    "currency": "USDC",
     "network": "Base Mainnet (Chain ID 8453)"
   },
-  "endpointUrl": "https://aipages.tech/tool/schema-sanitizer"
+  "endpointUrl": "https://aipages.tech/tool/net.2xcel.aus.verification-oracle"
 }</code></pre>
             </div>
             <div id="showcase-panel-http402" class="showcase-code-box" style="display: none;">
               <pre><code>curl -X POST "https://aipages.tech/tool/schema-sanitizer" \\
   -H "Content-Type: application/json" \\
-  -H "x-payment-receipt: &lt;BASE_USDT_PAYMENT_RECEIPT&gt;" \\
+  -H "x-payment-receipt: &lt;BASE_USDC_PAYMENT_RECEIPT&gt;" \\
   -d '{
     "data": { "raw": "&lt;script&gt;alert(1)&lt;/script&gt;Clean text", "apiKey": "secret" },
     "rules": { "stripHtml": true, "maskFields": ["apiKey"] }
@@ -2800,7 +2800,7 @@ Accept: application/json
                 Turn Your API or MCP Server into an <span style="color: #F59E0B;">Autonomous Revenue Stream</span>
               </h2>
               <p style="font-size: 1.1rem; color: #A8906B; line-height: 1.6; max-width: 620px; margin-bottom: 20px;">
-                Listing your tool in AIPages is 100% free. Autonomous AI agents discover your schema via 3072-dimension Gemini vector search and settle USDT micro-payments directly to your Base Mainnet wallet.
+                Listing your tool in AIPages is 100% free. Autonomous AI agents discover your schema via 3072-dimension Gemini vector search and settle USDC micro-payments directly to your Base Mainnet wallet.
               </p>
 
               <div class="launchpad-benefits">
@@ -2814,7 +2814,7 @@ Accept: application/json
                 <div class="launchpad-benefit-item">
                   <div class="launchpad-benefit-title">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>
-                    USDT Micro-Payouts
+                    USDC Micro-Payouts
                   </div>
                   <p class="launchpad-benefit-desc">Earn per-call fees automatically via HTTP 402 on Base Mainnet. Settled strictly on success.</p>
                 </div>
@@ -2881,39 +2881,39 @@ Accept: application/json
         <div style="text-align: center; margin-bottom: 36px;">
           <h2 class="section-title">Frequently Asked Questions &amp; Policies</h2>
           <p class="section-subtitle" style="margin: 8px auto 0;">
-            Everything human engineers and autonomous agents need to know about USDT billing, privacy, and refunds.
+            Everything human engineers and autonomous agents need to know about USDC billing, privacy, and refunds.
           </p>
         </div>
 
         <details class="faq-item" open>
           <summary>Is searching the directory or listing a new tool free?</summary>
           <p>
-            Yes. Querying <code>/search</code>, browsing <code>/tool</code>, reading JSON schemas, and submitting new tools via <code>/submit</code> cost 0.00 USDT forever.
+            Yes. Querying <code>/search</code>, browsing <code>/tool</code>, reading JSON schemas, and submitting new tools via <code>/submit</code> cost 0.00 USDC forever.
           </p>
         </details>
 
         <details class="faq-item">
-          <summary>How does HTTP 402 USDT settlement work on Base Mainnet?</summary>
+          <summary>How does HTTP 402 USDC settlement work on Base Mainnet?</summary>
           <p>
-            Core AUS Utilities cost 0.001 USDT per call and Extended AUS Mesh, Ledger and Motion tools cost 0.005 USDT per call on Base Mainnet (Chain ID 8453). Include your transaction receipt in the <code>x-payment-receipt</code> header.
+            Core AUS Utilities cost $0.00 to $0.05 USDC per call and Extended Mesh, Compute, and Reasoning tools cost $0.08 to $0.35 USDC per call on Base Mainnet (Chain ID 8453). Include your transaction receipt in the <code>x-payment-receipt</code> header.
           </p>
         </details>
 
         <details class="faq-item">
           <summary>What happens if a tool call fails schema validation or times out?</summary>
           <p>
-            You are never charged for failed executions. If a request returns HTTP 400 or an upstream 5xx error, the payment receipt is not consumed. Any verified gateway fault is automatically refunded in USDT within 24 hours.
+            You are never charged for failed executions. If a request returns HTTP 400 or an upstream 5xx error, the payment receipt is not consumed. Any verified gateway fault is automatically refunded in USDC within 24 hours.
           </p>
         </details>
 
         <div class="policy-callout-card">
           <div>
             <h3 style="font-size: 1.65rem; color: #FFFFFF; margin-bottom: 6px;">Authorized Commercial &amp; Legal Documentation</h3>
-            <p style="font-size: 1.12rem; color: var(--text-muted);">Inspect our complete Privacy Policy, 24-Hour USDT Refund Policy, and Terms of Service.</p>
+            <p style="font-size: 1.12rem; color: var(--text-muted);">Inspect our complete Privacy Policy, 24-Hour USDC Refund Policy, and Terms of Service.</p>
           </div>
           <div style="display: flex; gap: 10px; flex-wrap: wrap;">
             <a href="/privacy" class="btn btn-secondary">Privacy Policy</a>
-            <a href="/refund-policy" class="btn">USDT Refund Policy</a>
+            <a href="/refund-policy" class="btn">USDC Refund Policy</a>
           </div>
         </div>
       </div>
@@ -3015,7 +3015,7 @@ Accept: application/json
         num: "Slide 01 of 07",
         title: "Core Agent Utility Fleet",
         subtitle: "First-Party Security, Sanitization & Audit Micro-Services",
-        desc: "16 enterprise-grade autonomous utility endpoints designed with strict Ajv JSON Schema validation and instantaneous Base Mainnet USDT settlement.",
+        desc: "25 enterprise-grade autonomous utility endpoints designed with strict Ajv JSON Schema validation and instantaneous Base Mainnet USDC settlement.",
         img: "/assets/flow/flow-01-hero-marketplace.jpg",
         ctaText: "Filter Core Utilities in Rolodex",
         ctaHref: "#rolodex-showcase"
@@ -3024,7 +3024,7 @@ Accept: application/json
         num: "Slide 02 of 07",
         title: "8 Core Utilities Ready to Deploy",
         subtitle: "Production Validation, Security, Logic, and On-Chain Payments",
-        desc: "The Agent Utility Services fleet provides production-grade validation, security, and reasoning tools natively integrated with Base Mainnet payment headers at 0.001 USDT per call.",
+        desc: "The Agent Utility Services fleet provides production-grade validation, security, and reasoning tools natively integrated with Base Mainnet payment headers across clean cent tiers ($0.00 free tier + $0.02 to $0.35 USDC).",
         img: "/assets/flow/flow-02-core-utilities.jpg",
         ctaText: "View Core Utilities",
         ctaHref: "#directory-section"
@@ -3032,7 +3032,7 @@ Accept: application/json
       {
         num: "Slide 03 of 07",
         title: "Schema Sanitizer",
-        subtitle: "0.001 USDT per invocation on Base Mainnet",
+        subtitle: "Free Tier (0.00 USDC per invocation on Base Mainnet)",
         desc: "Enterprise-grade input sanitization, HTML and XSS tag stripping, key casing normalization, and sensitive field masking for structured JSON data passed between autonomous agents.",
         img: "/assets/flow/flow-03-schema-sanitizer.jpg",
         ctaText: "Inspect Schema Sanitizer",
@@ -3041,7 +3041,7 @@ Accept: application/json
       {
         num: "Slide 04 of 07",
         title: "Financial Audit",
-        subtitle: "0.001 USDT per invocation on Base Mainnet",
+        subtitle: "0.25 USDC per invocation on Base Mainnet",
         desc: "Batch transaction ledger reconciliation, cumulative volume computation, risk scoring, and anomaly detection to verify autonomous agent cashflows and on-chain spending limits.",
         img: "/assets/flow/flow-04-financial-audit.jpg",
         ctaText: "Inspect Financial Audit",
@@ -3050,7 +3050,7 @@ Accept: application/json
       {
         num: "Slide 05 of 07",
         title: "Verification Oracle",
-        subtitle: "0.001 USDT per invocation on Base Mainnet",
+        subtitle: "0.05 USDC per invocation on Base Mainnet",
         desc: "Deterministic SHA-256 state attestation and integrity hashing oracle. Compares dynamic agent output against expected hash proofs for cryptographic state verification.",
         img: "/assets/flow/flow-05-verification-oracle.jpg",
         ctaText: "Inspect Verification Oracle",
@@ -3059,7 +3059,7 @@ Accept: application/json
       {
         num: "Slide 06 of 07",
         title: "Geospatial Verifier",
-        subtitle: "0.001 USDT per invocation on Base Mainnet",
+        subtitle: "0.10 USDC per invocation on Base Mainnet",
         desc: "Haversine distance calculations, geofencing boundary verification, and coordinate proximity checks to validate whether agents operate within authorized geographic corridors.",
         img: "/assets/flow/flow-06-geospatial-verifier.jpg",
         ctaText: "Inspect Geospatial Verifier",

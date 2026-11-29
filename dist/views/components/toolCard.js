@@ -63,7 +63,7 @@ export function classifyToolGroup(tool) {
         tool.namespace?.startsWith("net.2xcel.aus"));
     if (CORE_AUS_NAMES.has(lowerName) ||
         (isFirstParty &&
-            (tool.pricing?.costPerCall ?? 0) <= 0.001 &&
+            (tool.pricing?.costPerCall ?? 0) <= 0.05 &&
             (tool.pricing?.costPerCall ?? 0) > 0)) {
         return "core";
     }
@@ -231,13 +231,13 @@ export function renderToolCard(tool, baseUrl = "/", activeCapability, cardIndex 
         <div class="tool-card-price-row">
           ${pricingModel === "free" || costPerCall === 0
         ? `<div class="price-display">
-                  <span class="price-main">0.00 USDT</span>
+                  <span class="price-main">0.00 USDC</span>
                   <span class="pill pill-free">FREE</span>
                 </div>`
         : `<div class="price-display">
-                  <span class="price-main">${costPerCall} USDT</span>
+                  <span class="price-main">$${costPerCall} USDC</span>
                   <span class="price-unit">per call on Base</span>
-                  <span class="pill pill-paid" title="Settled in USDT or USDC on Base Mainnet">$${costPerCall} USDC</span>
+                  <span class="pill pill-paid" title="Settled in USDC on Base Mainnet">$${costPerCall} USDC</span>
                 </div>`}
         </div>
       </div>
@@ -320,7 +320,7 @@ export function renderToolCard(tool, baseUrl = "/", activeCapability, cardIndex 
         <div class="tool-card-footer">
           <span class="fee-note">${pricingModel === "free" || costPerCall === 0
         ? "Free open-source endpoint"
-        : "Success-only HTTP 402 USDT settlement"}</span>
+        : "Success-only HTTP 402 USDC settlement"}</span>
           <div class="card-footer-actions">
             <button type="button" class="btn-card-copy-mcp" onclick="copyCardMcpConfig('${escapedNamespace}', this, event)" title="Copy MCP server configuration snippet">
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>

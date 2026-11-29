@@ -2223,7 +2223,7 @@ ${x402JsonScript}
         </div>
         <div style="margin-bottom: 12px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
           <span class="namespace-tag">${escapedNamespace}</span>
-          ${pricingModel === "free" ? `<span class="badge badge-healthy" style="font-family: var(--font-mono);">0.00 USDT</span>` : `<span class="badge badge-first-party" style="font-family: var(--font-mono);">${costPerCall} USDT ($${costPerCall} USDC)</span>`}
+          ${pricingModel === "free" ? `<span class="badge badge-healthy" style="font-family: var(--font-mono);">0.00 USDC</span>` : `<span class="badge badge-first-party" style="font-family: var(--font-mono);">$${costPerCall} USDC</span>`}
         </div>
         <p class="tool-description">${escapedDescription}</p>
         <div class="hero-actions">
@@ -3301,7 +3301,7 @@ Content-Type: application/json</code></pre>
       } else {
         if (execLabel) execLabel.textContent = 'Execute Tool (x402)';
         if (hintEl) {
-          hintEl.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"/><path d="M12 18V6"/></svg> <span><strong>Base x402 Settlement Mode:</strong> Microtransactions settle in Base USDT via HTTP 402.</span>';
+          hintEl.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"/><path d="M12 18V6"/></svg> <span><strong>Base x402 Settlement Mode:</strong> Microtransactions settle in Base USDC via HTTP 402.</span>';
           hintEl.style.color = '#F59E0B';
         }
       }
