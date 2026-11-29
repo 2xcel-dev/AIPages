@@ -383,6 +383,114 @@ ingress.use("/:namespace/*", async (c, next) => {
   await next();
 });
 
+async function sendPaymentRequired(
+  c: any,
+  tool: Tool,
+  feeUsd: number,
+  agentId: string,
+) {
+  await logInvocation(
+    tool,
+    agentId,
+    "payment_required",
+    0,
+    402,
+    feeUsd,
+    "not_collected",
+    `Missing payment header for $${feeUsd.toFixed(2)} platform fee`,
+  );
+
+  const resourceUrl = `https://aipages.tech/api/invoke/${tool.namespace}`;
+  const inputSchema = tool.schema && typeof tool.schema === "object" ? tool.schema : { type: "object" };
+  const outputSchema = {
+    type: "object",
+    properties: {
+      ok: { type: "boolean" },
+      data: { type: "object" },
+    },
+  };
+
+  const v2PaymentRequired = {
+    x402Version: 2,
+    resource: {
+      url: resourceUrl,
+      description: (tool.description || `${tool.name} API`).slice(0, 480),
+      method: "POST",
+    },
+    accepts: [
+      {
+        scheme: "exact",
+        network: "eip155:8453",
+        asset: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+        amount: String(Math.round(feeUsd * 1_000_000)),
+        payTo: config.x402WalletAddress || "0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C",
+        maxTimeoutSeconds: 60,
+        extra: {
+          token: "USDC",
+          decimals: 6,
+          priceUsdc: `$${feeUsd.toFixed(2)} USDC`,
+        },
+        schema: {
+          input: inputSchema,
+          output: outputSchema,
+        },
+      },
+    ],
+  };
+
+  const base64Required = Buffer.from(JSON.stringify(v2PaymentRequired)).toString("base64");
+
+  // Dual-Wire x402 V2 Headers
+  c.header("PAYMENT-REQUIRED", base64Required);
+  c.header("Payment-Required", base64Required);
+  c.header("PAYMENT-REQUIRED-URL", resourceUrl);
+
+  // Standard / Legacy HTTP 402 Headers
+  c.header("X-Payment-Required", "true");
+  c.header("X-Payment-Price", `$${feeUsd.toFixed(2)} USDC`);
+  c.header("X-Payment-Amount-Units", String(Math.round(feeUsd * 1_000_000)));
+  c.header("X-Payment-Address", config.x402WalletAddress || "0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C");
+  c.header("X-Payment-Network", "base");
+  c.header("X-Payment-Token", "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913");
+
+  const bazaarExtension = {
+    bazaar: {
+      discoverable: true,
+      name: tool.name,
+      description: (tool.description || `${tool.name} API`).slice(0, 480),
+      inputSchema,
+      outputSchema,
+      category: tool.capabilities?.[0] || "tools",
+      tags: tool.capabilities || [],
+    },
+  };
+
+  return c.json(
+    {
+      error: "Payment required",
+      description: `This is a premium tool. A flat $${feeUsd.toFixed(2)} USDC platform fee applies per call, collected only on successful delivery. Include a valid PAYMENT-SIGNATURE or X-PAYMENT header with an x402 payment payload to proceed.`,
+      paymentRequired: v2PaymentRequired,
+      payment: {
+        x402Version: 2,
+        accepts: [
+          {
+            scheme: "exact",
+            network: "eip155:8453",
+            asset: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+            amount: String(Math.round(feeUsd * 1_000_000)),
+            payTo: config.x402WalletAddress || "0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C",
+            maxTimeoutSeconds: 60,
+            extra: {},
+            extensions: bazaarExtension,
+          },
+        ],
+      },
+      extensions: bazaarExtension,
+    },
+    402,
+  );
+}
+
 // ── 3–8. Handler ───────────────────────────────────────────────────────────
 
 ingress.use("/:namespace/*", async (c) => {
@@ -399,6 +507,21 @@ ingress.use("/:namespace/*", async (c) => {
   const agentId = c.get(K_AGENT) as string;
   const bodyJson = c.get(K_JSON) as unknown;
   const promotedBy = c.get(K_PROMOTED_BY) as string | null;
+
+  // Handle probe / discovery requests (GET / HEAD) immediately with 402 challenge for premium tools
+  if (c.req.method === "GET" || c.req.method === "HEAD") {
+    if (isPremium(tool)) {
+      return sendPaymentRequired(c, tool, PLATFORM_FEE_USDC, agentId);
+    }
+    return c.json({
+      name: tool.name,
+      namespace: tool.namespace,
+      status: tool.status,
+      pricing: tool.pricing || { model: "free", costPerCall: 0 },
+      description: tool.description,
+      schema: tool.schema,
+    });
+  }
 
   // ── 4. Schema validation ─────────────────────────────────────────────────
   const sv = validatePayload(tool.schema, bodyJson);
@@ -476,107 +599,7 @@ ingress.use("/:namespace/*", async (c) => {
       c.header("X-Free-Requests-Limit", String(freeTier.total));
     } else {
       if (!paymentHeader && !authHeader) {
-        // No payment payload and free trial exhausted → return 402 with x402 payment requirements
-        await logInvocation(
-          tool,
-          agentId,
-          "payment_required",
-          0,
-          402,
-          feeUsd,
-          "not_collected",
-          `Missing payment header for $${feeUsd.toFixed(2)} platform fee`,
-        );
-
-        const resourceUrl = `https://aipages.tech/api/invoke/${tool.namespace}`;
-        const inputSchema = tool.schema && typeof tool.schema === "object" ? tool.schema : { type: "object" };
-        const outputSchema = {
-          type: "object",
-          properties: {
-            ok: { type: "boolean" },
-            data: { type: "object" },
-          },
-        };
-
-        const v2PaymentRequired = {
-          x402Version: 2,
-          resource: {
-            url: resourceUrl,
-            description: (tool.description || `${tool.name} API`).slice(0, 480),
-            method: "POST",
-          },
-          accepts: [
-            {
-              scheme: "exact",
-              network: "eip155:8453",
-              asset: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
-              amount: String(Math.round(feeUsd * 1_000_000)),
-              payTo: config.x402WalletAddress || "0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C",
-              maxTimeoutSeconds: 60,
-              extra: {
-                token: "USDC",
-                decimals: 6,
-                priceUsdc: `$${feeUsd.toFixed(2)} USDC`,
-              },
-              schema: {
-                input: inputSchema,
-                output: outputSchema,
-              },
-            },
-          ],
-        };
-
-        const base64Required = Buffer.from(JSON.stringify(v2PaymentRequired)).toString("base64");
-
-        // Dual-Wire x402 V2 Headers
-        c.header("PAYMENT-REQUIRED", base64Required);
-        c.header("Payment-Required", base64Required);
-        c.header("PAYMENT-REQUIRED-URL", resourceUrl);
-
-        // Standard / Legacy HTTP 402 Headers
-        c.header("X-Payment-Required", "true");
-        c.header("X-Payment-Price", `$${feeUsd.toFixed(2)} USDC`);
-        c.header("X-Payment-Amount-Units", String(Math.round(feeUsd * 1_000_000)));
-        c.header("X-Payment-Address", config.x402WalletAddress || "0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C");
-        c.header("X-Payment-Network", "base");
-        c.header("X-Payment-Token", "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913");
-
-        const bazaarExtension = {
-          bazaar: {
-            discoverable: true,
-            name: tool.name,
-            description: (tool.description || `${tool.name} API`).slice(0, 480),
-            inputSchema,
-            outputSchema,
-            category: tool.capabilities?.[0] || "utility",
-            tags: tool.capabilities || [],
-          },
-        };
-
-        return c.json(
-          {
-            error: "Payment required",
-            description: `This is a premium tool. A flat $${feeUsd.toFixed(2)} USDC platform fee applies per call, collected only on successful delivery. Include a valid PAYMENT-SIGNATURE or X-PAYMENT header with an x402 payment payload to proceed. (Free trial limit of 25 requests exhausted for this client).`,
-            paymentRequired: v2PaymentRequired,
-            payment: {
-              x402Version: 2,
-              accepts: [
-                {
-                  scheme: "exact",
-                  network: config.x402Network || "base",
-                  asset: "USDC",
-                  amount: String(Math.round(feeUsd * 1_000_000)),
-                  payTo: config.x402WalletAddress || "0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C",
-                  maxTimeoutSeconds: 60,
-                  extra: {},
-                  extensions: bazaarExtension,
-                },
-              ],
-            },
-            extensions: bazaarExtension,
-          },
-          402,
-        );
+        return sendPaymentRequired(c, tool, feeUsd, agentId);
       }
 
       // Parse the payment payload from the header

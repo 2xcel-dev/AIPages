@@ -484,11 +484,160 @@ export declare function generateX402Manifest(tools: Tool[], baseUrl?: string): {
     currency: string;
     token: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913";
     payTo: string;
-    facilitator: string;
+    pay_to: string;
+    default_asset: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913";
+    default_network: string;
+    facilitator: {
+        default: string;
+        cdp: string;
+        self: string;
+    };
     updated_at: string;
     generated_at: string;
     last_updated: string;
     dateModified: string;
+    accepts: {
+        name: string;
+        namespace: string;
+        path: string;
+        invokePath: string;
+        url: string;
+        invokeUrl: string;
+        directEndpoint: string;
+        endpoint: string;
+        id: string;
+        method: string;
+        buyer_query: string;
+        buyerQuery: string;
+        payTo: string;
+        asset: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913";
+        scheme: string;
+        facilitator: string;
+        maxTimeoutSeconds: number;
+        network: string;
+        network_id: string;
+        price_atomic: number;
+        price_usdc: string;
+        owner_url: string;
+        category: string;
+        tags: string[];
+        pricing: {
+            model: "free" | "freemium" | "paid";
+            costPerCall: number;
+            amount: string;
+            currency: string;
+            network: string;
+        };
+        inputSchema: import("../types.js").ToolSchema;
+        outputSchema: {
+            type: string;
+            properties: {
+                ok: {
+                    type: string;
+                };
+                data: {
+                    type: string;
+                };
+                executionMs: {
+                    type: string;
+                };
+            };
+        };
+        extensions: {
+            bazaar: {
+                discoverable: boolean;
+                name: string;
+                description: string;
+                inputSchema: import("../types.js").ToolSchema;
+                outputSchema: {
+                    type: string;
+                    properties: {
+                        ok: {
+                            type: string;
+                        };
+                        data: {
+                            type: string;
+                        };
+                    };
+                };
+                category: string;
+                tags: string[];
+                capabilities: string[];
+                sandboxMode: boolean;
+            };
+        };
+    }[];
+    resources: {
+        name: string;
+        namespace: string;
+        path: string;
+        invokePath: string;
+        url: string;
+        invokeUrl: string;
+        directEndpoint: string;
+        endpoint: string;
+        id: string;
+        method: string;
+        buyer_query: string;
+        buyerQuery: string;
+        payTo: string;
+        asset: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913";
+        scheme: string;
+        facilitator: string;
+        maxTimeoutSeconds: number;
+        network: string;
+        network_id: string;
+        price_atomic: number;
+        price_usdc: string;
+        owner_url: string;
+        category: string;
+        tags: string[];
+        pricing: {
+            model: "free" | "freemium" | "paid";
+            costPerCall: number;
+            amount: string;
+            currency: string;
+            network: string;
+        };
+        inputSchema: import("../types.js").ToolSchema;
+        outputSchema: {
+            type: string;
+            properties: {
+                ok: {
+                    type: string;
+                };
+                data: {
+                    type: string;
+                };
+                executionMs: {
+                    type: string;
+                };
+            };
+        };
+        extensions: {
+            bazaar: {
+                discoverable: boolean;
+                name: string;
+                description: string;
+                inputSchema: import("../types.js").ToolSchema;
+                outputSchema: {
+                    type: string;
+                    properties: {
+                        ok: {
+                            type: string;
+                        };
+                        data: {
+                            type: string;
+                        };
+                    };
+                };
+                category: string;
+                tags: string[];
+                capabilities: string[];
+                sandboxMode: boolean;
+            };
+        };
+    }[];
     facilitators: {
         name: string;
         url: string;
@@ -510,6 +659,8 @@ export declare function generateX402Manifest(tools: Tool[], baseUrl?: string): {
         url: string;
         invokeUrl: string;
         directEndpoint: string;
+        endpoint: string;
+        id: string;
         method: string;
         buyer_query: string;
         buyerQuery: string;
@@ -518,6 +669,13 @@ export declare function generateX402Manifest(tools: Tool[], baseUrl?: string): {
         scheme: string;
         facilitator: string;
         maxTimeoutSeconds: number;
+        network: string;
+        network_id: string;
+        price_atomic: number;
+        price_usdc: string;
+        owner_url: string;
+        category: string;
+        tags: string[];
         pricing: {
             model: "free" | "freemium" | "paid";
             costPerCall: number;
