@@ -110,7 +110,7 @@ export class MongoToolStore implements ToolStore {
   }
 
   async upsert(tool: Tool): Promise<void> {
-    const { _id, ...fieldsToUpdate } = tool as any;
+    const { _id, createdAt, ...fieldsToUpdate } = tool as any;
     const cleanFields: Record<string, any> = {};
     for (const [key, value] of Object.entries(fieldsToUpdate)) {
       if (value !== undefined) {
@@ -124,7 +124,7 @@ export class MongoToolStore implements ToolStore {
       {
         $set: cleanFields,
         $setOnInsert: {
-          createdAt: new Date(),
+          createdAt: createdAt ?? new Date(),
         },
       },
       { upsert: true },

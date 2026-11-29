@@ -42,7 +42,7 @@ export class MongoToolStore {
         await this.locksCollection.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 });
     }
     async upsert(tool) {
-        const { _id, ...fieldsToUpdate } = tool;
+        const { _id, createdAt, ...fieldsToUpdate } = tool;
         const cleanFields = {};
         for (const [key, value] of Object.entries(fieldsToUpdate)) {
             if (value !== undefined) {
@@ -53,7 +53,7 @@ export class MongoToolStore {
         await this.collection.updateOne({ namespace: tool.namespace }, {
             $set: cleanFields,
             $setOnInsert: {
-                createdAt: new Date(),
+                createdAt: createdAt ?? new Date(),
             },
         }, { upsert: true });
     }
