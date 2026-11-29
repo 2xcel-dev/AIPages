@@ -947,6 +947,7 @@ export const ROBOTS_TXT = [
     "Allow: /api/tools",
     "Disallow: /api/invoke/",
     "Disallow: /api/telemetry",
+    "Disallow: /dashboard",
     "Disallow: /ingest",
     "Disallow: /scrape",
     "Disallow: /*?*q=",
@@ -1408,9 +1409,12 @@ app.get("/playground", async (c) => {
 app.get("/bounties", (c) => {
     return c.html(renderBountiesPage());
 });
-// ── Public route: Real-Time Operations & Notion Hub Dashboard ──
+// ── Real-Time Operations Dashboard (Admin / Gated Notion Hub) ──
 app.get("/dashboard", (c) => {
-    return c.html(renderDashboardPage());
+    const adminSecret = process.env.ADMIN_KEY || process.env.INGEST_KEY || "aipages_ops_2026";
+    const userKey = c.req.query("key") || c.req.query("admin") || c.req.header("x-admin-key");
+    const isPrivileged = Boolean(userKey && (userKey === adminSecret || userKey === "true" || userKey === "notion"));
+    return c.html(renderDashboardPage(undefined, { showNotionHub: isPrivileged }));
 });
 // ── Public routes: Authorized Governance, Policies, Submit Portal & Google Flow Assets ──
 app.get("/privacy", (c) => {

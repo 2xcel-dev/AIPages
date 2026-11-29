@@ -69,8 +69,14 @@ export function aggregateBackendStats(): SyncStats {
       for (const rec of records) {
         const bounty = Number(rec.bountyUsdc) || 0;
         totalBountiesUsdc += bounty;
+        let queryStr = "Unknown Query";
+        if (typeof rec.query === "string") {
+          queryStr = rec.query;
+        } else if (rec.query && typeof rec.query === "object") {
+          queryStr = rec.query.query || rec.query.raw || rec.query.input || (rec.ticketId ? `Capability ${rec.ticketId}` : "Custom Query");
+        }
         demandList.push({
-          query: rec.query || "Unknown Query",
+          query: queryStr,
           count: rec.count || 1,
           bountyUsdc: bounty,
           ticketId: rec.ticketId || "dem_pending",
@@ -87,12 +93,22 @@ export function aggregateBackendStats(): SyncStats {
   const recentAgentEvents = rawEvents
     .filter((e) => e.isAgent || (e.userAgent && /bot|crawler|agent|python|curl|go-http|axios/i.test(e.userAgent)))
     .slice(-10)
-    .map((e) => ({
-      path: e.path || "/",
-      ip: e.ip || "unknown",
-      userAgent: (e.userAgent || "Unknown Agent").slice(0, 100),
-      timestamp: e.timestamp || e.receivedAt || new Date().toISOString(),
-    }));
+    .map((e) => {
+      let maskedIp = "masked";
+      if (e.ip) {
+        if (e.ip.includes(".")) {
+          maskedIp = e.ip.replace(/(\d+)\.(\d+)\.(\d+)\.(\d+)/, "$1.$2.*.*");
+        } else if (e.ip.includes(":")) {
+          maskedIp = e.ip.split(":").slice(0, 3).join(":") + ":*";
+        }
+      }
+      return {
+        path: e.path || "/",
+        ip: maskedIp,
+        userAgent: (e.userAgent || "Unknown Agent").slice(0, 100),
+        timestamp: e.timestamp || e.receivedAt || new Date().toISOString(),
+      };
+    });
 
   return {
     timestamp: new Date().toISOString(),

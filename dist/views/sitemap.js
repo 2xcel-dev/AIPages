@@ -67,12 +67,6 @@ export function generateSitemapXml(tools, baseUrl = "https://aipages.tech") {
             priority: 0.9,
         },
         {
-            loc: `${normalizedBase}/dashboard`,
-            lastmod: directoryLastmod,
-            changefreq: "hourly",
-            priority: 0.85,
-        },
-        {
             loc: `${normalizedBase}/playground`,
             lastmod: directoryLastmod,
             changefreq: "daily",

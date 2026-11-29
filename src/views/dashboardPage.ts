@@ -7,8 +7,9 @@ import {
 } from "./sharedLayout.js";
 import { NOTION_CONFIG, aggregateBackendStats, type SyncStats } from "../operations.js";
 
-export function renderDashboardPage(initialStats?: SyncStats): string {
+export function renderDashboardPage(initialStats?: SyncStats, options: { showNotionHub?: boolean } = {}): string {
   const stats = initialStats || aggregateBackendStats();
+  const showNotionHub = Boolean(options.showNotionHub);
   const agentPercent = stats.totalEvents > 0 
     ? Math.round((stats.agentEvents / stats.totalEvents) * 100) 
     : 0;
@@ -19,7 +20,7 @@ export function renderDashboardPage(initialStats?: SyncStats): string {
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>AIPages Real-Time Backend Operations Dashboard | AIPages</title>
-  <meta name="description" content="Super stupid simple real-time telemetry dashboard for AIPages: inbound autonomous agent traffic, capability demand signals, tool executions, and Notion operations hub.">
+  <meta name="description" content="Real-time network telemetry and operational SLA dashboard for AIPages: inbound autonomous agent traffic, capability demand signals, tool executions, and platform uptime.">
   <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
   ${renderGoogleAnalyticsHead()}
   <style>
@@ -361,20 +362,24 @@ export function renderDashboardPage(initialStats?: SyncStats): string {
         </div>
         <h1>Operations Dashboard</h1>
         <p class="dash-subtitle">
-          Super stupid simple real-time monitoring for AIPages backend operations, inbound AI agent query telemetry, unmet demand synthesis, and Notion databases.
+          Real-time network telemetry and operational SLA for the AIPages autonomous agent tool index and Base Mainnet execution gateway.
         </p>
       </div>
 
       <div class="dash-actions">
-        <a href="${NOTION_CONFIG.hubPageUrl}" target="_blank" rel="noopener noreferrer" class="btn-notion">
-          <!-- Solar Icons: document-text (linear) -->
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-            <path d="M4 19V5C4 3.89543 4.89543 3 6 3H14L20 9V19C20 20.1046 19.1046 21 18 21H6C4.89543 21 4 20.1046 4 19Z" stroke-linecap="round"/>
-            <path d="M14 3V9H20" stroke-linecap="round"/>
-            <path d="M9 13H15M9 17H13" stroke-linecap="round"/>
-          </svg>
-          <span>Open Notion Hub ↗</span>
-        </a>
+        ${
+          showNotionHub
+            ? `<a href="${NOTION_CONFIG.hubPageUrl}" target="_blank" rel="noopener noreferrer" class="btn-notion">
+                <!-- Solar Icons: document-text (linear) -->
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <path d="M4 19V5C4 3.89543 4.89543 3 6 3H14L20 9V19C20 20.1046 19.1046 21 18 21H6C4.89543 21 4 20.1046 4 19Z" stroke-linecap="round"/>
+                  <path d="M14 3V9H20" stroke-linecap="round"/>
+                  <path d="M9 13H15M9 17H13" stroke-linecap="round"/>
+                </svg>
+                <span>Open Notion Hub ↗</span>
+              </a>`
+            : ""
+        }
         <a href="/bounties" class="btn-secondary-action">
           <!-- Solar Icons: chart-square (linear) -->
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
@@ -386,7 +391,9 @@ export function renderDashboardPage(initialStats?: SyncStats): string {
       </div>
     </div>
 
-    <!-- Notion Workspace Hub Banner -->
+    ${
+      showNotionHub
+        ? `<!-- Notion Workspace Hub Banner -->
     <div class="notion-hub-banner">
       <div class="notion-hub-info">
         <h3>
@@ -396,10 +403,10 @@ export function renderDashboardPage(initialStats?: SyncStats): string {
             <path d="M21 12C21 13.6569 16.9706 15 12 15C7.02944 15 3 13.6569 3 12" stroke-linecap="round"/>
             <path d="M3 5V19C3 20.6569 7.02944 22 12 22C16.9706 22 21 20.6569 21 19V5" stroke-linecap="round"/>
           </svg>
-          Connected to Christian’s Space in Notion
+          Connected to Operations Workspace in Notion
         </h3>
         <p>
-          Full real-time operations databases are synced to your Notion workspace. Review incoming requests, triage capability demand, and monitor AUS tool uptime directly in Notion.
+          Real-time operations databases are synced to your Notion workspace. Review incoming requests, triage capability demand, and monitor AUS tool uptime directly in Notion.
         </p>
       </div>
       <div class="notion-quick-links">
@@ -413,7 +420,9 @@ export function renderDashboardPage(initialStats?: SyncStats): string {
           <span>Fleet Health DB ↗</span>
         </a>
       </div>
-    </div>
+    </div>`
+        : ""
+    }
 
     <!-- KPI Grid -->
     <div class="kpi-grid">
@@ -492,11 +501,14 @@ export function renderDashboardPage(initialStats?: SyncStats): string {
               </tr>
             </thead>
             <tbody id="demand-table-body">
-              ${stats.topDemandQueries.length > 0 ? stats.topDemandQueries.slice(0, 6).map((q) => `
+              ${stats.topDemandQueries.length > 0 ? stats.topDemandQueries.slice(0, 6).map((q) => {
+                const rawVal = q.query as any;
+                const queryText = typeof rawVal === "string" ? rawVal : (rawVal?.query || rawVal?.raw || (q.ticketId ? `Demand ${q.ticketId}` : "Custom Query"));
+                return `
                 <tr>
                   <td><span class="ticket-chip">${escapeHtml(q.ticketId)}</span></td>
-                  <td style="font-weight: 500; color: #F1F5F9;" title="${escapeHtml(q.query)}">
-                    ${escapeHtml(q.query.length > 32 ? q.query.slice(0, 32) + "..." : q.query)}
+                  <td style="font-weight: 500; color: #F1F5F9;" title="${escapeHtml(queryText)}">
+                    ${escapeHtml(queryText.length > 32 ? queryText.slice(0, 32) + "..." : queryText)}
                   </td>
                   <td>${q.count}</td>
                   <td><span class="bounty-chip">${q.bountyUsdc > 0 ? `$${q.bountyUsdc.toFixed(2)}` : "-"}</span></td>
@@ -506,7 +518,7 @@ export function renderDashboardPage(initialStats?: SyncStats): string {
                     </span>
                   </td>
                 </tr>
-              `).join("") : `
+              `;}).join("") : `
                 <tr>
                   <td colspan="5" style="text-align: center; color: #64748B; padding: 24px;">No unmet search demand recorded yet.</td>
                 </tr>
