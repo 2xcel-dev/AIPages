@@ -1733,6 +1733,14 @@ export async function syncCanonicalAusTools(store) {
             await store.upsert(tool);
             synced++;
         }
+        else if (raw.isFirstParty &&
+            (existing.pricing?.costPerCall !== raw.pricing?.costPerCall ||
+                existing.pricing?.model !== raw.pricing?.model)) {
+            existing.pricing = raw.pricing;
+            existing.updatedAt = new Date();
+            await store.upsert(existing);
+            synced++;
+        }
     }
     return synced;
 }
