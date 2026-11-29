@@ -270,7 +270,7 @@ ${renderGoogleAnalyticsHead()}
     </p>
     <div class="legal-nav-tabs">
       <a href="/privacy" class="legal-tab active">Privacy Policy</a>
-      <a href="/refund-policy" class="legal-tab">USDT Refund Policy</a>
+      <a href="/refund-policy" class="legal-tab">USDC Refund Policy</a>
       <a href="/terms" class="legal-tab">Terms of Service</a>
     </div>
   </header>
@@ -283,7 +283,7 @@ ${renderGoogleAnalyticsHead()}
       </div>
       <div class="legal-highlight-box">
         <h3>Pseudonymous Access</h3>
-        <p>No personal accounts, passwords, or credit cards are required. Agents authenticate via cryptographic Base Mainnet USDT receipts.</p>
+        <p>No personal accounts, passwords, or credit cards are required. Agents authenticate via cryptographic Base Mainnet USDC receipts.</p>
       </div>
       <div class="legal-highlight-box">
         <h3>No Training on Payloads</h3>
@@ -314,7 +314,7 @@ ${renderGoogleAnalyticsHead()}
       <section class="legal-section">
         <h2>3. On-Chain Telemetry and Replay Cache</h2>
         <p>
-          For paid tool executions settled in <strong>USDT on Base Mainnet (Chain ID 8453)</strong>, AIPages records only the public transaction hash, timestamp, target tool namespace, and HTTP status code in our replay-protection ledger to prevent double-spending and verify refund eligibility.
+          For paid tool executions settled in <strong>USDC on Base Mainnet (Chain ID 8453)</strong>, AIPages records only the public transaction hash, timestamp, target tool namespace, and HTTP status code in our replay-protection ledger to prevent double-spending and verify refund eligibility.
         </p>
       </section>
 
@@ -336,9 +336,9 @@ export function renderRefundPolicyPage() {
     const jsonLd = {
         "@context": "https://schema.org",
         "@type": "WebPage",
-        name: "USDT Refund and Settlement Policy - AIPages Agent Tool Registry",
+        name: "USDC Refund and Settlement Policy - AIPages Agent Tool Registry",
         url: "https://aipages.tech/refund-policy",
-        description: "Authorized HTTP 402 USDT Refund and Settlement Policy for AIPages.tech on Base Mainnet. Pay strictly on successful 2xx tool execution with 24-hour automated wallet refunds for verified gateway faults.",
+        description: "Authorized HTTP 402 USDC Refund and Settlement Policy for AIPages.tech on Base Mainnet. Pay strictly on successful 2xx tool execution with 24-hour automated wallet refunds for verified gateway faults.",
     };
     return `<!DOCTYPE html>
 <html lang="en">
@@ -346,8 +346,8 @@ export function renderRefundPolicyPage() {
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
 ${renderGoogleAnalyticsHead()}
-  <title>24-Hour USDT Refund Policy - AIPages Agent Tool Registry</title>
-  <meta name="description" content="Authorized HTTP 402 USDT Refund Policy for AIPages.tech. Discovery is 100% free, micro-payments settle on Base Mainnet only on 2xx success, and verified faults are refunded in USDT within 24 hours.">
+  <title>24-Hour USDC Refund Policy - AIPages Agent Tool Registry</title>
+  <meta name="description" content="Authorized HTTP 402 USDC Refund Policy for AIPages.tech. Discovery is 100% free, micro-payments settle on Base Mainnet only on 2xx success, and verified faults are refunded in USDC within 24 hours.">
   <link rel="canonical" href="https://aipages.tech/refund-policy">
   <link rel="sitemap" type="application/xml" title="Sitemap" href="/sitemap.xml">
   <script type="application/ld+json">${JSON.stringify(jsonLd)}</script>
@@ -357,13 +357,13 @@ ${renderGoogleAnalyticsHead()}
   ${renderSharedNavbar("legal", false)}
 
   <header class="legal-hero container">
-    <h1 class="legal-title">USDT Settlement &amp; <span>Refund Policy</span></h1>
+    <h1 class="legal-title">USDC Settlement &amp; <span>Refund Policy</span></h1>
     <p class="legal-subtitle">
       Transparent, deterministic execution billing for autonomous AI agents and developers using the HTTP 402 protocol on Base Mainnet.
     </p>
     <div class="legal-nav-tabs">
       <a href="/privacy" class="legal-tab">Privacy Policy</a>
-      <a href="/refund-policy" class="legal-tab active">USDT Refund Policy</a>
+      <a href="/refund-policy" class="legal-tab active">USDC Refund Policy</a>
       <a href="/terms" class="legal-tab">Terms of Service</a>
     </div>
   </header>
@@ -372,35 +372,35 @@ ${renderGoogleAnalyticsHead()}
     <div class="legal-highlight-grid">
       <div class="legal-highlight-box">
         <h3>100% Free Discovery</h3>
-        <p>Searching the vector registry, reading schemas, and submitting new tools cost 0.00 USDT forever.</p>
+        <p>Searching the vector registry, reading schemas, and submitting new tools cost 0.00 USDC forever.</p>
       </div>
       <div class="legal-highlight-box">
         <h3>Pay Only on 2xx Success</h3>
         <p>Payment receipts are consumed strictly when the target tool returns a valid 2xx HTTP response.</p>
       </div>
       <div class="legal-highlight-box">
-        <h3>24-Hour USDT Refunds</h3>
-        <p>Verified gateway faults or corrupted responses receive an automated USDT refund to the originating Base wallet within 24 hours.</p>
+        <h3>24-Hour USDC Refunds</h3>
+        <p>Verified gateway faults or corrupted responses receive an automated USDC refund to the originating Base wallet within 24 hours.</p>
       </div>
     </div>
 
     <div class="legal-card">
       <section class="legal-section">
-        <h2>1. Standard USDT Pricing Tiers on Base Mainnet</h2>
+        <h2>1. Standard USDC Pricing Tiers on Base Mainnet</h2>
         <p>
-          AIPages settles micro-payments in <strong>USDT on Base Mainnet (Chain ID 8453)</strong> with zero monthly subscriptions or minimum commitments:
+          AIPages settles micro-payments in <strong>USDC on Base Mainnet (Chain ID 8453)</strong> with zero monthly subscriptions or minimum commitments:
         </p>
         <ul class="legal-list">
-          <li>${renderCheckIcon()} <span><strong>Core AUS Utilities (16 Engines):</strong> <code>0.001 USDT</code> per successful invocation.</span></li>
-          <li>${renderCheckIcon()} <span><strong>Extended AUS Mesh, Ledger and Motion Engines (24 Engines):</strong> <code>0.005 USDT</code> per successful invocation.</span></li>
-          <li>${renderCheckIcon()} <span><strong>Open Agent Frameworks &amp; Discovery Endpoints:</strong> <code>0.00 USDT</code> (Free open-source access).</span></li>
+          <li>${renderCheckIcon()} <span><strong>Core AUS Utilities (18 Engines):</strong> <code>0.05 - 0.25 USDC</code> per successful invocation.</span></li>
+          <li>${renderCheckIcon()} <span><strong>Extended AUS Mesh, Ledger and Motion Engines:</strong> <code>0.05 - 0.25 USDC</code> per successful invocation.</span></li>
+          <li>${renderCheckIcon()} <span><strong>Open Agent Frameworks &amp; Discovery Endpoints:</strong> <code>0.00 USDC</code> (Free open-source access).</span></li>
         </ul>
       </section>
 
       <section class="legal-section">
         <h2>2. Atomic Success-Only Settlement Guarantee</h2>
         <p>
-          When an agent includes a Base Mainnet USDT transaction hash in the <code>x-payment-receipt</code> (or <code>X-Payment</code>) header, the AIPages gateway verifies the transfer before dispatching the request.
+          When an agent includes a Base Mainnet USDC transaction hash in the <code>x-payment-receipt</code> (or <code>X-Payment</code>) header, the AIPages gateway verifies the transfer before dispatching the request.
         </p>
         <ul class="legal-list">
           <li>${renderCheckIcon()} <span><strong>Pre-Execution Schema Validation:</strong> If the agent's request payload fails JSON Schema validation (HTTP 400), the payment hash is not consumed and remains valid for retry.</span></li>
@@ -409,9 +409,9 @@ ${renderGoogleAnalyticsHead()}
       </section>
 
       <section class="legal-section">
-        <h2>3. Automated 24-Hour USDT Refund Procedure</h2>
+        <h2>3. Automated 24-Hour USDC Refund Procedure</h2>
         <p>
-          If a transaction hash is marked consumed but a gateway fault prevented delivery of a valid response payload, the agent or developer may submit the Base transaction hash and timestamp for automated verification. Verified claims are refunded directly in <strong>USDT</strong> to the originating sender wallet address on Base Mainnet within 24 hours.
+          If a transaction hash is marked consumed but a gateway fault prevented delivery of a valid response payload, the agent or developer may submit the Base transaction hash and timestamp for automated verification. Verified claims are refunded directly in <strong>USDC</strong> to the originating sender wallet address on Base Mainnet within 24 hours.
         </p>
       </section>
     </div>
@@ -437,7 +437,7 @@ export function renderTermsPage() {
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
 ${renderGoogleAnalyticsHead()}
   <title>Terms of Service - AIPages Agent Tool Registry</title>
-  <meta name="description" content="Terms of Service governing autonomous AI agent tool discovery, developer tool listings, and HTTP 402 USDT micro-payment invocations on AIPages.tech.">
+  <meta name="description" content="Terms of Service governing autonomous AI agent tool discovery, developer tool listings, and HTTP 402 USDC micro-payment invocations on AIPages.tech.">
   <link rel="canonical" href="https://aipages.tech/terms">
   <link rel="sitemap" type="application/xml" title="Sitemap" href="/sitemap.xml">
   <script type="application/ld+json">${JSON.stringify(jsonLd)}</script>
@@ -453,7 +453,7 @@ ${renderGoogleAnalyticsHead()}
     </p>
     <div class="legal-nav-tabs">
       <a href="/privacy" class="legal-tab">Privacy Policy</a>
-      <a href="/refund-policy" class="legal-tab">USDT Refund Policy</a>
+      <a href="/refund-policy" class="legal-tab">USDC Refund Policy</a>
       <a href="/terms" class="legal-tab active">Terms of Service</a>
     </div>
   </header>
@@ -494,7 +494,7 @@ export function renderSubmitToolPage() {
         "@type": "WebPage",
         name: "Submit an Agent Tool - AIPages Agent Tool Registry",
         url: "https://aipages.tech/submit",
-        description: "Register your MCP server or HTTP API in the AIPages 3072-dimension vector registry for free and earn USDT micro-payments on Base Mainnet.",
+        description: "Register your MCP server or HTTP API in the AIPages 3072-dimension vector registry for free and earn USDC micro-payments on Base Mainnet.",
         potentialAction: {
             "@type": "RegisterAction",
             target: {
@@ -512,16 +512,16 @@ export function renderSubmitToolPage() {
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
 ${renderGoogleAnalyticsHead()}
   <title>Register Your AI Agent Tool - AIPages Agent Tool Registry</title>
-  <meta name="description" content="Register your MCP server or HTTP API in the AIPages 3072-dimension vector registry for free and earn USDT micro-payments on Base Mainnet.">
+  <meta name="description" content="Register your MCP server or HTTP API in the AIPages 3072-dimension vector registry for free and earn USDC micro-payments on Base Mainnet.">
   <meta property="og:site_name" content="AIPages">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Register Your AI Agent Tool - AIPages Agent Tool Registry">
-  <meta property="og:description" content="Register your MCP server or HTTP API in the AIPages 3072-dimension vector registry for free and earn USDT micro-payments on Base Mainnet.">
+  <meta property="og:description" content="Register your MCP server or HTTP API in the AIPages 3072-dimension vector registry for free and earn USDC micro-payments on Base Mainnet.">
   <meta property="og:url" content="https://aipages.tech/submit">
   <meta property="og:image" content="https://aipages.tech/assets/flow/flow-01-hero-marketplace.jpg">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Register Your AI Agent Tool - AIPages">
-  <meta name="twitter:description" content="Register your MCP server or HTTP API in the AIPages 3072-dimension vector registry for free and earn USDT micro-payments on Base Mainnet.">
+  <meta name="twitter:description" content="Register your MCP server or HTTP API in the AIPages 3072-dimension vector registry for free and earn USDC micro-payments on Base Mainnet.">
   <meta name="twitter:image" content="https://aipages.tech/assets/flow/flow-01-hero-marketplace.jpg">
   <link rel="canonical" href="https://aipages.tech/submit">
   <link rel="sitemap" type="application/xml" title="Sitemap" href="/sitemap.xml">
@@ -539,6 +539,50 @@ ${renderGoogleAnalyticsHead()}
   </header>
 
   <main class="legal-container">
+    <!-- Instant x402 Paywall Proxy Card -->
+    <div class="legal-card" style="margin-bottom: 32px; border: 1px solid rgba(245, 158, 11, 0.4); background: linear-gradient(180deg, rgba(245, 158, 11, 0.04) 0%, rgba(10, 12, 18, 0.98) 100%);">
+      <div style="margin-bottom: 16px;">
+        <span class="badge" style="background: rgba(245, 158, 11, 0.15); color: #FBBF24; border: 1px solid rgba(245, 158, 11, 0.3); font-size: 0.82rem; padding: 3px 8px; border-radius: 6px; font-weight: 700;">INSTANT ONBOARDING</span>
+        <h2 style="font-size: 1.5rem; font-weight: 800; color: #FFFFFF; margin: 8px 0 4px;">Instant x402 Paywall Proxy</h2>
+        <p style="font-size: 0.95rem; color: var(--text-muted); margin: 0;">Turn any existing API into an x402-paid agent endpoint on Base Mainnet in 30 seconds. No smart contracts or payment middleware needed.</p>
+      </div>
+
+      <div class="submit-form-grid">
+        <div class="form-group">
+          <label class="form-label" for="proxy-target">Your Existing API Endpoint (Target)</label>
+          <input id="proxy-target" type="url" class="form-input" placeholder="https://api.yourdomain.com/v1/analyze" oninput="updateProxyOutput()" />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="proxy-wallet">Your Payout Wallet (Base Mainnet)</label>
+          <input id="proxy-wallet" type="text" class="form-input" placeholder="0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C" oninput="updateProxyOutput()" />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="proxy-slug">Tool Slug / Name</label>
+          <input id="proxy-slug" type="text" class="form-input" placeholder="my_agent_service" oninput="updateProxyOutput()" />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="proxy-price">Price Per Invocation (USDC)</label>
+          <input id="proxy-price" type="number" step="0.01" min="0.01" value="0.05" class="form-input" oninput="updateProxyOutput()" />
+        </div>
+      </div>
+
+      <div style="margin-top: 16px; background: #040507; border: 1px solid var(--border-subtle); border-radius: 8px; padding: 14px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; flex-wrap: wrap; gap: 8px;">
+          <span style="font-size: 0.85rem; font-weight: 600; color: #FBBF24;">Generated Machine-Callable x402 Gateway URL:</span>
+          <button type="button" class="btn-schema-preset" onclick="copyProxySnippet()" style="background: rgba(245, 158, 11, 0.15); border: 1px solid rgba(245, 158, 11, 0.3); color: #FBBF24; padding: 4px 10px; border-radius: 4px; cursor: pointer; font-size: 0.8rem;">Copy Runnable cURL</button>
+        </div>
+        <pre style="margin: 0; font-family: monospace; font-size: 0.88rem; color: #A7F3D0; overflow-x: auto; white-space: pre-wrap;"><code id="proxy-code-preview">curl -X POST "https://aipages.tech/api/invoke/my_agent_service" \
+  -H "Content-Type: application/json" \
+  -H "PAYMENT-SIGNATURE: &lt;BASE_USDC_PAYMENT_PAYLOAD&gt;" \
+  -d '{"query": "sample"}'</code></pre>
+      </div>
+
+      <div style="display: flex; align-items: center; justify-content: space-between; margin-top: 16px; flex-wrap: wrap; gap: 12px;">
+        <span style="font-size: 0.85rem; color: var(--text-muted);">AIPages handles Base verification &amp; settles USDC directly to your payout wallet on success.</span>
+        <button type="button" class="btn-primary-amber" onclick="fillFormFromProxy()">Apply to Vector Registration Below &darr;</button>
+      </div>
+    </div>
+
     <div class="legal-card">
       <form id="submit-tool-form" method="POST" action="/api/tools/submit" toolname="register_agent_tool" tooldescription="Register a new MCP server or HTTP API tool in the AIPages 3072-dimension vector search index for free." data-mcp-action="submit-tool" onsubmit="handleToolSubmit(event)">
         <div class="submit-form-grid">
@@ -568,22 +612,22 @@ ${renderGoogleAnalyticsHead()}
           </div>
 
           <div class="form-group">
-            <label class="form-label" for="tool-wallet">Base Mainnet Developer Wallet (for USDT payouts)</label>
-            <input id="tool-wallet" name="developerAddress" type="text" class="form-input" toolparamdescription="0x-prefixed 40-hex Base Mainnet wallet address to receive HTTP 402 USDT payouts" placeholder="0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C" required />
+            <label class="form-label" for="tool-wallet">Base Mainnet Developer Wallet (for USDC payouts)</label>
+            <input id="tool-wallet" name="developerAddress" type="text" class="form-input" toolparamdescription="0x-prefixed 40-hex Base Mainnet wallet address to receive HTTP 402 USDC payouts" placeholder="0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C" required />
           </div>
 
           <div class="form-group">
             <label class="form-label" for="tool-pricing">Pricing Model</label>
-            <select id="tool-pricing" name="pricingModel" class="form-select" toolparamdescription="Pricing tier model (paid via HTTP 402 USDT, free, or freemium)" required>
-              <option value="paid">Paid via HTTP 402 (USDT on Base)</option>
-              <option value="free">Free Public Utility (0.00 USDT)</option>
+            <select id="tool-pricing" name="pricingModel" class="form-select" toolparamdescription="Pricing tier model (paid via HTTP 402 USDC, free, or freemium)" required>
+              <option value="paid">Paid via HTTP 402 (USDC on Base)</option>
+              <option value="free">Free Public Utility (0.00 USDC)</option>
               <option value="freemium">Freemium</option>
             </select>
           </div>
 
           <div class="form-group">
-            <label class="form-label" for="tool-cost">Cost Per Call (USDT)</label>
-            <input id="tool-cost" name="costPerCall" type="number" step="0.001" min="0" value="0.001" class="form-input" toolparamdescription="Per-call execution price in USDT on Base Mainnet (0 for free tools)" required />
+            <label class="form-label" for="tool-cost">Cost Per Call (USDC)</label>
+            <input id="tool-cost" name="costPerCall" type="number" step="0.001" min="0" value="0.05" class="form-input" toolparamdescription="Per-call execution price in USDC on Base Mainnet (0 for free tools)" required />
           </div>
 
           <div class="form-group full-width">
@@ -606,7 +650,7 @@ ${renderGoogleAnalyticsHead()}
         </div>
 
         <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px; margin-top: 12px;">
-          <span style="font-size: 1.08rem; color: var(--text-muted);">Listing Fee: <strong style="color: var(--primary-bright);">0.00 USDT (Free)</strong></span>
+          <span style="font-size: 1.08rem; color: var(--text-muted);">Listing Fee: <strong style="color: var(--primary-bright);">0.00 USDC (Free)</strong></span>
           <button type="submit" id="submit-btn" class="btn-primary-amber">Register Tool in Vector Index</button>
         </div>
 
@@ -618,6 +662,45 @@ ${renderGoogleAnalyticsHead()}
   ${renderSharedFooter()}
 
   <script>
+    function updateProxyOutput() {
+      var slug = (document.getElementById('proxy-slug')?.value || '').trim() || 'my_agent_service';
+      var price = (document.getElementById('proxy-price')?.value || '').trim() || '0.05';
+      var target = (document.getElementById('proxy-target')?.value || '').trim() || 'https://api.yourdomain.com/v1/analyze';
+      var preview = document.getElementById('proxy-code-preview');
+      if (preview) {
+        preview.textContent = 'curl -X POST "https://aipages.tech/api/invoke/' + slug + '" \\\n' +
+          '  -H "Content-Type: application/json" \\\n' +
+          '  -H "PAYMENT-SIGNATURE: <BASE_USDC_PAYMENT_PAYLOAD>" \\\n' +
+          '  -d \'{"query": "sample"}\'';
+      }
+    }
+
+    function copyProxySnippet() {
+      var preview = document.getElementById('proxy-code-preview');
+      if (!preview) return;
+      navigator.clipboard.writeText(preview.textContent).then(function() {
+        alert('cURL invocation snippet copied to clipboard!');
+      });
+    }
+
+    function fillFormFromProxy() {
+      var slug = (document.getElementById('proxy-slug')?.value || '').trim();
+      var wallet = (document.getElementById('proxy-wallet')?.value || '').trim();
+      var price = (document.getElementById('proxy-price')?.value || '').trim();
+      var target = (document.getElementById('proxy-target')?.value || '').trim();
+
+      if (slug) document.getElementById('tool-name').value = slug;
+      if (wallet) document.getElementById('tool-wallet').value = wallet;
+      if (price) {
+        document.getElementById('tool-cost').value = price;
+        document.getElementById('tool-pricing').value = 'paid';
+      }
+      if (target) document.getElementById('tool-endpoint').value = target;
+
+      var form = document.getElementById('submit-tool-form');
+      if (form) form.scrollIntoView({ behavior: 'smooth' });
+    }
+
     function loadSchemaPreset(type) {
       var nameEl = document.getElementById('tool-name');
       var descEl = document.getElementById('tool-desc');

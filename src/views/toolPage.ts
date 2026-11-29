@@ -671,6 +671,82 @@ export function renderToolPage(tool: Tool, relatedTools: Tool[] = []): string {
   const humanTitle = escapeHtml(formatHumanToolTitle(tool.name));
   const flowArtwork = getFlowArtworkForTool(tool.name) || getFlowArtworkForTool(tool.namespace);
 
+  const isFreeTool = tool.pricing?.model === "free";
+  const toolCostNumber = tool.pricing?.costPerCall !== undefined ? tool.pricing.costPerCall : (isFreeTool ? 0 : 0.25);
+  const toolCostAtomic = Math.round(toolCostNumber * 1_000_000);
+  const invokeEndpoint = `https://aipages.tech/api/invoke/${tool.namespace}`;
+  const directEndpoint = `https://aipages.tech/tool/${tool.namespace}`;
+
+  const x402Spec = {
+    x402Version: 2,
+    protocol: "x402",
+    resource: {
+      url: invokeEndpoint,
+      directUrl: directEndpoint,
+      description: tool.description || `${tool.name} API`,
+      mimeType: "application/json",
+      method: "POST",
+    },
+    accepts: isFreeTool
+      ? []
+      : [
+          {
+            scheme: "exact",
+            network: "eip155:8453",
+            asset: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+            amount: String(toolCostAtomic),
+            amountAtomic: toolCostAtomic,
+            maxAmountRequired: String(toolCostAtomic),
+            price_atomic: toolCostAtomic,
+            price_usdc: toolCostNumber.toFixed(2),
+            payTo: tool.developer?.address || "0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C",
+            maxTimeoutSeconds: 60,
+            extra: {
+              token: "USDC",
+              decimals: 6,
+              priceUsdc: `$${toolCostNumber.toFixed(2)} USDC`,
+            },
+          },
+        ],
+    mcp: {
+      server: "aipages",
+      tool: tool.name,
+      namespace: tool.namespace,
+      installCommand: "npx @aipages/mcp",
+      cursorConfig: {
+        mcpServers: {
+          [tool.name]: {
+            command: "npx",
+            args: ["-y", "@aipages/mcp", "--tool", tool.namespace],
+          },
+        },
+      },
+      claudeCodeCommand: `claude mcp add ${tool.name} -- npx -y @aipages/mcp --tool ${tool.namespace}`,
+    },
+    schema: {
+      input: tool.schema || { type: "object" },
+      output: {
+        type: "object",
+        properties: {
+          ok: { type: "boolean" },
+          data: { type: "object" },
+        },
+      },
+    },
+    extensions: {
+      bazaar: {
+        discoverable: true,
+        name: tool.name,
+        description: (tool.description || `${tool.name} API`).slice(0, 480),
+        category: tool.capabilities?.[0] || "tools",
+        tags: tool.capabilities || [],
+        owner_url: "https://aipages.tech",
+        owner_contact: "contact@aipages.tech",
+      },
+    },
+  };
+  const x402JsonScript = JSON.stringify(x402Spec, null, 2).replace(/</g, "\\u003c");
+
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -698,6 +774,9 @@ ${jsonLdScript}
   </script>
   <script type="application/ld+json" id="aeo-howto-faq-schema">
 ${aeoGraphScript}
+  </script>
+  <script type="application/x402+json" id="x402-specification">
+${x402JsonScript}
   </script>
   <style>
     ${SHARED_DESIGN_SYSTEM_CSS}
@@ -2810,23 +2889,26 @@ Content-Type: application/json</code></pre>
     var quickInstallSnippets = {
       claudecode: ${JSON.stringify(requestExample.claudeCodeCmd || "")},
       cursor: ${JSON.stringify(requestExample.cursorConfig || "")},
-      claude: ${JSON.stringify(requestExample.claudeConfig || "")}
+      claude: ${JSON.stringify(requestExample.claudeConfig || "")},
+      x402curl: ${JSON.stringify(requestExample.curl || "")}
     };
     var quickInstallHints = {
       claudecode: 'Run in terminal to register <code>aus-${escapeHtml(requestExample.toolServerName)}</code> into Claude Code CLI instantly.',
       cursor: 'Paste into <code>.cursor/mcp.json</code> in your project root for Cursor agent auto-completion.',
-      claude: 'Paste into <code>claude_desktop_config.json</code> under <code>mcpServers</code> and restart Claude Desktop.'
+      claude: 'Paste into <code>claude_desktop_config.json</code> under <code>mcpServers</code> and restart Claude Desktop.',
+      x402curl: 'Execute directly over HTTP with Base Mainnet x402 payment headers (USDC on Chain ID 8453).'
     };
     var quickInstallBtnLabels = {
       claudecode: 'Copy Command',
       cursor: 'Copy Config',
-      claude: 'Copy Config'
+      claude: 'Copy Config',
+      x402curl: 'Copy cURL'
     };
     var activeQuickTab = 'claudecode';
 
     function switchQuickInstallTab(tab) {
       activeQuickTab = tab;
-      ['claudecode', 'cursor', 'claude'].forEach(function(t) {
+      ['claudecode', 'cursor', 'claude', 'x402curl'].forEach(function(t) {
         var pill = document.getElementById('pill-tab-' + t);
         if (pill) {
           var isCurrent = (t === tab);

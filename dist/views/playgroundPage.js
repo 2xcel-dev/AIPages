@@ -318,6 +318,33 @@ ${renderGoogleAnalyticsHead()}
       cursor: not-allowed;
     }
 
+    .pg-wallet-btn {
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.15) 0%, rgba(217, 119, 6, 0.25) 100%);
+      color: #FBBF24;
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      border-radius: 8px;
+      padding: 10px 18px;
+      font-size: 0.92rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: all 0.18s ease;
+    }
+
+    .pg-wallet-btn:hover {
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.3) 0%, rgba(217, 119, 6, 0.4) 100%);
+      border-color: #F59E0B;
+      color: #FFFFFF;
+      box-shadow: 0 0 15px rgba(245, 158, 11, 0.25);
+    }
+
+    .pg-wallet-btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
     .pg-response-box {
       width: 100%;
       height: 480px;
@@ -471,16 +498,25 @@ ${renderGoogleAnalyticsHead()}
           </div>
         </div>
 
-        <div class="pg-footer-bar">
+        <div class="pg-footer-bar" style="display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap;">
           <span id="pg-endpoint-badge" style="font-family: var(--font-mono); font-size: 0.85rem; color: var(--text-dim);">
             POST /tool/${escapeHtml(selectedTool?.namespace || "")}
           </span>
-          <button type="button" id="btn-execute" class="pg-exec-btn" onclick="executeTool()">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
-              <polygon points="5 3 19 12 5 21 5 3"/>
-            </svg>
-            <span id="btn-execute-text">Run 0-Friction Test</span>
-          </button>
+          <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+            <button type="button" id="btn-wallet-pay" class="pg-wallet-btn" onclick="connectWalletAndRunLive()" title="Connect Web3 Wallet and execute live Base Mainnet payment">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="2" y="4" width="20" height="16" rx="2"/>
+                <circle cx="16" cy="12" r="2"/>
+              </svg>
+              <span>Connect Wallet &amp; Run Live x402 Call ($0.05 USDC)</span>
+            </button>
+            <button type="button" id="btn-execute" class="pg-exec-btn" onclick="executeTool()">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
+                <polygon points="5 3 19 12 5 21 5 3"/>
+              </svg>
+              <span id="btn-execute-text">Run 0-Friction Test</span>
+            </button>
+          </div>
         </div>
       </section>
 
@@ -671,6 +707,105 @@ ${renderGoogleAnalyticsHead()}
         if (btnText) {
           btnText.textContent = currentMode === 'sandbox' ? 'Run 0-Friction Test' : 'Execute (x402 Base)';
         }
+      }
+    }
+
+    async function connectWalletAndRunLive() {
+      var btn = document.getElementById('btn-wallet-pay');
+      var statusPill = document.getElementById('pg-status');
+      var responseBox = document.getElementById('pg-response');
+      var receiptInput = document.getElementById('pg-receipt-input');
+      var selTool = document.getElementById('pg-tool-select')?.value || 'net.2xcel.aus.schema-sanitizer';
+
+      if (!window.ethereum) {
+        if (responseBox) {
+          responseBox.textContent = '// No Web3 wallet (MetaMask, Coinbase Wallet, or Rabby) detected in browser.\\n' +
+            '// To execute live x402 on Base Mainnet directly from terminal:\\n\\n' +
+            'curl -X POST "https://aipages.tech/api/invoke/' + selTool + '" \\\\\\n' +
+            '  -H "Content-Type: application/json" \\\\\\n' +
+            '  -H "x-payment-receipt: <YOUR_BASE_USDC_TX_HASH>" \\\\\\n' +
+            '  -d \\'' + (document.getElementById('pg-payload')?.value || '{}') + '\\'';
+        }
+        alert('No Web3 wallet extension found. You can test in 0-Friction Test Mode or paste your Base transaction hash.');
+        return;
+      }
+
+      try {
+        if (btn) btn.disabled = true;
+        if (statusPill) {
+          statusPill.className = 'pg-status-pill pg-status-idle';
+          statusPill.textContent = 'Connecting Wallet...';
+        }
+
+        var accounts = await window.ethereum.request({ method: 'eth_requestAccounts' });
+        if (!accounts || accounts.length === 0) throw new Error('No accounts authorized');
+        var userAddress = accounts[0];
+
+        // Ensure Base Mainnet (Chain ID 8453 = 0x2105)
+        var chainId = await window.ethereum.request({ method: 'eth_chainId' });
+        if (chainId !== '0x2105') {
+          try {
+            await window.ethereum.request({
+              method: 'wallet_switchEthereumChain',
+              params: [{ chainId: '0x2105' }],
+            });
+          } catch (switchError) {
+            if (switchError.code === 4902) {
+              await window.ethereum.request({
+                method: 'wallet_addEthereumChain',
+                params: [{
+                  chainId: '0x2105',
+                  chainName: 'Base Mainnet',
+                  nativeCurrency: { name: 'Ether', symbol: 'ETH', decimals: 18 },
+                  rpcUrls: ['https://mainnet.base.org'],
+                  blockExplorerUrls: ['https://basescan.org'],
+                }],
+              });
+            } else {
+              throw switchError;
+            }
+          }
+        }
+
+        if (statusPill) statusPill.textContent = 'Sending $0.05 USDC on Base...';
+
+        // ERC-20 transfer(to, amount): selector 0xa9059cbb
+        // Recipient: 0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C
+        // Amount: 50,000 units = $0.05 USDC = 0xc350
+        var recipientPadded = '000000000000000000000000e57cb8c73c4000ea04ba0eb607228cbaec7f8e9c';
+        var amountPadded = '000000000000000000000000000000000000000000000000000000000000c350';
+        var transferData = '0xa9059cbb' + recipientPadded + amountPadded;
+
+        var txHash = await window.ethereum.request({
+          method: 'eth_sendTransaction',
+          params: [{
+            from: userAddress,
+            to: '0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913',
+            data: transferData,
+          }],
+        });
+
+        if (receiptInput) receiptInput.value = txHash;
+        setMode('prod');
+
+        if (responseBox) {
+          responseBox.textContent = '// Payment Broadcast on Base Mainnet!\\n' +
+            '// Tx Hash: ' + txHash + '\\n' +
+            '// BaseScan: https://basescan.org/tx/' + txHash + '\\n\\n' +
+            '// Dispatching live paid invocation to gateway...';
+        }
+
+        await executeTool();
+      } catch (err) {
+        if (responseBox) {
+          responseBox.textContent = '// Wallet Payment Error: ' + (err.message || err);
+        }
+        if (statusPill) {
+          statusPill.className = 'pg-status-pill pg-status-err';
+          statusPill.textContent = 'Payment Cancelled';
+        }
+      } finally {
+        if (btn) btn.disabled = false;
       }
     }
 

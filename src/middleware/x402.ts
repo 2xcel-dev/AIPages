@@ -230,6 +230,8 @@ function returnPaymentChallenge(
   const reqUrl = customResource?.url || c.req.url || `https://aipages.tech${c.req.path}`;
   const priceStr = customResource?.priceUsdc || `${MIN_AMOUNT_USDC} USDC`;
   const amountUnitsStr = customResource?.amountUnits || MIN_AMOUNT_UNITS.toString();
+  const amountUnitsNum = Number(amountUnitsStr);
+  const priceUsdcNumeric = (amountUnitsNum / 1_000_000).toFixed(2);
   const inputSchema = customResource?.inputSchema || { type: "object" };
   const outputSchema = customResource?.outputSchema || {
     type: "object",
@@ -249,11 +251,44 @@ function returnPaymentChallenge(
     `price="${priceStr}"`,
   ].join(", ");
 
+  const bazaarExtension = {
+    bazaar: {
+      discoverable: true,
+      name: "aipages_x402_gateway",
+      description: customResource?.description || "AIPages x402 Base Mainnet execution gateway for autonomous AI agents.",
+      info: {
+        input: {
+          type: "http",
+          method: c.req.method || "POST",
+        },
+        output: {
+          type: "json",
+          example: {
+            ok: true,
+            data: {},
+          },
+        },
+      },
+      schema: {
+        input: inputSchema,
+        output: outputSchema,
+      },
+      inputSchema,
+      outputSchema,
+      category: "tools",
+      tags: ["x402", "base-usdc", "agent-tools", "micropayments"],
+      owner_url: "https://aipages.tech",
+      owner_contact: "contact@aipages.tech",
+      contact: "contact@aipages.tech",
+    },
+  };
+
   const v2PaymentRequired = {
     x402Version: 2,
     resource: {
       url: reqUrl,
       description: customResource?.description || "AIPages x402 Base Mainnet execution gateway for autonomous AI agents.",
+      mimeType: "application/json",
       method: c.req.method || "POST",
     },
     accepts: [
@@ -262,6 +297,10 @@ function returnPaymentChallenge(
         network: "eip155:8453",
         asset: USDC_CONTRACT_BASE,
         amount: amountUnitsStr,
+        amountAtomic: amountUnitsNum,
+        maxAmountRequired: amountUnitsStr,
+        price_atomic: amountUnitsNum,
+        price_usdc: priceUsdcNumeric,
         payTo: configuredRecipient,
         maxTimeoutSeconds: 60,
         extra: {
@@ -275,6 +314,7 @@ function returnPaymentChallenge(
         },
       },
     ],
+    extensions: bazaarExtension,
   };
 
   const base64PaymentRequired = Buffer.from(JSON.stringify(v2PaymentRequired)).toString("base64");
@@ -295,6 +335,7 @@ function returnPaymentChallenge(
 
   return c.json(
     {
+      x402Version: 2,
       error: "Payment Required",
       message,
       ...(details !== undefined ? { details } : {}),
@@ -303,15 +344,14 @@ function returnPaymentChallenge(
       token: USDC_CONTRACT_BASE,
       address: configuredRecipient,
       network: "base",
+      resource: v2PaymentRequired.resource,
+      accepts: v2PaymentRequired.accepts,
       paymentRequired: v2PaymentRequired,
-      extensions: {
-        bazaar: {
-          discoverable: true,
-          description: "AIPages x402 Base Mainnet execution gateway for autonomous AI agents.",
-          inputSchema,
-          outputSchema,
-        },
+      payment: {
+        x402Version: 2,
+        accepts: v2PaymentRequired.accepts,
       },
+      extensions: bazaarExtension,
     },
     402,
   );

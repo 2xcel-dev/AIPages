@@ -27,6 +27,10 @@ export function renderQuickInstallWidget(tool, example, isTop4) {
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a10 10 0 1 0 10 10H12V2z"/><path d="M12 12 2.1 12a10 10 0 0 0 9.9 10V12z"/></svg>
             <span>Claude Desktop</span>
           </button>
+          <button type="button" class="mcp-tab-pill" id="pill-tab-x402curl" role="tab" aria-selected="false" onclick="switchQuickInstallTab('x402curl')">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+            <span>x402 cURL (${escapeHtml(example.costDisplay)})</span>
+          </button>
         </div>
       </div>
 
