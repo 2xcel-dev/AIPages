@@ -283,10 +283,15 @@ ingress.use("/:namespace/*", async (c) => {
             c.req.header("x-payment") ||
             c.req.header("X-Payment");
         const authHeader = c.req.header("authorization");
-        // Check First 25 Free Requests trial tier (active outside automated unit tests)
+        // Check First 25 Free Requests trial tier (opt-in via x-trial, x-free-trial, or ?trial=true)
+        const wantsTrial = c.req.header("x-trial") === "true" ||
+            c.req.header("x-free-trial") === "true" ||
+            c.req.query("trial") === "true";
         const clientIp = c.req.header("cf-connecting-ip") || c.req.header("x-forwarded-for") || c.req.header("x-real-ip") || agentId || "anonymous_agent";
         const isTestEnv = process.env.NODE_ENV === "test";
-        const freeTier = isTestEnv ? { allowed: false, remaining: 0, total: 25, current: 25 } : freeTierManager.checkAndConsume(clientIp);
+        const freeTier = wantsTrial && !isTestEnv
+            ? freeTierManager.checkAndConsume(clientIp)
+            : { allowed: false, remaining: 0, total: 25, current: 25 };
         if (freeTier.allowed) {
             c.header("X-Payment-Policy", "FREE_TRIAL_ACTIVE");
             c.header("X-Free-Requests-Remaining", String(freeTier.remaining));
