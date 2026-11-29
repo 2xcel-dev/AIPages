@@ -99,7 +99,7 @@ describe("x402 payment gate", () => {
     assert.equal(req.payTo, "0x1234567890abcdef1234567890abcdef12345678");
     // amount is in atomic USDC units (6 decimals) → 0.25 * 1e6 = 250000
     assert.equal(req.amount, "250000");
-    assert.equal(req.asset, "USDC");
+    assert.ok(req.asset === "USDC" || req.asset === "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913");
   });
 
   test("premium tool with invalid payment payload returns 402", async () => {

@@ -226,13 +226,20 @@ describe("Copyable Request Examples on Tool Detail Pages (/tools/:slug)", () => 
         const example = generateRequestExample(ausTool as unknown as Tool);
 
         assert.equal(example.method, "POST");
-        assert.equal(example.isX402, true);
         assert.equal(example.endpoint, ausTool.endpointUrl);
-        assert.ok(example.headers["x-payment-receipt"]);
         assert.ok(example.curl.includes(ausTool.endpointUrl));
-        assert.ok(example.curl.includes("x-payment-receipt: <BASE_USDC_PAYMENT_RECEIPT>"));
-        assert.ok(example.authDescription.includes("Base Mainnet"));
-        assert.ok(example.authDescription.includes("USDC"));
+
+        if (ausTool.pricing?.model === "paid") {
+          assert.equal(example.isX402, true);
+          assert.ok(example.headers["x-payment-receipt"]);
+          assert.ok(example.curl.includes("x-payment-receipt: <BASE_USDC_PAYMENT_RECEIPT>"));
+          assert.ok(example.authDescription.includes("Base Mainnet"));
+          assert.ok(example.authDescription.includes("USDC"));
+        } else {
+          assert.equal(example.isX402, false);
+          assert.equal(example.headers["x-payment-receipt"], undefined);
+          assert.ok(!example.curl.includes("x-payment-receipt"));
+        }
       }
     });
   });

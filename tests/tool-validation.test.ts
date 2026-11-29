@@ -43,8 +43,12 @@ describe("Tool Validation Guardrail & First-Party AUS Compliance", () => {
         // Required specifications
         assert.ok(tool.endpointUrl?.startsWith("https://aipages.tech/tool/"));
         assert.ok(tool.capabilities && tool.capabilities.length >= 1);
-        assert.equal(tool.pricing?.model, "paid");
-        assert.ok(tool.pricing && tool.pricing.costPerCall > 0);
+        assert.ok(tool.pricing?.model === "paid" || tool.pricing?.model === "free");
+        if (tool.pricing?.model === "paid") {
+          assert.ok(tool.pricing && tool.pricing.costPerCall > 0);
+        } else {
+          assert.equal(tool.pricing?.costPerCall, 0);
+        }
         assert.ok(tool.authentication && tool.authentication.includes("x402"));
         assert.equal(tool.rateLimit, "100 requests per 60 seconds per IP");
       }

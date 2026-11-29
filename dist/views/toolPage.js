@@ -218,9 +218,11 @@ export function generateRequestExample(tool) {
     catch {
         // fallback
     }
-    const isX402 = Boolean(tool.isFirstParty ||
-        tool.pricing?.model === "paid" ||
-        (tool.authentication && /x402|x-payment-receipt/i.test(tool.authentication)));
+    const isX402 = Boolean(tool.pricing?.model !== "free" &&
+        (tool.pricing?.costPerCall === undefined || tool.pricing.costPerCall > 0) &&
+        (tool.isFirstParty ||
+            tool.pricing?.model === "paid" ||
+            (tool.authentication && /x402|x-payment-receipt/i.test(tool.authentication))));
     const costDisplay = tool.pricing?.model === "free"
         ? "Free ($0.00)"
         : `$${tool.pricing?.costPerCall ?? 0.25} USDC`;

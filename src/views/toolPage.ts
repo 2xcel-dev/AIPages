@@ -246,9 +246,11 @@ export function generateRequestExample(tool: Tool): RequestExample {
   }
 
   const isX402 = Boolean(
-    tool.isFirstParty ||
-    tool.pricing?.model === "paid" ||
-    (tool.authentication && /x402|x-payment-receipt/i.test(tool.authentication))
+    tool.pricing?.model !== "free" &&
+    (tool.pricing?.costPerCall === undefined || tool.pricing.costPerCall > 0) &&
+    (tool.isFirstParty ||
+      tool.pricing?.model === "paid" ||
+      (tool.authentication && /x402|x-payment-receipt/i.test(tool.authentication)))
   );
 
   const costDisplay = tool.pricing?.model === "free"

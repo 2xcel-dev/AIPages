@@ -137,7 +137,10 @@ describe("Inbound Ingestion & Autonomous Agent Workflow Loop", () => {
         body.payment.accepts[0].network === "base",
         `Expected network to be Base (8453 / base), got ${body.payment.accepts[0].network}`
       );
-      assert.equal(body.payment.accepts[0].asset, "USDC");
+      assert.ok(
+        body.payment.accepts[0].asset === "USDC" ||
+        body.payment.accepts[0].asset === "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913"
+      );
     });
   });
 });

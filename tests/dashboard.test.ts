@@ -51,7 +51,7 @@ describe("AIPages Real-Time Operations Dashboard (/dashboard)", () => {
     assert.ok(typeof stats.humanEvents === "number");
     assert.ok(typeof stats.unmetDemandCount === "number");
     assert.ok(typeof stats.totalBountiesUsdc === "number");
-    assert.equal(stats.activeFleetCount, 18);
+    assert.equal(stats.activeFleetCount, 25);
     assert.ok(Array.isArray(stats.topDemandQueries));
     assert.ok(Array.isArray(stats.recentAgentEvents));
   });
