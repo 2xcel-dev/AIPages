@@ -1,6 +1,7 @@
 {
   "name": "@aipages/mcp",
-  "version": "1.1.0",
+  "version": "1.1.1",
+  "mcpName": "io.github.2xcel-dev/aipages-mcp-gateway",
   "description": "Unified Model Context Protocol gateway for AIPages: on-the-fly semantic tool discovery and Base Mainnet x402 execution for autonomous AI agents.",
   "main": "bin/mcp-gateway.js",
   "bin": {

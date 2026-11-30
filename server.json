@@ -3,7 +3,7 @@
   "name": "io.github.2xcel-dev/aipages-mcp-gateway",
   "title": "AIPages MCP Gateway",
   "description": "Vector tool discovery and Base Mainnet x402 execution gateway for autonomous AI agents.",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "websiteUrl": "https://aipages.tech",
   "repository": {
     "url": "https://github.com/2xcel-dev/AIPages",
@@ -13,7 +13,7 @@
     {
       "registryType": "npm",
       "identifier": "@aipages/mcp",
-      "version": "1.1.0",
+      "version": "1.1.1",
       "transport": {
         "type": "stdio"
       }
