@@ -17,6 +17,62 @@
 
 ---
 
+## 🔌 Model Context Protocol (MCP) Server Implementation
+
+AIPages ships a native MCP Server package: **`@aipages/mcp`** (published as `io.github.2xcel-dev/aipages-mcp-gateway` on the Official MCP Registry). It runs locally over standard **stdio transport** and dynamically exposes on-demand vector discovery and execution tools to Claude Desktop, Cursor, Windsurf, Cline, and any MCP client.
+
+### Instant Agent Setup (stdio transport)
+
+Run directly with zero local installation:
+```bash
+npx -y @aipages/mcp@1.1.1
+```
+
+#### Claude Desktop Configuration (`claude_desktop_config.json`)
+```json
+{
+  "mcpServers": {
+    "aipages": {
+      "command": "npx",
+      "args": ["-y", "@aipages/mcp@1.1.1"]
+    }
+  }
+}
+```
+
+#### Cursor Configuration (`.cursor/mcp.json`)
+```json
+{
+  "mcpServers": {
+    "aipages": {
+      "command": "npx",
+      "args": ["-y", "@aipages/mcp@1.1.1"]
+    }
+  }
+}
+```
+
+### Exposed MCP Tools & Protocol Schema
+
+The server implements the Model Context Protocol JSON-RPC specification over `stdio` and registers the following native MCP tools:
+
+1. **`aipages_search`**
+   - **Description**: Query the 3072-dimensional Gemini vector index by natural-language intent to retrieve matching tool schemas and capability descriptors.
+   - **Inputs**: `query` (string, required), `limit` (number, optional).
+
+2. **`aipages_execute`**
+   - **Description**: Securely invoke any indexed MCP micro-utility or AUS tool. Supports zero-friction sandbox mode or Base Mainnet x402 USDC micropayment settlement.
+   - **Inputs**: `namespace` (string, required), `payload` (object, required), `testMode` (boolean, optional).
+
+3. **`aipages_list`**
+   - **Description**: Enumerate verified first-party tools, pricing tiers, and active health status.
+   - **Inputs**: `category` (string, optional).
+
+- **Implementation Source**: Located in [`packages/mcp-gateway/bin/mcp-gateway.js`](packages/mcp-gateway/bin/mcp-gateway.js)
+- **Official Specification**: Model Context Protocol Schema `2025-12-11` ([`server.json`](server.json))
+
+---
+
 ## What it does
 
 1. **Who is it for?** 
