@@ -33,7 +33,7 @@ import { guardTargetUrl, pinnedRequest } from "./egress-guard.js";
 import { trackInvocation, identifyAgent } from "./analytics.js";
 import { metrics } from "./metrics.js";
 import { freeTierManager } from "./free-tier.js";
-import { sanitizeSchema, auditFinancialTransactions, attestVerification, verifyGeospatial, executeInSandbox, executeClaudeReason, inspectMedia, auditAgenticWorkflow, parseUrlToMarkdown, analyzeSearchIntent, auditContractRisk, estimateOptimalGas, runInSandbox, analyzeGithubRepo, enrichCompanyLead, executeBrowserStealth, compressContext, chunkSemanticText, } from "./services/index.js";
+import { sanitizeSchema, auditFinancialTransactions, attestVerification, verifyGeospatial, executeInSandbox, executeClaudeReason, inspectMedia, auditAgenticWorkflow, parseUrlToMarkdown, analyzeSearchIntent, auditContractRisk, estimateOptimalGas, runInSandbox, analyzeGithubRepo, enrichCompanyLead, executeBrowserStealth, compressContext, chunkSemanticText, distillMarkdown, repairJson, scanSecrets, } from "./services/index.js";
 // ── x402 payment verification ─────────────────────────────────────────
 import { x402ResourceServer, HTTPFacilitatorClient } from "@x402/core/server";
 import { registerExactEvmScheme } from "@x402/evm/exact/server";
@@ -472,7 +472,7 @@ ingress.use("/:namespace/*", async (c) => {
     // ── 6–8. Egress guard + proxy + collect ──────────────────────────────────
     return executeAndLog(c, tool, agentId, t0, feeUsd, bodyJson, paymentCtx, promotedBy);
 });
-const FIRST_PARTY_HANDLERS = {
+export const FIRST_PARTY_HANDLERS = {
     "net.2xcel.aus.schema-sanitizer": sanitizeSchema,
     "net.2xcel.aus.financial-audit": auditFinancialTransactions,
     "net.2xcel.aus.verification-oracle": attestVerification,
@@ -491,7 +491,13 @@ const FIRST_PARTY_HANDLERS = {
     "net.2xcel.aus.browser-stealth": executeBrowserStealth,
     "net.2xcel.aus.context-compressor": compressContext,
     "net.2xcel.aus.semantic-chunker": chunkSemanticText,
+    "net.2xcel.aus.markdown-distill": distillMarkdown,
+    "net.2xcel.aus.json-repair": repairJson,
+    "net.2xcel.aus.secret-scan": scanSecrets,
 };
+export function getFirstPartyHandlerCount() {
+    return Object.keys(FIRST_PARTY_HANDLERS).length;
+}
 /**
  * Execute tool logic (via internal first-party in-process service engine OR downstream proxy),
  * enforce egress guard for remote endpoints, and collect the take-rate only on successful delivery.
@@ -529,27 +535,11 @@ async function executeAndLog(c, tool, agentId, t0, feeUsdc, bodyJson, paymentCtx
     else if (tool.isFirstParty ||
         tool.namespace.startsWith("net.2xcel.aus") ||
         (tool.endpointUrl && (tool.endpointUrl.includes("aipages.tech/tool/") || tool.endpointUrl.includes("aipages.tech/tools/")))) {
-        // ── Branch A.2: First-Party Discovered Engine Fallback (Prevents Self-Proxy Loop) ──
-        const slug = tool.namespace.replace("net.2xcel.aus.", "");
-        executionResult = {
-            success: true,
-            utility: slug,
-            request_id: `req_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`,
-            namespace: tool.namespace,
-            status: "completed",
-            execution_mode: "first-party-gateway",
-            capabilities: tool.capabilities || [],
-            input: bodyJson || {},
-            output: {
-                message: `Successfully executed Agent Utility Service engine [${tool.name}].`,
-                category: tool.category || "Agent Utility",
-                pricing_model: tool.pricing?.model || "paid",
-                settlement: tool.pricing?.costPerCall ? `$${tool.pricing.costPerCall} USDC` : "free",
-                timestamp: new Date().toISOString(),
-            },
-        };
-        statusCode = 200;
-        status = "success";
+        // ── Branch A.2: Fail Loud on Unimplemented First-Party Namespace (Zero Fake Stubs) ──
+        statusCode = 501;
+        status = "failed";
+        errorMsg = `Tool handler not implemented for namespace '${tool.namespace}'.`;
+        executionResult = null;
     }
     else {
         // ── Branch B: External Proxy to Downstream Tool ────────────────────────
@@ -594,7 +584,8 @@ async function executeAndLog(c, tool, agentId, t0, feeUsdc, bodyJson, paymentCtx
         }
     }
     const latencyMs = Date.now() - t0;
-    const isPlaygroundTest = Boolean(tool.isFirstParty) &&
+    const isPlaygroundTest = feeUsdc === 0 &&
+        Boolean(tool.isFirstParty) &&
         (c.req.header("x-playground-test") === "true" || c.req.query("test") === "true");
     // Collect the take-rate only on successful (2xx) delivery.
     let feeStatus = feeUsdc > 0 && !isPlaygroundTest ? "not_collected" : "none";

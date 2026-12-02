@@ -6,6 +6,7 @@ export interface BrowserStealthRequest {
 }
 export interface BrowserStealthResult {
     success: boolean;
+    statusCode?: number;
     utility: "browser-stealth";
     request_id: string;
     url: string;

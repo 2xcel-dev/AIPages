@@ -1,9 +1,3 @@
-/**
- * EVM Smart Contract Risk Auditor & Bytecode Scanner (Base Network)
- *
- * Scans EVM contract bytecode and interfaces for malicious backdoors,
- * honeypot logic, unverified proxies, hidden mint functions, and liquidity traps.
- */
 export type ContractRiskLevel = "low" | "medium" | "high" | "critical";
 export interface RugcheckRequest {
     contractAddress: string;
@@ -18,8 +12,17 @@ export interface SecurityVulnerability {
     detected: boolean;
 }
 export interface RugcheckResult {
+    success: boolean;
+    statusCode?: number;
     contractAddress: string;
     chainId: number;
+    isContract: boolean;
+    bytecodeSize: number;
+    blockNumber: number;
+    implementationAddress?: string | null;
+    tokenName?: string | null;
+    tokenSymbol?: string | null;
+    dataSource: string;
     riskScore: number;
     riskLevel: ContractRiskLevel;
     isHoneypot: boolean;
@@ -30,9 +33,7 @@ export interface RugcheckResult {
     vulnerabilities: SecurityVulnerability[];
     summary: string;
     auditedAt: string;
+    error?: string;
 }
-/**
- * Scan smart contract address or bytecode for security anomalies.
- */
-export declare function auditContractRisk(req: RugcheckRequest): RugcheckResult;
+export declare function auditContractRisk(req: RugcheckRequest): Promise<RugcheckResult>;
 //# sourceMappingURL=rugcheck.d.ts.map

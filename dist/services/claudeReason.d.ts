@@ -1,8 +1,9 @@
 /**
  * AUS Claude Reason Service
- * Ported faithfully from agent-utility-services (Engine: claude-reason)
  *
- * Deep analytical reasoning, chain-of-thought verification, and multi-step inference.
+ * Deep analytical reasoning, chain-of-thought verification, and multi-step inference
+ * backed by the live Anthropic Messages API. Fails loudly (503) if ANTHROPIC_API_KEY
+ * is not configured — never returns synthetic placeholder reasoning.
  */
 export interface ClaudeReasonRequest {
     prompt: string;
@@ -11,9 +12,12 @@ export interface ClaudeReasonRequest {
 }
 export interface ClaudeReasonResult {
     success: boolean;
+    statusCode?: number;
     utility: "claude-reason";
     request_id: string;
+    model?: string;
     result: string;
+    error?: string;
     usage?: {
         input_tokens?: number;
         output_tokens?: number;

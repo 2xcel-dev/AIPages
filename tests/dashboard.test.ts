@@ -6,6 +6,8 @@ import { renderSharedNavbar } from "../src/views/sharedLayout.js";
 import { aggregateBackendStats, NOTION_CONFIG } from "../src/operations.js";
 import { generateSitemapXml } from "../src/views/sitemap.js";
 
+import { CANONICAL_AUS_TOOLS } from "../src/data/ausTools.js";
+
 describe("AIPages Real-Time Operations Dashboard (/dashboard)", () => {
   it("renders public dashboard page without exposing private Notion links or personal names", async () => {
     const res = await app.request("/dashboard");
@@ -68,7 +70,7 @@ describe("AIPages Real-Time Operations Dashboard (/dashboard)", () => {
     assert.ok(typeof stats.humanEvents === "number");
     assert.ok(typeof stats.unmetDemandCount === "number");
     assert.ok(typeof stats.totalBountiesUsdc === "number");
-    assert.equal(stats.activeFleetCount, 25);
+    assert.equal(stats.activeFleetCount, CANONICAL_AUS_TOOLS.length);
     assert.ok(Array.isArray(stats.topDemandQueries));
     assert.ok(Array.isArray(stats.recentAgentEvents));
   });

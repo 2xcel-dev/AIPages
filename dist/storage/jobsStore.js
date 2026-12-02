@@ -488,16 +488,12 @@ export async function completeJob(jobId, worker, output) {
                 errors: validation.errors,
             };
         }
-        // Generate settlement transaction proof
-        const settlementHash = "0x" + crypto
-            .createHash("sha256")
-            .update(`${jobId}:${worker}:${now}:${JSON.stringify(output)}`)
-            .digest("hex");
+        // Automated on-chain escrow settlement is not yet active; do not fabricate tx hashes.
         job.status = "completed";
         job.output = output;
         job.completedAt = now;
-        job.payoutStatus = "settled";
-        job.payoutTxHash = settlementHash;
+        job.payoutStatus = "pending_settlement";
+        job.payoutTxHash = null;
         job.updatedAt = now;
         persistJobsToDisk();
         const event = {
@@ -505,8 +501,8 @@ export async function completeJob(jobId, worker, output) {
             jobId,
             job: {
                 status: "completed",
-                payoutStatus: "settled",
-                payoutTxHash: settlementHash,
+                payoutStatus: "pending_settlement",
+                payoutTxHash: null,
             },
             timestamp: now,
         };
@@ -514,7 +510,7 @@ export async function completeJob(jobId, worker, output) {
         return {
             success: true,
             job,
-            payoutTxHash: settlementHash,
+            payoutTxHash: null,
         };
     }
     finally {

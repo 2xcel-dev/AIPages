@@ -16,6 +16,8 @@ export interface SandboxRunnerRequest {
     allowNetwork?: boolean;
 }
 export interface SandboxRunnerResult {
+    success: boolean;
+    statusCode?: number;
     status: ExecutionStatus;
     exitCode: number;
     stdout: string;
@@ -25,9 +27,10 @@ export interface SandboxRunnerResult {
     runtime: SupportedRuntime;
     securityChecksPassed: boolean;
     executedAt: string;
+    error?: string;
 }
 /**
- * Execute code inside isolated micro-VM envelope.
+ * Fail-closed until isolated micro-VM container runtime (Firecracker/gVisor) is deployed.
  */
 export declare function runInSandbox(req: SandboxRunnerRequest): Promise<SandboxRunnerResult>;
 //# sourceMappingURL=sandboxRunner.d.ts.map

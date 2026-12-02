@@ -139,6 +139,15 @@ export const CAPABILITY_DESCRIPTIONS = {
     "settlement-ledger": "Specialized accounting ledger tracking real-time micro-settlements, fee splits, and payouts.",
     "cryptographic-auditing": "Automated zero-knowledge and signature audit verification for compliance frameworks.",
     "microservice-endpoints": "Standardized health-checked REST and MCP endpoints for autonomous microservices.",
+    "json-repair": "Automated recovery and structural syntax repair for truncated or malformed LLM JSON outputs.",
+    "syntax-correction": "Deterministic bracket balancing, trailing-comma removal, and key quoting for JSON recovery.",
+    "data-recovery": "Structured payload rescue transforming broken text responses into valid parseable JSON.",
+    "markdown-distillation": "Stripping HTML comments, boilerplate prompts, and navigation noise from Markdown content.",
+    "context-cleaning": "Deterministic cleanup of scraped web text to eliminate token waste before LLM inference.",
+    "token-minimization": "Line and whitespace normalization reducing LLM prompt token counts cleanly.",
+    "secret-scanning": "Pattern-based credential and API token leak detection across codebases and logs.",
+    "credential-security": "Automated detection of exposed cloud keys, private keys, and bearer secrets.",
+    "leak-prevention": "Pre-commit and pre-prompt scanning preventing sensitive credentials from leaving safe boundaries.",
 };
 /**
  * Aggregate all distinct capabilities across indexed tools with tool counts,

@@ -496,223 +496,28 @@ export declare function generateX402Manifest(tools: Tool[], baseUrl?: string): {
     facilitator: {
         default: string;
         cdp: string;
-        self: string;
     };
     updated_at: string;
     generated_at: string;
     last_updated: string;
     dateModified: string;
     accepts: {
-        name: string;
-        namespace: string;
-        path: string;
-        invokePath: string;
-        url: string;
-        invokeUrl: string;
-        directEndpoint: string;
-        endpoint: string;
-        id: string;
-        method: string;
-        buyer_query: string;
-        buyerQuery: string;
-        payTo: string;
-        asset: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913";
         scheme: string;
-        facilitator: string;
-        maxTimeoutSeconds: number;
         network: string;
-        network_id: string;
-        price_atomic: number;
-        price_usdc: string;
-        owner_url: string;
-        owner_contact: string;
-        contact: string;
-        mcp_remote_url: string;
-        mcp_server_json_url: string;
-        mcp_server_name: string;
-        category: string;
-        tags: string[];
-        pricing: {
-            model: "free" | "freemium" | "paid";
-            costPerCall: number;
-            amount: string;
-            currency: string;
-            network: string;
-        };
-        inputSchema: import("../types.js").ToolSchema;
-        outputSchema: {
-            type: string;
-            properties: {
-                ok: {
-                    type: string;
-                };
-                data: {
-                    type: string;
-                };
-                executionMs: {
-                    type: string;
-                };
-            };
-        };
-        extensions: {
-            bazaar: {
-                discoverable: boolean;
-                name: string;
-                description: string;
-                info: {
-                    input: {
-                        type: string;
-                        method: string;
-                    };
-                    output: {
-                        type: string;
-                        example: {
-                            ok: boolean;
-                            data: {};
-                        };
-                    };
-                };
-                schema: {
-                    input: import("../types.js").ToolSchema;
-                    output: {
-                        type: string;
-                        properties: {
-                            ok: {
-                                type: string;
-                            };
-                            data: {
-                                type: string;
-                            };
-                        };
-                    };
-                };
-                inputSchema: import("../types.js").ToolSchema;
-                outputSchema: {
-                    type: string;
-                    properties: {
-                        ok: {
-                            type: string;
-                        };
-                        data: {
-                            type: string;
-                        };
-                    };
-                };
-                category: string;
-                tags: string[];
-                capabilities: string[];
-                sandboxMode: boolean;
-                owner_url: string;
-                owner_contact: string;
-                contact: string;
-            };
-        };
+        maxAmountRequired: string;
+        asset: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913";
+        payTo: string;
+        resource: string;
+        description: string;
     }[];
     resources: {
-        name: string;
-        namespace: string;
-        path: string;
-        invokePath: string;
-        url: string;
-        invokeUrl: string;
-        directEndpoint: string;
-        endpoint: string;
-        id: string;
-        method: string;
-        buyer_query: string;
-        buyerQuery: string;
-        payTo: string;
-        asset: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913";
         scheme: string;
-        facilitator: string;
-        maxTimeoutSeconds: number;
         network: string;
-        network_id: string;
-        price_atomic: number;
-        price_usdc: string;
-        owner_url: string;
-        owner_contact: string;
-        contact: string;
-        mcp_remote_url: string;
-        mcp_server_json_url: string;
-        mcp_server_name: string;
-        category: string;
-        tags: string[];
-        pricing: {
-            model: "free" | "freemium" | "paid";
-            costPerCall: number;
-            amount: string;
-            currency: string;
-            network: string;
-        };
-        inputSchema: import("../types.js").ToolSchema;
-        outputSchema: {
-            type: string;
-            properties: {
-                ok: {
-                    type: string;
-                };
-                data: {
-                    type: string;
-                };
-                executionMs: {
-                    type: string;
-                };
-            };
-        };
-        extensions: {
-            bazaar: {
-                discoverable: boolean;
-                name: string;
-                description: string;
-                info: {
-                    input: {
-                        type: string;
-                        method: string;
-                    };
-                    output: {
-                        type: string;
-                        example: {
-                            ok: boolean;
-                            data: {};
-                        };
-                    };
-                };
-                schema: {
-                    input: import("../types.js").ToolSchema;
-                    output: {
-                        type: string;
-                        properties: {
-                            ok: {
-                                type: string;
-                            };
-                            data: {
-                                type: string;
-                            };
-                        };
-                    };
-                };
-                inputSchema: import("../types.js").ToolSchema;
-                outputSchema: {
-                    type: string;
-                    properties: {
-                        ok: {
-                            type: string;
-                        };
-                        data: {
-                            type: string;
-                        };
-                    };
-                };
-                category: string;
-                tags: string[];
-                capabilities: string[];
-                sandboxMode: boolean;
-                owner_url: string;
-                owner_contact: string;
-                contact: string;
-            };
-        };
+        maxAmountRequired: string;
+        asset: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913";
+        payTo: string;
+        resource: string;
+        description: string;
     }[];
     facilitators: {
         name: string;
@@ -720,6 +525,7 @@ export declare function generateX402Manifest(tools: Tool[], baseUrl?: string): {
     }[];
     discoveryEndpoints: {
         mcpManifest: string;
+        serverJson: string;
         agentCard: string;
         openapi: string;
         llmsTxt: string;
@@ -733,13 +539,10 @@ export declare function generateX402Manifest(tools: Tool[], baseUrl?: string): {
         path: string;
         invokePath: string;
         url: string;
-        invokeUrl: string;
         directEndpoint: string;
-        endpoint: string;
         id: string;
         method: string;
         buyer_query: string;
-        buyerQuery: string;
         payTo: string;
         asset: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913";
         scheme: string;
@@ -749,12 +552,6 @@ export declare function generateX402Manifest(tools: Tool[], baseUrl?: string): {
         network_id: string;
         price_atomic: number;
         price_usdc: string;
-        owner_url: string;
-        owner_contact: string;
-        contact: string;
-        mcp_remote_url: string;
-        mcp_server_json_url: string;
-        mcp_server_name: string;
         category: string;
         tags: string[];
         pricing: {
@@ -765,71 +562,25 @@ export declare function generateX402Manifest(tools: Tool[], baseUrl?: string): {
             network: string;
         };
         inputSchema: import("../types.js").ToolSchema;
-        outputSchema: {
-            type: string;
-            properties: {
-                ok: {
-                    type: string;
-                };
-                data: {
-                    type: string;
-                };
-                executionMs: {
-                    type: string;
-                };
-            };
-        };
         extensions: {
             bazaar: {
                 discoverable: boolean;
                 name: string;
                 description: string;
-                info: {
-                    input: {
-                        type: string;
-                        method: string;
-                    };
-                    output: {
-                        type: string;
-                        example: {
-                            ok: boolean;
-                            data: {};
-                        };
-                    };
-                };
-                schema: {
-                    input: import("../types.js").ToolSchema;
-                    output: {
-                        type: string;
-                        properties: {
-                            ok: {
-                                type: string;
-                            };
-                            data: {
-                                type: string;
-                            };
-                        };
-                    };
-                };
                 inputSchema: import("../types.js").ToolSchema;
                 outputSchema: {
                     type: string;
                     properties: {
-                        ok: {
+                        status: {
                             type: string;
                         };
-                        data: {
+                        result: {
                             type: string;
                         };
                     };
                 };
                 category: string;
                 tags: string[];
-                capabilities: string[];
-                sandboxMode: boolean;
-                owner_url: string;
-                owner_contact: string;
-                contact: string;
             };
         };
     }[];

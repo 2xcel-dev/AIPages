@@ -225,7 +225,7 @@ describe("/tools/:slug — Responsive Tool Detail & Reliability Page", () => {
       assert.ok(html.includes('id="btn-quick-mcp-copy"'), "Should have quick copy button");
 
       // Verify Claude Code 1-click install command
-      assert.ok(html.includes("claude mcp add aus-healthy-tool -- npx -y @aipages/mcp-gateway net.2xcel.test.healthy-tool"), "Should include exact claude mcp add command");
+      assert.ok(html.includes("claude mcp add aipages -- npx -y @aipages/mcp@1.1.1"), "Should include exact claude mcp add command");
 
       // Verify Persistent Sticky MCP Dock
       assert.ok(html.includes('id="mcp-sticky-dock"'), "Should include sticky MCP floating dock for scroll conversion");
@@ -250,7 +250,7 @@ describe("/tools/:slug — Responsive Tool Detail & Reliability Page", () => {
       const html = renderToolPage(schemaSanitizerTool);
       assert.ok(html.includes("primary-mcp-spotlight"), "Top 4 tool should receive primary-mcp-spotlight class");
       assert.ok(html.includes("Core AUS &bull; 1-Click MCP Connect"), "Top 4 tool should have Core AUS badge text");
-      assert.ok(html.includes("claude mcp add aus-schema-sanitizer -- npx -y @aipages/mcp-gateway net.2xcel.aus.schema-sanitizer"), "Should format exact schema sanitizer command");
+      assert.ok(html.includes("claude mcp add aipages -- npx -y @aipages/mcp@1.1.1"), "Should format exact MCP install command");
     });
   });
 

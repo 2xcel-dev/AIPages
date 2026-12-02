@@ -23,7 +23,7 @@ export function sanitizeSchema(req) {
             error: "Invalid input: 'data' must be a valid non-null JSON object.",
         };
     }
-    const maskFields = new Set((req.rules?.maskFields || []).map((f) => f.toLowerCase().trim()));
+    const maskFields = new Set((req.rules?.maskFields || []).map((f) => f.trim().toLowerCase().replace(/[^a-z0-9_]/g, "_")));
     const stripHtml = req.rules?.stripHtml !== false;
     const seenObjects = new WeakSet();
     const cleanValue = (val, depth) => {

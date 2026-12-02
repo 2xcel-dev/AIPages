@@ -388,9 +388,9 @@ router.post("/:id/complete", async (c) => {
   return c.json({
     status: "completed",
     jobId: result.job!.jobId,
-    payoutStatus: "settled",
-    payoutTxHash: result.payoutTxHash,
-    message: "Output verified and Base Mainnet settlement recorded",
+    payoutStatus: result.job!.payoutStatus ?? "pending_settlement",
+    payoutTxHash: result.payoutTxHash ?? null,
+    message: "Output verified against acceptance criteria. On-chain USDC payout is pending settlement (automated escrow not yet enabled).",
   });
 });
 

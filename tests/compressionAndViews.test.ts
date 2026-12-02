@@ -134,7 +134,7 @@ describe("Native Streaming Compression & View Modularization Suite", () => {
         cursorConfig: "{}",
         claudeConfig: "{}",
         clineConfig: "{}",
-        claudeCodeCmd: "claude mcp add aus-schema-sanitizer -- npx -y @aipages/mcp-gateway net.2xcel.aus.schema-sanitizer",
+        claudeCodeCmd: "claude mcp add aipages -- npx -y @aipages/mcp@1.1.1",
         toolServerName: "schema-sanitizer",
         authDescription: "Free",
         isX402: false,
@@ -143,7 +143,7 @@ describe("Native Streaming Compression & View Modularization Suite", () => {
 
       const widgetHtml = renderQuickInstallWidget(MOCK_TOOL, example, true);
       assert.ok(widgetHtml.includes("mcp-quick-install-widget"));
-      assert.ok(widgetHtml.includes("claude mcp add aus-schema-sanitizer"));
+      assert.ok(widgetHtml.includes("claude mcp add aipages"));
 
       const dockHtml = renderStickyMcpDock(MOCK_TOOL, example);
       assert.ok(dockHtml.includes("mcp-sticky-dock"));

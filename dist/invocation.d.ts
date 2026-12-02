@@ -36,5 +36,8 @@ declare const ingress: Hono<{
     Variables: InvokeVariables;
 }, import("hono/types").BlankSchema, "/">;
 export declare function setStore(s: ToolStore, client?: MongoClient): void;
+type FirstPartyHandler = (payload: any) => Promise<unknown> | unknown;
+export declare const FIRST_PARTY_HANDLERS: Record<string, FirstPartyHandler>;
+export declare function getFirstPartyHandlerCount(): number;
 export default ingress;
 //# sourceMappingURL=invocation.d.ts.map

@@ -1,8 +1,9 @@
 /**
  * GitHub Repo Health & Diff Analyzer Service
  *
- * Ingests repository URLs or PR diff patches, analyzes structural changes,
- * evaluates codebase health metrics, and generates executive-level change summaries.
+ * Analyzes explicit git unified diff patches accurately OR queries the live
+ * GitHub REST API (`api.github.com`) for real repository / pull request stats.
+ * Never fabricates maintenance scores, contributor counts, or security claims.
  */
 export interface GithubSummarizerRequest {
     repoUrl: string;
@@ -18,14 +19,20 @@ export interface FileChangeStat {
     isBreakingChangeRisk: boolean;
 }
 export interface CodebaseHealthOverview {
-    maintenanceScore: number;
-    testCoverageConfidence: "high" | "medium" | "low" | "none";
-    activeContributors: number;
-    hasLicense: boolean;
-    hasCiConfig: boolean;
+    stars?: number;
+    forks?: number;
+    openIssues?: number;
+    defaultBranch?: string;
+    primaryLanguage?: string | null;
+    license?: string | null;
+    lastPushedAt?: string | null;
+    archived?: boolean;
 }
 export interface GithubSummarizerResult {
+    success: boolean;
+    statusCode?: number;
     repo: string;
+    dataSource: "diff_patch" | "github_api";
     executiveSummary: string;
     totalFilesChanged: number;
     additions: number;
@@ -34,9 +41,7 @@ export interface GithubSummarizerResult {
     fileBreakdown: FileChangeStat[];
     codebaseHealth?: CodebaseHealthOverview;
     analyzedAt: string;
+    error?: string;
 }
-/**
- * Analyze GitHub diff, patch, or repository health state.
- */
-export declare function analyzeGithubRepo(req: GithubSummarizerRequest): GithubSummarizerResult;
+export declare function analyzeGithubRepo(req: GithubSummarizerRequest): Promise<GithubSummarizerResult>;
 //# sourceMappingURL=githubSummarizer.d.ts.map

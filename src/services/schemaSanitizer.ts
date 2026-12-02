@@ -48,7 +48,11 @@ export function sanitizeSchema(req: SchemaSanitizerRequest): SchemaSanitizerResu
     };
   }
 
-  const maskFields = new Set((req.rules?.maskFields || []).map((f) => f.toLowerCase().trim()));
+  const maskFields = new Set(
+    (req.rules?.maskFields || []).map((f) =>
+      f.trim().toLowerCase().replace(/[^a-z0-9_]/g, "_"),
+    ),
+  );
   const stripHtml = req.rules?.stripHtml !== false;
   const seenObjects = new WeakSet<object>();
 

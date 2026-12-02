@@ -57,6 +57,9 @@ import {
   executeBrowserStealth,
   compressContext,
   chunkSemanticText,
+  distillMarkdown,
+  repairJson,
+  scanSecrets,
 } from "./services/index.js";
 
 // ── x402 payment verification ─────────────────────────────────────────
@@ -729,7 +732,7 @@ ingress.use("/:namespace/*", async (c) => {
 
 type FirstPartyHandler = (payload: any) => Promise<unknown> | unknown;
 
-const FIRST_PARTY_HANDLERS: Record<string, FirstPartyHandler> = {
+export const FIRST_PARTY_HANDLERS: Record<string, FirstPartyHandler> = {
   "net.2xcel.aus.schema-sanitizer": sanitizeSchema,
   "net.2xcel.aus.financial-audit": auditFinancialTransactions,
   "net.2xcel.aus.verification-oracle": attestVerification,
@@ -748,7 +751,14 @@ const FIRST_PARTY_HANDLERS: Record<string, FirstPartyHandler> = {
   "net.2xcel.aus.browser-stealth": executeBrowserStealth,
   "net.2xcel.aus.context-compressor": compressContext,
   "net.2xcel.aus.semantic-chunker": chunkSemanticText,
+  "net.2xcel.aus.markdown-distill": distillMarkdown,
+  "net.2xcel.aus.json-repair": repairJson,
+  "net.2xcel.aus.secret-scan": scanSecrets,
 };
+
+export function getFirstPartyHandlerCount(): number {
+  return Object.keys(FIRST_PARTY_HANDLERS).length;
+}
 
 /**
  * Execute tool logic (via internal first-party in-process service engine OR downstream proxy),
@@ -798,27 +808,11 @@ async function executeAndLog(
     tool.namespace.startsWith("net.2xcel.aus") ||
     (tool.endpointUrl && (tool.endpointUrl.includes("aipages.tech/tool/") || tool.endpointUrl.includes("aipages.tech/tools/")))
   ) {
-    // ── Branch A.2: First-Party Discovered Engine Fallback (Prevents Self-Proxy Loop) ──
-    const slug = tool.namespace.replace("net.2xcel.aus.", "");
-    executionResult = {
-      success: true,
-      utility: slug,
-      request_id: `req_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`,
-      namespace: tool.namespace,
-      status: "completed",
-      execution_mode: "first-party-gateway",
-      capabilities: tool.capabilities || [],
-      input: bodyJson || {},
-      output: {
-        message: `Successfully executed Agent Utility Service engine [${tool.name}].`,
-        category: (tool as any).category || "Agent Utility",
-        pricing_model: tool.pricing?.model || "paid",
-        settlement: tool.pricing?.costPerCall ? `$${tool.pricing.costPerCall} USDC` : "free",
-        timestamp: new Date().toISOString(),
-      },
-    };
-    statusCode = 200;
-    status = "success";
+    // ── Branch A.2: Fail Loud on Unimplemented First-Party Namespace (Zero Fake Stubs) ──
+    statusCode = 501;
+    status = "failed";
+    errorMsg = `Tool handler not implemented for namespace '${tool.namespace}'.`;
+    executionResult = null;
   } else {
     // ── Branch B: External Proxy to Downstream Tool ────────────────────────
     const req = new URL(c.req.url, "http://localhost");
@@ -870,6 +864,7 @@ async function executeAndLog(
 
   const latencyMs = Date.now() - t0;
   const isPlaygroundTest =
+    feeUsdc === 0 &&
     Boolean(tool.isFirstParty) &&
     (c.req.header("x-playground-test") === "true" || c.req.query("test") === "true");
 

@@ -1,9 +1,3 @@
-/**
- * Predictive Base Gas Routing & Fee Optimization Engine
- *
- * Analyzes L2 gas telemetry on Base Mainnet, evaluates L1 rollup calldata/blob
- * congestion, and computes predictive EIP-1559 fee strategies for agentic transactions.
- */
 export type GasUrgency = "immediate" | "standard" | "economy";
 export type CongestionLevel = "low" | "normal" | "elevated" | "congested";
 export interface GasOptimizerRequest {
@@ -20,17 +14,19 @@ export interface GasFeeTier {
     estimatedCostUsd: string;
 }
 export interface GasOptimizerResult {
+    success: boolean;
+    statusCode?: number;
     network: string;
     chainId: number;
+    blockNumber: number;
+    ethPriceUsd: number | null;
     currentBaseFeeGwei: number;
     congestion: CongestionLevel;
-    recommended: GasFeeTier;
-    tiers: Record<GasUrgency, GasFeeTier>;
-    l1BlobFeeGwei: number;
+    recommended?: GasFeeTier;
+    tiers?: Record<GasUrgency, GasFeeTier>;
+    l1BlobFeeGwei: number | null;
     optimizedAt: string;
+    error?: string;
 }
-/**
- * Compute optimal gas routing strategy on Base L2.
- */
-export declare function estimateOptimalGas(req?: GasOptimizerRequest): GasOptimizerResult;
+export declare function estimateOptimalGas(req?: GasOptimizerRequest): Promise<GasOptimizerResult>;
 //# sourceMappingURL=gasOptimizer.d.ts.map

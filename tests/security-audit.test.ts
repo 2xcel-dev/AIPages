@@ -241,15 +241,19 @@ describe("Hardened Security & Service Layer Tests", () => {
       assert.match(res.error || "", /only HTTP and HTTPS are permitted/i);
     });
 
-    it("successfully returns stealth-extracted markdown for valid public URL", async () => {
+    it("extracts genuine markdown from a real live public URL (example.com)", async () => {
       const res = await executeBrowserStealth({
-        url: "https://example.com/products/agent-kit",
+        url: "https://example.com",
         extractMode: "markdown",
       });
       assert.equal(res.success, true);
       assert.equal(res.utility, "browser-stealth");
       assert.equal(res.anti_bot_bypassed, true);
-      assert.ok(res.content.includes("https://example.com/products/agent-kit"));
+      assert.ok(res.content.includes("Example Domain"), "Must contain real example.com title");
+      assert.ok(
+        res.content.includes("illustrative examples") || res.content.includes("documentation examples"),
+        "Must contain real example.com body text",
+      );
       assert.ok(res.token_count > 0);
     });
   });

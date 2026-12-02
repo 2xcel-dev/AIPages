@@ -2830,9 +2830,9 @@ Accept: application/json
             <div id="showcase-panel-mcp" class="showcase-code-box" style="display: none;">
               <pre><code>{
   "mcpServers": {
-    "aipages-registry": {
+    "aipages": {
       "command": "npx",
-      "args": ["-y", "@aipages/mcp-gateway"],
+      "args": ["-y", "@aipages/mcp@1.1.1"],
       "env": {
         "AIPAGES_BASE_URL": "https://aipages.tech"
       }
@@ -3024,10 +3024,9 @@ Accept: application/json
   "mcpServers": {
     "aipages": {
       "command": "npx",
-      "args": ["-y", "@modelcontextprotocol/server-everything"],
+      "args": ["-y", "@aipages/mcp@1.1.1"],
       "env": {
-        "AIPAGES_MCP_MANIFEST": "https://aipages.tech/mcp.json",
-        "AIPAGES_ENDPOINT": "https://aipages.tech/api/feed.json"
+        "AIPAGES_BASE_URL": "https://aipages.tech"
       }
     }
   }
@@ -3041,9 +3040,12 @@ Accept: application/json
           <div class="code-container">
             <pre><code id="snippet-cursor-config">{
   "mcpServers": {
-    "aipages-gateway": {
-      "url": "https://aipages.tech/mcp.json",
-      "feedUrl": "https://aipages.tech/api/feed.json"
+    "aipages": {
+      "command": "npx",
+      "args": ["-y", "@aipages/mcp@1.1.1"],
+      "env": {
+        "AIPAGES_BASE_URL": "https://aipages.tech"
+      }
     }
   }
 }</code></pre>
@@ -3317,7 +3319,10 @@ Accept: application/json
       };
       config.mcpServers[slug] = {
         command: "npx",
-        args: ["-y", "@aipages/mcp-gateway", "--tool=" + namespace]
+        args: ["-y", "@aipages/mcp@1.1.1"],
+        env: {
+          AIPAGES_BASE_URL: "https://aipages.tech"
+        }
       };
       var snippet = JSON.stringify(config, null, 2);
 

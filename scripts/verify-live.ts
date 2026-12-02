@@ -375,10 +375,30 @@ export async function runLiveSmokeTests(
       "x402 Bazaar Manifest",
       `GET ${baseUrl}/.well-known/x402.json`,
       () => fetchWithTimeout(`${baseUrl}/.well-known/x402.json`),
+      ({ json, text }) => {
+        if (!json || typeof json !== "object") {
+          return { ok: false, reason: "Expected valid JSON object from /.well-known/x402.json" };
+        }
+        if (text.length >= 100_000) {
+          return {
+            ok: false,
+            reason: `/.well-known/x402.json is ${text.length} bytes (>= 100,000 byte limit).`,
+          };
+        }
+        return { ok: true };
+      },
+    ),
+  );
+
+  results.push(
+    await runCheck(
+      "Official MCP server.json",
+      `GET ${baseUrl}/server.json`,
+      () => fetchWithTimeout(`${baseUrl}/server.json`),
       ({ json }) =>
         json && typeof json === "object"
           ? { ok: true }
-          : { ok: false, reason: "Expected valid JSON object from /.well-known/x402.json" },
+          : { ok: false, reason: "Expected valid JSON object from /server.json" },
     ),
   );
 
@@ -472,10 +492,10 @@ export async function runLiveSmokeTests(
     ),
   );
 
-  // 8-14: Anti-simulation probes against live AUS services
+  // 8-13: Anti-simulation probes against live free flagship tools & strict 402 payment gates
   results.push(
     await runCheck(
-      "Tool: parse-markdown (anti-simulation)",
+      "Tool: parse-markdown (live example.com extraction)",
       `POST ${baseUrl}/tool/net.2xcel.aus.parse-markdown`,
       () =>
         invokeTool(baseUrl, "net.2xcel.aus.parse-markdown", {
@@ -487,20 +507,7 @@ export async function runLiveSmokeTests(
 
   results.push(
     await runCheck(
-      "Tool: browser-stealth (anti-simulation)",
-      `POST ${baseUrl}/tool/net.2xcel.aus.browser-stealth`,
-      () =>
-        invokeTool(baseUrl, "net.2xcel.aus.browser-stealth", {
-          url: "https://example.com",
-          extractMode: "markdown",
-        }),
-      ({ json, text }) => assertRealExampleDotCom(json ?? text),
-    ),
-  );
-
-  results.push(
-    await runCheck(
-      "Tool: gas-optimizer (anti-simulation)",
+      "Tool: gas-optimizer (live Base Mainnet RPC telemetry)",
       `POST ${baseUrl}/tool/net.2xcel.aus.gas-optimizer`,
       () =>
         invokeTool(baseUrl, "net.2xcel.aus.gas-optimizer", {
@@ -512,52 +519,44 @@ export async function runLiveSmokeTests(
 
   results.push(
     await runCheck(
-      "Tool: github-summarizer (anti-simulation)",
-      `POST ${baseUrl}/tool/net.2xcel.aus.github-summarizer`,
+      "Tool: markdown-distill (live token cleaning)",
+      `POST ${baseUrl}/tool/net.2xcel.aus.markdown-distill`,
       () =>
-        invokeTool(baseUrl, "net.2xcel.aus.github-summarizer", {
-          repoUrl: "https://github.com/honojs/hono",
+        invokeTool(baseUrl, "net.2xcel.aus.markdown-distill", {
+          raw_markdown: "<!-- comment -->\nAccept All Cookies\n# Title\n\nReal content line.",
         }),
-      ({ json }) => assertLiveGithubSummary(json),
+      ({ json }) => {
+        const inner = unwrapGateway(json);
+        const cleaned = typeof inner.cleaned_markdown === "string" ? inner.cleaned_markdown : "";
+        if (!cleaned.includes("Real content line") || cleaned.includes("Accept All Cookies")) {
+          return { ok: false, reason: `Unexpected markdown-distill output: ${JSON.stringify(cleaned)}` };
+        }
+        return { ok: true };
+      },
     ),
   );
 
-  results.push(
-    await runCheck(
-      "Tool: lead-enrich (anti-simulation)",
-      `POST ${baseUrl}/tool/net.2xcel.aus.lead-enrich`,
-      () =>
-        invokeTool(baseUrl, "net.2xcel.aus.lead-enrich", {
-          domain: "stripe.com",
-        }),
-      ({ json }) => assertLiveLeadEnrich(json),
-    ),
-  );
-
-  results.push(
-    await runCheck(
-      "Tool: sandbox-runner (anti-simulation)",
-      `POST ${baseUrl}/tool/net.2xcel.aus.sandbox-runner`,
-      () =>
-        invokeTool(baseUrl, "net.2xcel.aus.sandbox-runner", {
-          runtime: "javascript",
-          code: "console.log(6 * 7)",
-        }),
-      ({ json }) => assertLiveSandboxResult(json, "42"),
-    ),
-  );
-
-  results.push(
-    await runCheck(
-      "Tool: claude-reason (anti-simulation)",
-      `POST ${baseUrl}/tool/net.2xcel.aus.claude-reason`,
-      () =>
-        invokeTool(baseUrl, "net.2xcel.aus.claude-reason", {
-          prompt: "Reply with the exact integer result of 19 * 23.",
-        }),
-      ({ json }) => assertLiveClaudeReason(json, "437"),
-    ),
-  );
+  for (const paidTool of [
+    { slug: "net.2xcel.aus.browser-stealth", body: { url: "https://example.com", extractMode: "markdown" } },
+    { slug: "net.2xcel.aus.rugcheck", body: { contractAddress: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913" } },
+  ]) {
+    results.push(
+      await (async (): Promise<LiveCheckResult> => {
+        const target = `POST ${baseUrl}/tool/${paidTool.slug}`;
+        const res = await invokeTool(baseUrl, paidTool.slug, paidTool.body);
+        const passed = res.status === 402;
+        return {
+          name: `Payment Gate: ${paidTool.slug} enforces 402`,
+          target,
+          httpStatus: res.status,
+          latencyMs: res.latencyMs,
+          passed,
+          reason: passed ? "OK (enforces HTTP 402 even with x-playground-test)" : `Expected HTTP 402, got ${res.status}`,
+          excerpt: makeExcerpt(res.text),
+        };
+      })(),
+    );
+  }
 
   const passedCount = results.filter((r) => r.passed).length;
   const failedCount = results.length - passedCount;

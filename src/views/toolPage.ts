@@ -321,10 +321,9 @@ console.log("Tool execution result:", data);`;
   const toolServerName = (tool.name || "tool").replace(/_/g, "-").replace(/[^a-zA-Z0-9-]/g, "-").toLowerCase();
   const mcpServerEntry = {
     command: "npx",
-    args: ["-y", "@aipages/mcp-gateway", tool.namespace],
+    args: ["-y", "@aipages/mcp@1.1.1"],
     env: {
       AIPAGES_BASE_URL: "https://aipages.tech",
-      ...(isX402 ? { BASE_USDC_PAYMENT_KEY: "<YOUR_BASE_WALLET_KEY_OR_PAYMENT_RECEIPT>" } : {}),
     },
   };
 
@@ -350,7 +349,7 @@ console.log("Tool execution result:", data);`;
     },
   }, null, 2);
 
-  const claudeCodeCmd = `claude mcp add aus-${toolServerName} -- npx -y @aipages/mcp-gateway ${tool.namespace}`;
+  const claudeCodeCmd = `claude mcp add aipages -- npx -y @aipages/mcp@1.1.1`;
 
   return {
     endpoint,
@@ -2294,12 +2293,16 @@ ${x402JsonScript}
         Test this tool directly from your browser with zero friction before deploying or paying. Dispatches live request to <code>POST /tool/${escapedNamespace}</code>.
       </p>
 
-      <div class="playground-presets">
+      ${
+        tool.namespace === "net.2xcel.aus.browser-stealth" || tool.namespace === "net.2xcel.aus.parse-markdown"
+          ? `<div class="playground-presets">
         <span class="presets-label">Preset Payloads:</span>
         <button type="button" class="preset-pill" onclick="loadPresetPayload('hackernews')">Hacker News (Markdown)</button>
         <button type="button" class="preset-pill" onclick="loadPresetPayload('example')">Example Domain</button>
-        <button type="button" class="preset-pill" onclick="loadPresetPayload('jsonmode')">JSON Mode (SPA)</button>
-      </div>
+        <button type="button" class="preset-pill" onclick="loadPresetPayload('jsonmode')">JSON Mode</button>
+      </div>`
+          : ""
+      }
 
       <div class="playground-grid">
         <!-- Request Editor Column -->
@@ -2809,7 +2812,7 @@ Content-Type: application/json</code></pre>
           <div style="margin-top: 14px; font-size: 1.08rem; color: var(--text-dim); display: flex; flex-direction: column; gap: 6px;">
             <div><strong style="color: #e2e8f0;">Step 1:</strong> In your workspace root, create or edit <code>.cursor/mcp.json</code>.</div>
             <div><strong style="color: #e2e8f0;">Step 2:</strong> Paste the JSON configuration block above.</div>
-            <div><strong style="color: #e2e8f0;">Step 3:</strong> Save the file. Cursor will automatically detect the tool for stealth scraping and Base USDC settlement.</div>
+            <div><strong style="color: #e2e8f0;">Step 3:</strong> Save the file. Cursor will automatically discover ${escapedName} via the AIPages MCP gateway.</div>
           </div>
         </div>
 
@@ -2940,7 +2943,7 @@ Content-Type: application/json</code></pre>
       if (!snippet) return;
       var span = btn.querySelector('.btn-text') || btn;
       var origText = quickInstallBtnLabels[activeQuickTab] || 'Copy';
-      var clientName = activeQuickTab === 'claudecode' ? 'Claude Code command' : (activeQuickTab === 'cursor' ? 'Cursor MCP config' : 'Claude Desktop config');
+      var clientName = activeQuickTab === 'claudecode' ? 'Claude Code command' : (activeQuickTab === 'cursor' ? 'Cursor MCP config' : (activeQuickTab === 'x402curl' ? 'x402 cURL command' : 'Claude Desktop config'));
 
       var updateUi = function() {
         if (window.trackAipagesEvent) {

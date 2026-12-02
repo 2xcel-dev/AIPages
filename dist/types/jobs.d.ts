@@ -2,7 +2,7 @@
  * Core type definitions for the AIPages M2M Work Protocol & Job Queue.
  */
 export type JobStatus = "open" | "leased" | "completed" | "expired" | "cancelled";
-export type PayoutStatus = "pending" | "escrowed" | "settled" | "rejected";
+export type PayoutStatus = "pending" | "pending_settlement" | "escrowed" | "settled" | "rejected";
 export interface JobAcceptanceCriteria {
     type: "json-schema" | "regex" | "keys" | "custom";
     /** Required top-level keys in the worker output */

@@ -5,8 +5,8 @@ import { DISCOVERED_GEMINI_TOOLS } from "../src/data/discoveredTools.js";
 import { app } from "../src/index.js";
 
 describe("Catalog & 4-Tier Rationalized Pricing Alignment", () => {
-  it("verifies all 25 canonical AUS tools have clean cent-based pricing without fractional cents", () => {
-    assert.equal(CANONICAL_AUS_TOOLS.length, 25, "Expected 25 canonical AUS tools");
+  it("verifies all canonical AUS tools have clean cent-based pricing without fractional cents", () => {
+    assert.equal(CANONICAL_AUS_TOOLS.length, 21, "Expected 21 wired canonical AUS tools");
     for (const tool of CANONICAL_AUS_TOOLS) {
       const cost = tool.pricing?.costPerCall;
       assert.ok(typeof cost === "number", `Expected number price for ${tool.namespace}`);

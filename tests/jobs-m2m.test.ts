@@ -401,14 +401,14 @@ describe("Phase 3: Autonomous M2M Work Protocol & Worker Engine", () => {
       assert.equal(completeRes.status, 200);
       const completeBody = await completeRes.json();
       assert.equal(completeBody.status, "completed");
-      assert.equal(completeBody.payoutStatus, "settled");
-      assert.match(completeBody.payoutTxHash, /^0x[a-f0-9]{64}$/);
+      assert.equal(completeBody.payoutStatus, "pending_settlement");
+      assert.equal(completeBody.payoutTxHash, null);
 
       // Verify job record state in store
       const updatedJob = getJobById(targetJob.jobId)!;
       assert.equal(updatedJob.status, "completed");
-      assert.equal(updatedJob.payoutStatus, "settled");
-      assert.equal(updatedJob.payoutTxHash, completeBody.payoutTxHash);
+      assert.equal(updatedJob.payoutStatus, "pending_settlement");
+      assert.equal(updatedJob.payoutTxHash, null);
 
       // Replay attempt: trying to complete again -> 400 Bad Request
       const replayRes = await app.request(`/api/jobs/${targetJob.jobId}/complete`, {
@@ -523,7 +523,7 @@ describe("Phase 3: Autonomous M2M Work Protocol & Worker Engine", () => {
       assert.equal(outcome.executed, true, `Worker failed: ${outcome.error}`);
       assert.ok(outcome.jobId);
       assert.ok(outcome.bountyEarned && outcome.bountyEarned > 0);
-      assert.match(outcome.payoutTxHash || "", /^0x[a-f0-9]{64}$/);
+      assert.equal(outcome.payoutTxHash, undefined);
 
       const stats = worker.getStats();
       assert.ok(stats.earnedUsdc > 0);

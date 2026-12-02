@@ -121,7 +121,7 @@ export const CANONICAL_AUS_TOOLS: Omit<Tool, "embedding" | "updatedAt">[] = [
     schema: {
       type: "object",
       properties: {
-        data: { type: "string", description: "String or object payload to cryptographically attest" },
+        data: { description: "String or object payload to cryptographically attest" },
         expected_hash: { type: "string", description: "Optional expected hex hash to compare against" },
         algorithm: { type: "string", default: "sha256", description: "Cryptographic hash algorithm (default: sha256)" },
       },
@@ -763,7 +763,6 @@ export const CANONICAL_AUS_TOOLS: Omit<Tool, "embedding" | "updatedAt">[] = [
       type: "object",
       properties: {
         content: {
-          type: "string",
           description: "Raw markdown, long text, error log, or JSON payload to compress",
         },
         budget_tokens: {
@@ -956,151 +955,6 @@ export const CANONICAL_AUS_TOOLS: Omit<Tool, "embedding" | "updatedAt">[] = [
     pricing: {
       model: "paid",
       costPerCall: 0.2,
-    },
-    authentication: AUS_AUTH_SPEC,
-    rateLimit: AUS_STANDARD_RATE_LIMIT,
-    protocolDetails: AUS_PROTOCOL_DETAILS,
-    developer: {
-      address: AUS_DEVELOPER_ADDRESS,
-      listingFeePaid: true,
-      listingFeeAmount: 0,
-      isFirstParty: true,
-      name: "2XceL AUS Fleet",
-    },
-  },
-  {
-    namespace: "net.2xcel.aus.diff-patch-apply",
-    name: "diff_patch_apply",
-    description:
-      "Agent Utility Service (AUS) Atomic Git Diff & Patch Apply: Validates, tests, and applies unified diff patches with syntax verification and rollback safety.",
-    schema: {
-      type: "object",
-      properties: {
-        base_content: { type: "string", description: "Target source code file string" },
-        patch: { type: "string", description: "Unified diff or patch syntax to apply" },
-      },
-      required: ["base_content", "patch"],
-    },
-    connectionType: "http",
-    endpointUrl: `${AUS_BASE_URL}/tool/diff-patch-apply`,
-    healthStatus: "unknown",
-    lastChecked: undefined,
-    failureReason: null,
-    status: "active",
-    isFirstParty: true,
-    capabilities: ["git-diff", "patch-application", "code-modification"],
-    pricing: {
-      model: "paid",
-      costPerCall: 0.1,
-    },
-    authentication: AUS_AUTH_SPEC,
-    rateLimit: AUS_STANDARD_RATE_LIMIT,
-    protocolDetails: AUS_PROTOCOL_DETAILS,
-    developer: {
-      address: AUS_DEVELOPER_ADDRESS,
-      listingFeePaid: true,
-      listingFeeAmount: 0,
-      isFirstParty: true,
-      name: "2XceL AUS Fleet",
-    },
-  },
-  {
-    namespace: "net.2xcel.aus.openapi-to-mcptools",
-    name: "openapi_to_mcptools",
-    description:
-      "Agent Utility Service (AUS) OpenAPI to MCP Converter: Dynamically converts OpenAPI / Swagger 3.0+ specs into executable Model Context Protocol (MCP) tool schemas.",
-    schema: {
-      type: "object",
-      properties: {
-        spec_url: { type: "string", description: "Remote URL of OpenAPI JSON/YAML spec" },
-        spec_content: { type: "string", description: "Raw inline OpenAPI JSON/YAML string" },
-      },
-      required: [],
-    },
-    connectionType: "http",
-    endpointUrl: `${AUS_BASE_URL}/tool/openapi-to-mcptools`,
-    healthStatus: "unknown",
-    lastChecked: undefined,
-    failureReason: null,
-    status: "active",
-    isFirstParty: true,
-    capabilities: ["openapi-conversion", "mcp-generation", "api-tooling"],
-    pricing: {
-      model: "paid",
-      costPerCall: 0.15,
-    },
-    authentication: AUS_AUTH_SPEC,
-    rateLimit: AUS_STANDARD_RATE_LIMIT,
-    protocolDetails: AUS_PROTOCOL_DETAILS,
-    developer: {
-      address: AUS_DEVELOPER_ADDRESS,
-      listingFeePaid: true,
-      listingFeeAmount: 0,
-      isFirstParty: true,
-      name: "2XceL AUS Fleet",
-    },
-  },
-  {
-    namespace: "net.2xcel.aus.code-audit",
-    name: "code_audit",
-    description:
-      "Agent Utility Service (AUS) Static Code Audit: Multi-language AST vulnerability scanning, CWE pattern detection, and automated security code review.",
-    schema: {
-      type: "object",
-      properties: {
-        code: { type: "string", description: "Source code snippet to audit" },
-        language: { type: "string", default: "typescript", description: "Programming language identifier" },
-      },
-      required: ["code"],
-    },
-    connectionType: "http",
-    endpointUrl: `${AUS_BASE_URL}/tool/code-audit`,
-    healthStatus: "unknown",
-    lastChecked: undefined,
-    failureReason: null,
-    status: "active",
-    isFirstParty: true,
-    capabilities: ["static-analysis", "code-audit", "vulnerability-scan"],
-    pricing: {
-      model: "paid",
-      costPerCall: 0.3,
-    },
-    authentication: AUS_AUTH_SPEC,
-    rateLimit: AUS_STANDARD_RATE_LIMIT,
-    protocolDetails: AUS_PROTOCOL_DETAILS,
-    developer: {
-      address: AUS_DEVELOPER_ADDRESS,
-      listingFeePaid: true,
-      listingFeeAmount: 0,
-      isFirstParty: true,
-      name: "2XceL AUS Fleet",
-    },
-  },
-  {
-    namespace: "net.2xcel.aus.rate-budget",
-    name: "rate_budget",
-    description:
-      "Agent Utility Service (AUS) Rate Limiter & Budget Meter: Tracks, caps, and enforces autonomous agent API expenditures and token throughput budgets.",
-    schema: {
-      type: "object",
-      properties: {
-        agent_id: { type: "string", description: "Identifier of target autonomous agent" },
-        current_spend: { type: "number", description: "Total USDC spent in current billing epoch" },
-        spend_limit: { type: "number", description: "Maximum allowed USDC budget" },
-      },
-      required: ["agent_id"],
-    },
-    connectionType: "http",
-    endpointUrl: `${AUS_BASE_URL}/tool/rate-budget`,
-    healthStatus: "unknown",
-    lastChecked: undefined,
-    failureReason: null,
-    status: "active",
-    isFirstParty: true,
-    capabilities: ["rate-limiting", "budget-tracking", "spend-metering"],
-    pricing: {
-      model: "paid",
-      costPerCall: 0.02,
     },
     authentication: AUS_AUTH_SPEC,
     rateLimit: AUS_STANDARD_RATE_LIMIT,

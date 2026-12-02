@@ -380,7 +380,10 @@ export function generateX402Manifest(
 ) {
   const base = baseUrl.replace(/\/+$/, "");
   const activeTools = tools.filter(
-    (t) => t.status !== "rejected" && t.status !== "pending",
+    (t) =>
+      t.status !== "rejected" &&
+      t.status !== "pending" &&
+      (t.isFirstParty || t.namespace.startsWith("net.2xcel.aus.")),
   );
   const recipient = config.x402WalletAddress || EXPECTED_RECIPIENT;
 
@@ -401,13 +404,10 @@ export function generateX402Manifest(
       path: `/tool/${t.namespace}`,
       invokePath: `/api/invoke/${t.namespace}`,
       url: `${base}/api/invoke/${t.namespace}`,
-      invokeUrl: `${base}/api/invoke/${t.namespace}`,
       directEndpoint: `${base}/tool/${t.namespace}`,
-      endpoint: `${base}/api/invoke/${t.namespace}`,
       id: t.namespace,
       method: "POST",
       buyer_query: buyerQuery,
-      buyerQuery,
       payTo: recipient,
       asset: USDC_CONTRACT_BASE,
       scheme: "exact",
@@ -417,12 +417,6 @@ export function generateX402Manifest(
       network_id: "eip155:8453",
       price_atomic: isFree ? 0 : Math.round(cost * 1_000_000),
       price_usdc: isFree ? "0.00" : String(cost),
-      owner_url: base,
-      owner_contact: "contact@aipages.tech",
-      contact: "contact@aipages.tech",
-      mcp_remote_url: `${base}/mcp`,
-      mcp_server_json_url: `${base}/server.json`,
-      mcp_server_name: "aipages",
       category: "tools",
       tags: t.capabilities || [],
       pricing: {
@@ -433,61 +427,35 @@ export function generateX402Manifest(
         network: "eip155:8453",
       },
       inputSchema: schema,
-      outputSchema: {
-        type: "object",
-        properties: {
-          ok: { type: "boolean" },
-          data: { type: "object" },
-          executionMs: { type: "number" },
-        },
-      },
       extensions: {
         bazaar: {
           discoverable: true,
           name: t.name,
           description: shortDesc,
-          info: {
-            input: {
-              type: "http",
-              method: "POST",
-            },
-            output: {
-              type: "json",
-              example: {
-                ok: true,
-                data: {},
-              },
-            },
-          },
-          schema: {
-            input: schema,
-            output: {
-              type: "object",
-              properties: {
-                ok: { type: "boolean" },
-                data: { type: "object" },
-              },
-            },
-          },
           inputSchema: schema,
           outputSchema: {
             type: "object",
             properties: {
-              ok: { type: "boolean" },
-              data: { type: "object" },
+              status: { type: "string" },
+              result: { type: "object" },
             },
           },
           category: t.capabilities?.[0] || "utility",
           tags: t.capabilities || [],
-          capabilities: t.capabilities || [],
-          sandboxMode: Boolean(t.isFirstParty),
-          owner_url: base,
-          owner_contact: "contact@aipages.tech",
-          contact: "contact@aipages.tech",
         },
       },
     };
   });
+
+  const compactAccepts = services.map((s) => ({
+    scheme: "exact",
+    network: "eip155:8453",
+    maxAmountRequired: String(s.price_atomic),
+    asset: USDC_CONTRACT_BASE,
+    payTo: recipient,
+    resource: s.url,
+    description: s.extensions.bazaar.description,
+  }));
 
   const nowIso = new Date().toISOString();
 
@@ -501,9 +469,9 @@ export function generateX402Manifest(
     owner_url: base,
     owner_contact: "contact@aipages.tech",
     contact: "contact@aipages.tech",
-    mcp_remote_url: `${base}/mcp`,
+    mcp_remote_url: `${base}/mcp.json`,
     mcp_server_json_url: `${base}/server.json`,
-    mcp_server_name: "aipages",
+    mcp_server_name: "io.github.2xcel-dev/aipages-mcp-gateway",
     network: "base",
     chainId: 8453,
     currency: "USDC",
@@ -514,15 +482,14 @@ export function generateX402Manifest(
     default_network: "base",
     facilitator: {
       default: config.x402FacilitatorUrl || "https://x402.org/facilitator",
-      cdp: "https://api.developer.coinbase.com/x402",
-      self: `${base}/facilitator`,
+      cdp: "https://api.cdp.coinbase.com/platform/v2/x402",
     },
     updated_at: nowIso,
     generated_at: nowIso,
     last_updated: nowIso,
     dateModified: nowIso,
-    accepts: services,
-    resources: services,
+    accepts: compactAccepts,
+    resources: compactAccepts,
     facilitators: [
       {
         name: "x402 Reference Facilitator",
@@ -530,11 +497,12 @@ export function generateX402Manifest(
       },
       {
         name: "Coinbase CDP Facilitator",
-        url: "https://api.developer.coinbase.com/x402",
+        url: "https://api.cdp.coinbase.com/platform/v2/x402",
       },
     ],
     discoveryEndpoints: {
       mcpManifest: `${base}/mcp.json`,
+      serverJson: `${base}/server.json`,
       agentCard: `${base}/.well-known/agent.json`,
       openapi: `${base}/api/openapi.json`,
       llmsTxt: `${base}/llms.txt`,

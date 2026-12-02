@@ -29,7 +29,7 @@ import { createStore } from "./db.js";
 import { embed } from "./embedding.js";
 import { ingestManifests, scrapeGitHub, scrapeNpm } from "./scraper.js";
 import { openapi } from "./openapi.js";
-import { setStore, default as ingestionRouter } from "./invocation.js";
+import { setStore, getFirstPartyHandlerCount, default as ingestionRouter } from "./invocation.js";
 import { setRateLimitStore, MongoRateStore, startRateLimitCleanup, tokenBucket } from "./rate-limit.js";
 import { metrics } from "./metrics.js";
 import { trackSubmission, trackSearch, shutdownAnalytics, getUnmetSearches } from "./analytics.js";
@@ -51,7 +51,6 @@ import { generateMcpManifest, generateAiPluginManifest, generateX402Manifest, ge
 import { generateBadgeSvg } from "./views/badge.js";
 import { notifyIndexNow } from "./services/seoNotifier.js";
 import { CANONICAL_AUS_TOOLS } from "./data/ausTools.js";
-import { DISCOVERED_GEMINI_TOOLS } from "./data/discoveredTools.js";
 import { assertValidFirstPartyTools } from "./validation/toolValidator.js";
 import { handleGetTools, formatToolRecord } from "./api/tools.js";
 import { handleSyndicationFeed } from "./api/syndication.js";
@@ -259,7 +258,7 @@ app.get("/health", async (c) => {
         store: ok ? "connected" : "disconnected",
         uptimeSeconds: Math.floor(process.uptime()),
         toolsTotal: total,
-        firstPartyEnginesOnline: 15,
+        firstPartyEnginesOnline: getFirstPartyHandlerCount(),
         timestamp: new Date().toISOString(),
         memory: {
             heapUsedMb: Number((mem.heapUsed / 1024 / 1024).toFixed(2)),
@@ -375,6 +374,16 @@ app.get("/api/openapi.json", (c) => c.json(openapi));
 app.get("/openapi.json", (c) => c.json(openapi));
 app.get("/.well-known/openapi.json", (c) => c.json(openapi));
 app.get("/.well-known/ai-plugin.json", (c) => c.json(generateAiPluginManifest()));
+app.get("/server.json", (c) => {
+    try {
+        const serverJsonPath = path.resolve(process.cwd(), "server.json");
+        const raw = fs.readFileSync(serverJsonPath, "utf-8");
+        return c.json(JSON.parse(raw));
+    }
+    catch {
+        return c.json({ error: "server.json not found" }, 404);
+    }
+});
 // ── Admin routes (key-gated) ────────────────────────────────
 function requireAdminKey(c) {
     const key = c.req.header("X-ADMIN-KEY") || c.req.header("x-admin-key") || "";
@@ -834,6 +843,10 @@ export async function handleDirectoryRequest(c, baseUrl = "/", targetStore) {
 }
 app.get("/tool", async (c) => {
     return handleDirectoryRequest(c, "/tool");
+});
+app.get("/tool/", (c) => {
+    const query = c.req.url.includes("?") ? c.req.url.slice(c.req.url.indexOf("?")) : "";
+    return c.redirect(`/tool${query}`, 301);
 });
 app.get("/tools", (c) => {
     const query = c.req.url.includes("?") ? c.req.url.slice(c.req.url.indexOf("?")) : "";
@@ -1790,9 +1803,9 @@ export async function syncCanonicalAusTools(store) {
     let synced = 0;
     // Pre-release guardrail: assert first-party AUS tools pass strict validation
     assertValidFirstPartyTools(CANONICAL_AUS_TOOLS);
-    // Check which canonical AUS tools and discovered tools are missing from the store and upsert them
-    const allFleetTools = [...CANONICAL_AUS_TOOLS, ...DISCOVERED_GEMINI_TOOLS];
-    for (const raw of allFleetTools) {
+    // Check which canonical first-party wired AUS tools are missing from the store and upsert them.
+    // Do NOT auto-sync unwired DISCOVERED_GEMINI_TOOLS without live handlers.
+    for (const raw of CANONICAL_AUS_TOOLS) {
         const existing = await store.getByNamespace(raw.namespace);
         if (!existing) {
             const text = `${raw.namespace} ${raw.name} ${raw.description} ${(raw.capabilities ?? []).join(" ")}`;

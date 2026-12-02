@@ -1,16 +1,18 @@
 /**
- * Predictive Base Gas Routing & Fee Optimization Engine
+ * Live Base Mainnet Gas Routing & EIP-1559 Fee Engine
  *
- * Analyzes L2 gas telemetry on Base Mainnet, evaluates L1 rollup calldata/blob
- * congestion, and computes predictive EIP-1559 fee strategies for agentic transactions.
+ * Queries live Base Mainnet RPC (`eth_getBlockByNumber`, `eth_maxPriorityFeePerGas`)
+ * and live ETH-USD spot pricing. Fails loudly (503) if Base RPC is unreachable.
  */
+import { createPublicClient, fallback, http, formatGwei } from "viem";
+import { base } from "viem/chains";
 
 export type GasUrgency = "immediate" | "standard" | "economy";
 export type CongestionLevel = "low" | "normal" | "elevated" | "congested";
 
 export interface GasOptimizerRequest {
   urgency?: GasUrgency;
-  estimatedGasUnits?: number; // default: 21,000 for standard ETH/USDC transfer
+  estimatedGasUnits?: number;
   includeL1DataFee?: boolean;
 }
 
@@ -24,58 +26,127 @@ export interface GasFeeTier {
 }
 
 export interface GasOptimizerResult {
+  success: boolean;
+  statusCode?: number;
   network: string;
   chainId: number;
+  blockNumber: number;
+  ethPriceUsd: number | null;
   currentBaseFeeGwei: number;
   congestion: CongestionLevel;
-  recommended: GasFeeTier;
-  tiers: Record<GasUrgency, GasFeeTier>;
-  l1BlobFeeGwei: number;
+  recommended?: GasFeeTier;
+  tiers?: Record<GasUrgency, GasFeeTier>;
+  l1BlobFeeGwei: number | null;
   optimizedAt: string;
+  error?: string;
 }
 
-/**
- * Compute optimal gas routing strategy on Base L2.
- */
-export function estimateOptimalGas(req: GasOptimizerRequest = {}): GasOptimizerResult {
-  const urgency = req.urgency || "standard";
-  const gasUnits = req.estimatedGasUnits ?? 21000;
-  const ethPriceUsd = 2650.0; // Baseline reference price
+function getBaseRpcClient() {
+  const urls = [
+    process.env.BASE_RPC_URL?.trim(),
+    "https://mainnet.base.org",
+    "https://base.llamarpc.com",
+    "https://base-rpc.publicnode.com",
+    "https://1rpc.io/base",
+  ].filter((u): u is string => Boolean(u));
 
-  // Base L2 baseline gas metrics (typically ~0.005 - 0.05 Gwei base fee)
-  const currentBaseFeeGwei = 0.008;
-  const l1BlobFeeGwei = 0.001;
+  return createPublicClient({
+    chain: base,
+    transport: fallback(urls.map((u) => http(u, { timeout: 6_000 }))),
+  });
+}
 
-  const buildTier = (urg: GasUrgency, priorityGwei: number, multiplier: number, waitBlocks: number): GasFeeTier => {
-    const maxFee = Math.round((currentBaseFeeGwei * multiplier + priorityGwei) * 10000) / 10000;
-    const totalGwei = maxFee * gasUnits;
-    const ethCost = totalGwei / 1e9;
-    const usdCost = ethCost * ethPriceUsd;
+async function fetchLiveEthUsdPrice(): Promise<number | null> {
+  try {
+    const res = await fetch("https://api.coinbase.com/v2/prices/ETH-USD/spot", {
+      signal: AbortSignal.timeout(4_000),
+    });
+    if (!res.ok) return null;
+    const body = (await res.json()) as { data?: { amount?: string } };
+    const parsed = Number.parseFloat(body?.data?.amount || "");
+    return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function estimateOptimalGas(req: GasOptimizerRequest = {}): Promise<GasOptimizerResult> {
+  const urgency: GasUrgency = req.urgency || "standard";
+  const gasUnits = Math.max(1, Math.min(Number(req.estimatedGasUnits ?? 21_000) || 21_000, 30_000_000));
+  const optimizedAt = new Date().toISOString();
+
+  try {
+    const client = getBaseRpcClient();
+    const [block, priorityFeeWei, ethPriceUsd] = await Promise.all([
+      client.getBlock({ blockTag: "latest" }),
+      client.estimateMaxPriorityFeePerGas().catch(() => 1_000_000n),
+      fetchLiveEthUsdPrice(),
+    ]);
+
+    const blockNumber = Number(block.number);
+    const baseFeeWei = block.baseFeePerGas ?? 0n;
+    const currentBaseFeeGwei = Number(formatGwei(baseFeeWei));
+    const basePriorityGwei = Math.max(Number(formatGwei(priorityFeeWei)), 0.0001);
+
+    let congestion: CongestionLevel = "low";
+    if (currentBaseFeeGwei >= 0.5) congestion = "congested";
+    else if (currentBaseFeeGwei >= 0.1) congestion = "elevated";
+    else if (currentBaseFeeGwei >= 0.02) congestion = "normal";
+
+    const buildTier = (
+      urg: GasUrgency,
+      priorityMultiplier: number,
+      baseMultiplier: number,
+      waitBlocks: number,
+    ): GasFeeTier => {
+      const priorityGwei = Number((basePriorityGwei * priorityMultiplier).toFixed(6));
+      const maxFee = Number((currentBaseFeeGwei * baseMultiplier + priorityGwei).toFixed(6));
+      const totalGwei = maxFee * gasUnits;
+      const ethCost = totalGwei / 1e9;
+      const usdCost = ethPriceUsd !== null ? `$${(ethCost * ethPriceUsd).toFixed(6)}` : "unavailable";
+
+      return {
+        urgency: urg,
+        maxFeePerGasGwei: maxFee,
+        maxPriorityFeePerGasGwei: priorityGwei,
+        estimatedWaitBlocks: waitBlocks,
+        estimatedCostEth: ethCost.toFixed(9),
+        estimatedCostUsd: usdCost,
+      };
+    };
+
+    const tiers: Record<GasUrgency, GasFeeTier> = {
+      immediate: buildTier("immediate", 1.5, 1.35, 1),
+      standard: buildTier("standard", 1.1, 1.15, 3),
+      economy: buildTier("economy", 1.0, 1.02, 8),
+    };
 
     return {
-      urgency: urg,
-      maxFeePerGasGwei: maxFee,
-      maxPriorityFeePerGasGwei: priorityGwei,
-      estimatedWaitBlocks: waitBlocks,
-      estimatedCostEth: ethCost.toFixed(8),
-      estimatedCostUsd: `$${usdCost.toFixed(5)}`,
+      success: true,
+      network: "Base Mainnet",
+      chainId: 8453,
+      blockNumber,
+      ethPriceUsd,
+      currentBaseFeeGwei: Number(currentBaseFeeGwei.toFixed(6)),
+      congestion,
+      recommended: tiers[urgency] ?? tiers.standard,
+      tiers,
+      l1BlobFeeGwei: null,
+      optimizedAt,
     };
-  };
-
-  const tiers: Record<GasUrgency, GasFeeTier> = {
-    immediate: buildTier("immediate", 0.005, 1.25, 1),
-    standard: buildTier("standard", 0.002, 1.1, 3),
-    economy: buildTier("economy", 0.001, 1.02, 10),
-  };
-
-  return {
-    network: "Base Mainnet",
-    chainId: 8453,
-    currentBaseFeeGwei,
-    congestion: "low",
-    recommended: tiers[urgency],
-    tiers,
-    l1BlobFeeGwei,
-    optimizedAt: new Date().toISOString(),
-  };
+  } catch (err: unknown) {
+    return {
+      success: false,
+      statusCode: 503,
+      network: "Base Mainnet",
+      chainId: 8453,
+      blockNumber: 0,
+      ethPriceUsd: null,
+      currentBaseFeeGwei: 0,
+      congestion: "normal",
+      l1BlobFeeGwei: null,
+      optimizedAt,
+      error: `Base RPC telemetry unavailable: ${err instanceof Error ? err.message : String(err)}`,
+    };
+  }
 }

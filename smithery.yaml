@@ -12,7 +12,12 @@ startCommand:
       AIPAGES_API_KEY:
         type: string
         description: Optional AIPages API Key
-  commandFunction:
-    command: node
-    args:
-      - packages/mcp-gateway/bin/mcp-gateway.js
+  commandFunction: |-
+    (config) => ({
+      command: "npx",
+      args: ["-y", "@aipages/mcp@1.1.1"],
+      env: {
+        AIPAGES_BASE_URL: config.AIPAGES_BASE_URL || "https://aipages.tech",
+        ...(config.AIPAGES_API_KEY ? { AIPAGES_API_KEY: config.AIPAGES_API_KEY } : {})
+      }
+    })
