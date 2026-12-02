@@ -597,20 +597,39 @@ export function renderDashboardPage(initialStats?: SyncStats, options: { showNot
         const syncEl = document.getElementById('last-sync-time');
         if (syncEl) syncEl.textContent = new Date().toLocaleTimeString();
 
-        // Update stream table if recentEvents present
+        // Update stream table if recentEvents present (safe DOM APIs — zero innerHTML XSS)
         if (Array.isArray(data.recentEvents) && data.recentEvents.length > 0) {
           const streamBody = document.getElementById('stream-table-body');
           if (streamBody) {
-            streamBody.innerHTML = data.recentEvents.slice(-6).reverse().map(ev => {
-              const pathStr = ev.path || '/';
-              const uaStr = (ev.userAgent || 'Unknown Agent').slice(0, 45);
+            streamBody.textContent = '';
+            data.recentEvents.slice(-6).reverse().forEach(ev => {
+              const pathStr = String(ev.path || '/');
+              const uaStr = String(ev.userAgent || 'Unknown Agent').slice(0, 45);
               const timeStr = ev.timestamp ? new Date(ev.timestamp).toLocaleTimeString() : new Date().toLocaleTimeString();
-              return '<tr>' +
-                '<td><span style="font-family: \\'JetBrains Mono\\', monospace; color: #60A5FA;">' + pathStr + '</span></td>' +
-                '<td style="color: #94A3B8;">' + uaStr + '</td>' +
-                '<td style="color: #64748B; font-size: 0.75rem;">' + timeStr + '</td>' +
-                '</tr>';
-            }).join('');
+
+              const tr = document.createElement('tr');
+
+              const tdPath = document.createElement('td');
+              const spanPath = document.createElement('span');
+              spanPath.style.fontFamily = "'JetBrains Mono', monospace";
+              spanPath.style.color = '#60A5FA';
+              spanPath.textContent = pathStr;
+              tdPath.appendChild(spanPath);
+
+              const tdUa = document.createElement('td');
+              tdUa.style.color = '#94A3B8';
+              tdUa.textContent = uaStr;
+
+              const tdTime = document.createElement('td');
+              tdTime.style.color = '#64748B';
+              tdTime.style.fontSize = '0.75rem';
+              tdTime.textContent = timeStr;
+
+              tr.appendChild(tdPath);
+              tr.appendChild(tdUa);
+              tr.appendChild(tdTime);
+              streamBody.appendChild(tr);
+            });
           }
         }
       } catch (err) {

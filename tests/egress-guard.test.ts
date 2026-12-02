@@ -58,6 +58,20 @@ describe("egress-guard", () => {
     }
   });
 
+  test("blocks hex IPv4-mapped IPv6, NAT64, 6to4, and IPv6 multicast SSRF bypasses", async () => {
+    const ipv6BypassCases = [
+      "http://[::ffff:7f00:1]/",
+      "http://[::ffff:a9fe:a9fe]/latest/meta-data/",
+      "http://[64:ff9b::169.254.169.254]/",
+      "http://[2002:7f00:0001::]/",
+      "http://[ff02::1]/",
+    ];
+    for (const url of ipv6BypassCases) {
+      const result = await guardTargetUrl(url);
+      assert.equal(result.ok, false, `${url} must be blocked by SSRF guard`);
+    }
+  });
+
   test("DNS rebinding resistance: checks all resolved addresses", async () => {
     const code = await import("node:fs").then(fs =>
       fs.readFileSync("src/egress-guard.ts", "utf8")

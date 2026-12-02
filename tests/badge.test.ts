@@ -24,6 +24,18 @@ describe("Viral GitHub Verification Badge System", () => {
       assert.ok(svg.includes("Active 99.9%"));
       assert.ok(svg.includes("#22c55e"));
     });
+
+    it("escapes XSS payloads in label, status, and rejects malicious color attributes", () => {
+      const svg = generateBadgeSvg("my-tool", {
+        label: '<script>alert(1)</script>',
+        status: 'ok"><img src=x onerror=alert(2)>',
+        color: '" onload="alert(3)',
+      });
+      assert.equal(svg.includes("<script>"), false, "Must escape script tags in label");
+      assert.equal(svg.includes("<img"), false, "Must escape img tags in status");
+      assert.equal(svg.includes("onload="), false, "Must reject malicious color attribute");
+      assert.ok(svg.includes("#10b981"), "Must fall back to safe default color");
+    });
   });
 
   describe("Badge HTTP Routes (/badge/:slug & /badge/:slug.svg)", () => {

@@ -380,19 +380,21 @@ ingress.use("/:namespace/*", async (c) => {
     // Payment context — set when payment is verified, used for settlement
     let paymentCtx;
     const onchainVerified = Boolean(c.get("x402.verified"));
-    const isPlaygroundTest = Boolean(tool.isFirstParty) &&
-        (c.req.header("x-playground-test") === "true" || c.req.query("test") === "true");
-    if (premium && !DEV_WALLET && !onchainVerified && !isPlaygroundTest) {
+    // Playground test mode is allowed on free tools only; paid tools require real Base Mainnet x402 settlement.
+    if (premium && !DEV_WALLET && !onchainVerified) {
         const paymentHeader = c.req.header("payment-signature") ||
             c.req.header("Payment-Signature") ||
             c.req.header("PAYMENT-SIGNATURE") ||
             c.req.header("x-payment") ||
-            c.req.header("X-Payment");
+            c.req.header("X-Payment") ||
+            c.req.header("x-payment-receipt") ||
+            c.req.header("X-Payment-Receipt");
         const authHeader = c.req.header("authorization");
-        // Check First 25 Free Requests trial tier (opt-in via x-trial, x-free-trial, or ?trial=true)
-        const wantsTrial = c.req.header("x-trial") === "true" ||
-            c.req.header("x-free-trial") === "true" ||
-            c.req.query("trial") === "true";
+        // Trial tier disabled by default to prevent spoofable IP-header payment bypasses
+        const wantsTrial = process.env.ENABLE_FREE_TRIAL === "true" &&
+            (c.req.header("x-trial") === "true" ||
+                c.req.header("x-free-trial") === "true" ||
+                c.req.query("trial") === "true");
         const clientIp = c.req.header("cf-connecting-ip") || c.req.header("x-forwarded-for") || c.req.header("x-real-ip") || agentId || "anonymous_agent";
         const isTestEnv = process.env.NODE_ENV === "test";
         const freeTier = wantsTrial && !isTestEnv
@@ -417,12 +419,12 @@ ingress.use("/:namespace/*", async (c) => {
                 await logInvocation(tool, agentId, "payment_required", 0, 402, feeUsd, "not_collected", "Invalid payment payload — not valid JSON");
                 return c.json({ error: "Payment required", description: "X-PAYMENT header must contain a valid x402 payment payload" }, 402);
             }
-            // Verify payment with the facilitator
+            // Verify payment with the facilitator using the tool's exact quoted fee
             x402Server = await ensureX402Server();
             const requirements = await x402Server.buildPaymentRequirements({
                 scheme: "exact",
                 payTo: config.x402WalletAddress,
-                price: `$${PLATFORM_FEE_USDC}`,
+                price: `$${feeUsd}`,
                 network: config.x402Network,
             });
             const matching = x402Server.findMatchingRequirements(requirements, paymentPayload);
@@ -509,7 +511,7 @@ async function executeAndLog(c, tool, agentId, t0, feeUsdc, bodyJson, paymentCtx
             executionResult = res;
             // Inspect if service returned an explicit failure flag
             if (typeof res === "object" && res !== null && "success" in res && res.success === false) {
-                statusCode = 400;
+                statusCode = typeof res.statusCode === "number" ? res.statusCode : 400;
                 status = "failed";
                 errorMsg = res.error || "Service reported execution failure.";
             }
@@ -615,6 +617,25 @@ async function executeAndLog(c, tool, agentId, t0, feeUsdc, bodyJson, paymentCtx
             catch (err) {
                 feeStatus = "not_collected";
                 settlementError = `Settlement error: ${err?.message ?? String(err)}`;
+            }
+            if (feeStatus !== "collected") {
+                await logInvocation(tool, agentId, "payment_required", latencyMs, 402, feeUsdc, "not_collected", settlementError ?? "Payment settlement failed", promotedBy);
+                return c.json({
+                    error: "Payment settlement failed",
+                    toolNamespace: tool.namespace,
+                    toolName: tool.name,
+                    agentId,
+                    status: "failed",
+                    latencyMs,
+                    statusCode: 402,
+                    result: null,
+                    fee: {
+                        amountUsdc: feeUsdc,
+                        status: "not_collected",
+                        note: `Payment verified but settlement failed: ${settlementError ?? "unknown error"}`,
+                    },
+                    invokedAt: new Date().toISOString(),
+                }, 402);
             }
         }
     }

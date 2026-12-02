@@ -9,6 +9,7 @@ import {
   parseAbiItem,
   decodeEventLog,
   parseUnits,
+  formatUnits,
   recoverTypedDataAddress,
   type TypedDataDomain,
 } from "viem";
@@ -362,12 +363,24 @@ async function handleX402(c: Context, next: Next) {
     return next();
   }
 
+  // Prevent accidental double-execution replay self-collision
+  if (c.get("x402.verified") === true) {
+    return next();
+  }
+
+  const ctxRequired = c.get("x402.requiredAmountUnits");
+  const requiredUnits: bigint =
+    typeof ctxRequired === "bigint" && ctxRequired > 0n ? ctxRequired : MIN_AMOUNT_UNITS;
+  const requiredUsdcFormatted = formatUnits(requiredUnits, USDC_DECIMALS);
+
   const paymentHeader =
     c.req.header("payment-signature") ||
     c.req.header("Payment-Signature") ||
     c.req.header("PAYMENT-SIGNATURE") ||
     c.req.header("x-payment") ||
-    c.req.header("X-Payment");
+    c.req.header("X-Payment") ||
+    c.req.header("x-payment-receipt") ||
+    c.req.header("X-Payment-Receipt");
   const voucherHeader =
     c.req.header("x-payment-voucher") ||
     c.req.header("X-Payment-Voucher");
@@ -375,12 +388,22 @@ async function handleX402(c: Context, next: Next) {
   if (!paymentHeader && !voucherHeader) {
     return returnPaymentChallenge(
       c,
-      "Please provide valid USDC payment proof on Base via PAYMENT-SIGNATURE or X-Payment header.",
+      "Please provide valid USDC payment proof on Base via PAYMENT-SIGNATURE, X-Payment, or x-payment-receipt header.",
     );
   }
 
   // ── Route A: EIP-712 Micro-Escrow Voucher Verification ──
   if (voucherHeader) {
+    if (
+      process.env.X402_ALLOW_OFFCHAIN_VOUCHERS !== "true" &&
+      process.env.NODE_ENV !== "test"
+    ) {
+      return returnPaymentChallenge(
+        c,
+        "Off-chain EIP-712 vouchers are disabled until on-chain escrow settlement is active. Submit a Base Mainnet USDC transaction hash via X-Payment or x-payment-receipt.",
+      );
+    }
+
     let voucher: PaymentVoucher;
     try {
       const raw = voucherHeader.trim();
@@ -421,20 +444,34 @@ async function handleX402(c: Context, next: Next) {
       );
     }
 
-    const amountUnits = BigInt(voucher.cumulativeAmountUnits);
-    if (amountUnits < MIN_AMOUNT_UNITS) {
+    let amountUnits: bigint;
+    let expirySec: bigint;
+    let parsedNonce: bigint;
+    try {
+      amountUnits = BigInt(voucher.cumulativeAmountUnits);
+      expirySec = BigInt(voucher.expiry);
+      parsedNonce = parseNonceToBigInt(voucher.nonce);
+    } catch {
       return returnPaymentChallenge(
         c,
-        `Voucher cumulative amount (${amountUnits.toString()}) is less than required minimum (${MIN_AMOUNT_UNITS.toString()}).`,
+        "Malformed numeric fields in PaymentVoucher (cumulativeAmountUnits, expiry, or nonce).",
+      );
+    }
+
+    if (amountUnits < requiredUnits) {
+      return returnPaymentChallenge(
+        c,
+        `Voucher cumulative amount (${amountUnits.toString()}) is less than required minimum (${requiredUnits.toString()} units / $${requiredUsdcFormatted} USDC).`,
       );
     }
 
     const nowSec = BigInt(Math.floor(Date.now() / 1000));
-    if (BigInt(voucher.expiry) <= nowSec) {
+    if (expirySec <= nowSec) {
       return returnPaymentChallenge(c, "Payment voucher has expired.");
     }
 
-    const replayKey = `voucher:${voucher.channelId.toLowerCase()}:${voucher.nonce.toString()}`;
+    // Normalize nonce via parsedNonce so "1", "01", "0x1" cannot bypass replay protection
+    const replayKey = `voucher:${voucher.channelId.toLowerCase()}:${parsedNonce.toString()}`;
     if (inFlightHashes.has(replayKey) || (await activeReplayStore.has(replayKey))) {
       c.header("X-Payment-Required", "true");
       return c.json(
@@ -449,7 +486,6 @@ async function handleX402(c: Context, next: Next) {
     inFlightHashes.add(replayKey);
     try {
       let recoveredSigner: string;
-      const parsedNonce = parseNonceToBigInt(voucher.nonce);
       try {
         recoveredSigner = await recoverTypedDataAddress({
           domain: X402_PAYMENT_DOMAIN,
@@ -460,7 +496,7 @@ async function handleX402(c: Context, next: Next) {
             cumulativeAmountUnits: amountUnits,
             nonce: parsedNonce,
             recipient: voucher.recipient as `0x${string}`,
-            expiry: BigInt(voucher.expiry),
+            expiry: expirySec,
           },
           signature: voucher.signature as `0x${string}`,
         });
@@ -592,7 +628,7 @@ async function handleX402(c: Context, next: Next) {
             to.toLowerCase() === EXPECTED_RECIPIENT.toLowerCase() ||
             to.toLowerCase() === configuredRecipient.toLowerCase();
 
-          if (recipientMatches && value >= MIN_AMOUNT_UNITS) {
+          if (recipientMatches && value >= requiredUnits) {
             validTransferFound = true;
             transferDetails = {
               from,
@@ -611,7 +647,7 @@ async function handleX402(c: Context, next: Next) {
     if (!validTransferFound) {
       return returnPaymentChallenge(
         c,
-        `No valid ERC-20 USDC transfer to ${EXPECTED_RECIPIENT} of at least ${MIN_AMOUNT_USDC} USDC found in transaction logs.`,
+        `No valid ERC-20 USDC transfer to ${EXPECTED_RECIPIENT} of at least ${requiredUsdcFormatted} USDC found in transaction logs.`,
       );
     }
 

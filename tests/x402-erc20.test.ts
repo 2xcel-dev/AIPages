@@ -475,4 +475,160 @@ describe("Strict x402 Base ERC-20 Payment Middleware", () => {
     assert.equal(body.success, true);
     assert.equal(res.headers.get("x-payment-settled"), "true");
   });
+
+  test("x-payment-receipt header is accepted identically to X-Payment", async () => {
+    resetReplayCache();
+    const txHash = "0x1234567890abcdef1234567890abcdef1234567890abcdef1234567890abcdef";
+    const transferEventAbi = parseAbiItem("event Transfer(address indexed from, address indexed to, uint256 value)");
+    const topics = encodeEventTopics({
+      abi: [transferEventAbi],
+      eventName: "Transfer",
+      args: { from: "0x1111111111111111111111111111111111111111", to: EXPECTED_RECIPIENT },
+    });
+    const amountData = encodeAbiParameters([{ type: "uint256" }], [parseUnits("0.25", 6)]);
+
+    setReceiptGetterForTesting(async () => ({
+      status: "success",
+      blockNumber: 12345679n,
+      logs: [{ address: USDC_CONTRACT_BASE, topics, data: amountData }],
+    }));
+
+    try {
+      const res = await app.request("http://localhost/test-protected", {
+        method: "POST",
+        headers: { "x-payment-receipt": txHash },
+      });
+      assert.equal(res.status, 200);
+      assert.equal(res.headers.get("x-payment-settled"), "true");
+    } finally {
+      setReceiptGetterForTesting(null);
+    }
+  });
+
+  test("enforces per-tool x402.requiredAmountUnits and rejects $0.01 underpayment on a $0.25 tool", async () => {
+    resetReplayCache();
+    const pricedApp = new Hono();
+    pricedApp.use("/test-25c", async (c, next) => {
+      c.set("x402.requiredAmountUnits" as any, parseUnits("0.25", 6));
+      await next();
+    });
+    pricedApp.post("/test-25c", x402PaymentMiddleware, (c) => c.json({ ok: true }));
+
+    const txHash = "0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
+    const transferEventAbi = parseAbiItem("event Transfer(address indexed from, address indexed to, uint256 value)");
+    const topics = encodeEventTopics({
+      abi: [transferEventAbi],
+      eventName: "Transfer",
+      args: { from: "0x1111111111111111111111111111111111111111", to: EXPECTED_RECIPIENT },
+    });
+    const underpayData = encodeAbiParameters([{ type: "uint256" }], [parseUnits("0.01", 6)]);
+
+    setReceiptGetterForTesting(async () => ({
+      status: "success",
+      blockNumber: 12345680n,
+      logs: [{ address: USDC_CONTRACT_BASE, topics, data: underpayData }],
+    }));
+
+    try {
+      const res = await pricedApp.request("http://localhost/test-25c", {
+        method: "POST",
+        headers: { "X-Payment": txHash },
+      });
+      assert.equal(res.status, 402);
+      const body = (await res.json()) as any;
+      assert.match(body.message || "", /0\.25/);
+    } finally {
+      setReceiptGetterForTesting(null);
+    }
+  });
+
+  test("end-to-end POST /api/invoke/:namespace with valid X-Payment does NOT self-collide and blocks replay", async () => {
+    resetReplayCache();
+    const { app: mainApp } = await import("../src/index.js");
+    const txHash = "0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee";
+    const transferEventAbi = parseAbiItem("event Transfer(address indexed from, address indexed to, uint256 value)");
+    const topics = encodeEventTopics({
+      abi: [transferEventAbi],
+      eventName: "Transfer",
+      args: { from: "0x1111111111111111111111111111111111111111", to: EXPECTED_RECIPIENT },
+    });
+    const amountData = encodeAbiParameters([{ type: "uint256" }], [parseUnits("0.25", 6)]);
+
+    setReceiptGetterForTesting(async () => ({
+      status: "success",
+      blockNumber: 12345681n,
+      logs: [{ address: USDC_CONTRACT_BASE, topics, data: amountData }],
+    }));
+
+    try {
+      const res1 = await mainApp.request("http://localhost/api/invoke/net.2xcel.aus.rugcheck", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Payment": txHash,
+          "X-Agent-ID": "test-paying-agent",
+        },
+        body: JSON.stringify({ contractAddress: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913" }),
+      });
+      assert.equal(res1.status, 200, "First valid paid request must succeed without Hono middleware self-collision");
+
+      const res2 = await mainApp.request("http://localhost/api/invoke/net.2xcel.aus.rugcheck", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Payment": txHash,
+          "X-Agent-ID": "test-paying-agent",
+        },
+        body: JSON.stringify({ contractAddress: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913" }),
+      });
+      assert.equal(res2.status, 402, "Second submission of the same txHash must be blocked by replay protection");
+    } finally {
+      setReceiptGetterForTesting(null);
+    }
+  });
+
+  test("normalizes voucher nonces so '01' and '0x1' cannot replay after '1'", async () => {
+    resetReplayCache();
+    const testSigner = privateKeyToAccount(
+      "0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80",
+    );
+    const channelId = "0xdddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd";
+    const cumulativeAmountUnits = parseUnits("0.25", 6);
+    const futureExpiry = BigInt(Math.floor(Date.now() / 1000) + 3600);
+
+    const signature = await testSigner.signTypedData({
+      domain: X402_PAYMENT_DOMAIN,
+      types: X402_VOUCHER_TYPES,
+      primaryType: "PaymentVoucher",
+      message: {
+        channelId,
+        cumulativeAmountUnits,
+        nonce: 1n,
+        recipient: EXPECTED_RECIPIENT,
+        expiry: futureExpiry,
+      },
+    });
+
+    const basePayload = {
+      channelId,
+      cumulativeAmountUnits: cumulativeAmountUnits.toString(),
+      recipient: EXPECTED_RECIPIENT,
+      expiry: Number(futureExpiry),
+      signature,
+    };
+
+    const res1 = await app.request("http://localhost/test-protected", {
+      method: "POST",
+      headers: { "x-payment-voucher": JSON.stringify({ ...basePayload, nonce: "1" }) },
+    });
+    assert.equal(res1.status, 200);
+
+    for (const variant of ["01", "0x1", "0x01"]) {
+      const resReplay = await app.request("http://localhost/test-protected", {
+        method: "POST",
+        headers: { "x-payment-voucher": JSON.stringify({ ...basePayload, nonce: variant }) },
+      });
+      assert.equal(resReplay.status, 402, `Nonce variant ${variant} must be rejected as replay`);
+    }
+  });
 });

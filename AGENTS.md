@@ -65,14 +65,12 @@ curl -X POST "https://aipages.tech/api/tools/submit" \
   }'
 ```
 
-### E. Autonomous M2M Worker Node Quickstart
-Claim open micro-tasks, pre-validate outputs, and earn Base Mainnet USDC:
-```bash
-# Run a single task
-npx @aipages/worker --wallet 0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C --once
+### E. Autonomous M2M Worker Node Status
+> **Status Note:** `packages/aipages-worker` is currently a local workspace package and is **not yet published to npm** (do not advertise `npx @aipages/worker` until published and verified with HTTP 200 on npm).
 
-# Or run continuous daemon with spend limits
-npx @aipages/worker --wallet 0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C --capabilities schema-cleanup,code-audit --max-spend 10.0
+Build the local worker package from the repository root:
+```bash
+npm run build:worker
 ```
 
 ### F. x402 Ecosystem Catalog Discovery & Facilitator Distribution
@@ -94,9 +92,18 @@ npx tsx scripts/sync-ecosystem-catalogs.ts --submit
 
 ## 3. Repository Development Commands (For Coding Agents)
 
+- **Live Production Smoke Test (Anti-Simulation Gate)**: `npm run verify:live`
 - **Sync Notion Operations Hub**: `npm run sync:notion`
 - **Sync Ecosystem Catalogs**: `npm run sync:ecosystem`
 - **Verify Catalog & Capabilities**: `npm run loop:verify`
 - **Run Full Test Suite**: `npm test`
 - **Build TypeScript**: `npm run build`
 - **Start Dev Server**: `npm run dev`
+
+## 4. Mandatory Engineering Integrity & Verification Rules
+
+1. **Zero Simulated Fallbacks & Zero Faked Code**: Never implement or ship simulated fallbacks, hardcoded/canned tool responses, synthetic metrics, mock personas (e.g., `"Alex Rivera"`), or stubbed external calls disguised as working services. Missing credentials, RPCs, or external dependencies must fail loudly (throw or return HTTP 502/503/500).
+2. **Raw Live Output Proof Required**: Never claim any endpoint, script, or fix works without executing fresh verification commands in the current turn and reporting the raw unedited output, HTTP status codes, and exit codes. Mocked unit tests alone never prove production readiness.
+3. **No Claims for Unpublished Packages or Unmerged PRs**: Do not document, advertise, or emit install commands for unpublished packages (such as `@aipages/worker` before npm returns HTTP 200), unmerged PRs, or unshipped capabilities.
+4. **Mandatory Superpowers Skill Enforcement**: Follow the Superpowers workflow on every engineering task: `brainstorming` -> `writing-plans` -> `test-driven-development` (Red-Green-Refactor) / `systematic-debugging` -> `requesting-code-review` -> `verification-before-completion`.
+5. **Continuous Live Verification**: Run `npm run verify:live` against `https://aipages.tech` (and keep `.github/workflows/verify-live.yml` active) so any canned/stubbed endpoint fails loudly in CI and on schedule.

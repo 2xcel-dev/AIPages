@@ -61,8 +61,8 @@ export const config = {
     geminiSchemaModel: optional("GEMINI_SCHEMA_MODEL", "gemini-3.6-flash"),
     embeddingDimensions: parseInt(optional("EMBEDDING_DIMENSIONS", "3072"), 10),
     // x402 payment
-    x402WalletAddress: optional("X402_WALLET_ADDRESS", "0xB67E9D7182cDBAab513FF7345Ba45E5fE252aA9A"),
-    x402Network: optional("X402_NETWORK", "eip155:84532"),
+    x402WalletAddress: optional("X402_WALLET_ADDRESS", "0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C"),
+    x402Network: optional("X402_NETWORK", "eip155:8453"),
     x402PriceUsdc: optional("X402_PRICE_USDC", "0.25"),
     x402FacilitatorUrl: optional("X402_FACILITATOR_URL", "https://x402.org/facilitator"),
     // GitHub scraping (optional - uses unauthenticated API if not set)

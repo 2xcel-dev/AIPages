@@ -25,20 +25,22 @@ export function renderPlaygroundPage(tools: Tool[], selectedNamespace?: string):
   const communityTools = tools.filter((t) => !t.isFirstParty && !t.namespace.startsWith("net.2xcel.aus."));
 
   // Build tool dictionary for dynamic client-side sample payload swapping
-  const toolPayloadMap: Record<string, { payload: string; endpoint: string; isX402: boolean; name: string; description: string }> = {};
+  const toolPayloadMap: Record<string, { payload: string; endpoint: string; isX402: boolean; costUsdc: number; name: string; description: string }> = {};
   for (const t of tools) {
     const sample = generateSamplePayload(t.schema);
     toolPayloadMap[t.namespace] = {
       payload: JSON.stringify(sample, null, 2),
       endpoint: `/tool/${t.namespace}`,
       isX402: t.pricing?.model === "paid" || t.pricing?.model === "freemium",
+      costUsdc: Number(t.pricing?.costPerCall ?? 0),
       name: t.name,
       description: t.description,
     };
   }
 
   const initialPayload = selectedTool ? (toolPayloadMap[selectedTool.namespace]?.payload || "{}") : "{}";
-  const initialIsX402 = selectedTool ? toolPayloadMap[selectedTool.namespace]?.isX402 : true;
+  const initialIsX402 = selectedTool ? Boolean(toolPayloadMap[selectedTool.namespace]?.isX402) : false;
+  const initialCostUsdc = selectedTool ? (toolPayloadMap[selectedTool.namespace]?.costUsdc ?? 0) : 0;
 
   return `<!DOCTYPE html>
 <html lang="en">
@@ -530,12 +532,12 @@ ${renderGoogleAnalyticsHead()}
             POST /tool/${escapeHtml(selectedTool?.namespace || "")}
           </span>
           <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
-            <button type="button" id="btn-wallet-pay" class="pg-wallet-btn" onclick="connectWalletAndRunLive()" title="Connect Web3 Wallet and execute live Base Mainnet payment">
+            <button type="button" id="btn-wallet-pay" class="pg-wallet-btn" onclick="connectWalletAndRunLive()" style="${initialIsX402 && initialCostUsdc > 0 ? "" : "display: none;"}" title="Connect Web3 Wallet and execute live Base Mainnet payment">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <rect x="2" y="4" width="20" height="16" rx="2"/>
                 <circle cx="16" cy="12" r="2"/>
               </svg>
-              <span>Connect Wallet &amp; Run Live x402 Call ($0.05 USDC)</span>
+              <span id="btn-wallet-pay-text">Connect Wallet &amp; Run Live x402 Call ($${initialCostUsdc.toFixed(2)} USDC)</span>
             </button>
             <button type="button" id="btn-execute" class="pg-exec-btn" onclick="executeTool()">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
@@ -611,6 +613,16 @@ ${renderGoogleAnalyticsHead()}
       var authBox = document.getElementById('pg-auth-box');
       if (authBox) {
         authBox.style.display = info.isX402 ? 'block' : 'none';
+      }
+
+      var walletBtn = document.getElementById('btn-wallet-pay');
+      var walletBtnText = document.getElementById('btn-wallet-pay-text');
+      if (walletBtn) {
+        var isPaid = Boolean(info.isX402 && info.costUsdc > 0);
+        walletBtn.style.display = isPaid ? 'inline-flex' : 'none';
+        if (walletBtnText && isPaid) {
+          walletBtnText.textContent = 'Connect Wallet & Run Live x402 Call ($' + Number(info.costUsdc).toFixed(2) + ' USDC)';
+        }
       }
     }
 
@@ -743,6 +755,16 @@ ${renderGoogleAnalyticsHead()}
       var responseBox = document.getElementById('pg-response');
       var receiptInput = document.getElementById('pg-receipt-input');
       var selTool = document.getElementById('pg-tool-select')?.value || 'net.2xcel.aus.schema-sanitizer';
+      var info = TOOL_MAP[selTool];
+
+      if (!info || !info.isX402 || !(info.costUsdc > 0)) {
+        if (responseBox) {
+          responseBox.textContent = '// This tool is free ($0.00 USDC). No wallet transfer is required — click "Run 0-Friction Test" directly.';
+        }
+        return;
+      }
+
+      var costFormatted = Number(info.costUsdc).toFixed(2);
 
       if (!window.ethereum) {
         if (responseBox) {
@@ -750,10 +772,10 @@ ${renderGoogleAnalyticsHead()}
             '// To execute live x402 on Base Mainnet directly from terminal:\\n\\n' +
             'curl -X POST "https://aipages.tech/api/invoke/' + selTool + '" \\\\\\n' +
             '  -H "Content-Type: application/json" \\\\\\n' +
-            '  -H "x-payment-receipt: <YOUR_BASE_USDC_TX_HASH>" \\\\\\n' +
+            '  -H "X-Payment: <YOUR_BASE_USDC_TX_HASH>" \\\\\\n' +
             '  -d \\'' + (document.getElementById('pg-payload')?.value || '{}') + '\\'';
         }
-        alert('No Web3 wallet extension found. You can test in 0-Friction Test Mode or paste your Base transaction hash.');
+        alert('No Web3 wallet extension found. You can test free tools in Sandbox Mode or paste your Base transaction hash.');
         return;
       }
 
@@ -794,13 +816,13 @@ ${renderGoogleAnalyticsHead()}
           }
         }
 
-        if (statusPill) statusPill.textContent = 'Sending $0.05 USDC on Base...';
+        if (statusPill) statusPill.textContent = 'Sending $' + costFormatted + ' USDC on Base...';
 
         // ERC-20 transfer(to, amount): selector 0xa9059cbb
         // Recipient: 0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C
-        // Amount: 50,000 units = $0.05 USDC = 0xc350
         var recipientPadded = '000000000000000000000000e57cb8c73c4000ea04ba0eb607228cbaec7f8e9c';
-        var amountPadded = '000000000000000000000000000000000000000000000000000000000000c350';
+        var amountUnits = Math.round(Number(info.costUsdc) * 1000000);
+        var amountPadded = amountUnits.toString(16).padStart(64, '0');
         var transferData = '0xa9059cbb' + recipientPadded + amountPadded;
 
         var txHash = await window.ethereum.request({
@@ -815,13 +837,40 @@ ${renderGoogleAnalyticsHead()}
         if (receiptInput) receiptInput.value = txHash;
         setMode('prod');
 
+        if (statusPill) statusPill.textContent = 'Waiting for Base confirmation...';
         if (responseBox) {
-          responseBox.textContent = '// Payment Broadcast on Base Mainnet!\\n' +
+          responseBox.textContent = '// Payment Broadcast on Base Mainnet ($' + costFormatted + ' USDC)\\n' +
             '// Tx Hash: ' + txHash + '\\n' +
             '// BaseScan: https://basescan.org/tx/' + txHash + '\\n\\n' +
-            '// Dispatching live paid invocation to gateway...';
+            '// Waiting for block confirmation before invoking gateway...';
         }
 
+        // Poll eth_getTransactionReceipt until mined so the server receipt lookup does not race
+        var receipt = null;
+        for (var attempt = 0; attempt < 40; attempt++) {
+          receipt = await window.ethereum.request({
+            method: 'eth_getTransactionReceipt',
+            params: [txHash],
+          });
+          if (receipt && receipt.blockNumber) break;
+          await new Promise(function (resolve) { setTimeout(resolve, 1500); });
+        }
+
+        if (!receipt || !receipt.blockNumber) {
+          if (statusPill) statusPill.textContent = 'Pending Confirmation';
+          if (responseBox) {
+            responseBox.textContent = '// Transaction broadcast but not yet confirmed after 60s.\\n' +
+              '// Your txHash is saved in the Payment Receipt field above.\\n' +
+              '// Once confirmed on BaseScan, click "Execute (x402 Base)".';
+          }
+          return;
+        }
+
+        if (receipt.status === '0x0') {
+          throw new Error('Transaction reverted on Base Mainnet');
+        }
+
+        if (statusPill) statusPill.textContent = 'Confirmed on Base! Invoking tool...';
         await executeTool();
       } catch (err) {
         if (responseBox) {

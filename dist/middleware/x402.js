@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import { createPublicClient, fallback, http, parseAbiItem, decodeEventLog, parseUnits, recoverTypedDataAddress, } from "viem";
+import { createPublicClient, fallback, http, parseAbiItem, decodeEventLog, parseUnits, formatUnits, recoverTypedDataAddress, } from "viem";
 import { base } from "viem/chains";
 import { config } from "../config.js";
 export const USDC_CONTRACT_BASE = "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913";
@@ -274,18 +274,31 @@ async function handleX402(c, next) {
     if (c.req.method === "OPTIONS") {
         return next();
     }
+    // Prevent accidental double-execution replay self-collision
+    if (c.get("x402.verified") === true) {
+        return next();
+    }
+    const ctxRequired = c.get("x402.requiredAmountUnits");
+    const requiredUnits = typeof ctxRequired === "bigint" && ctxRequired > 0n ? ctxRequired : MIN_AMOUNT_UNITS;
+    const requiredUsdcFormatted = formatUnits(requiredUnits, USDC_DECIMALS);
     const paymentHeader = c.req.header("payment-signature") ||
         c.req.header("Payment-Signature") ||
         c.req.header("PAYMENT-SIGNATURE") ||
         c.req.header("x-payment") ||
-        c.req.header("X-Payment");
+        c.req.header("X-Payment") ||
+        c.req.header("x-payment-receipt") ||
+        c.req.header("X-Payment-Receipt");
     const voucherHeader = c.req.header("x-payment-voucher") ||
         c.req.header("X-Payment-Voucher");
     if (!paymentHeader && !voucherHeader) {
-        return returnPaymentChallenge(c, "Please provide valid USDC payment proof on Base via PAYMENT-SIGNATURE or X-Payment header.");
+        return returnPaymentChallenge(c, "Please provide valid USDC payment proof on Base via PAYMENT-SIGNATURE, X-Payment, or x-payment-receipt header.");
     }
     // ── Route A: EIP-712 Micro-Escrow Voucher Verification ──
     if (voucherHeader) {
+        if (process.env.X402_ALLOW_OFFCHAIN_VOUCHERS !== "true" &&
+            process.env.NODE_ENV !== "test") {
+            return returnPaymentChallenge(c, "Off-chain EIP-712 vouchers are disabled until on-chain escrow settlement is active. Submit a Base Mainnet USDC transaction hash via X-Payment or x-payment-receipt.");
+        }
         let voucher;
         try {
             const raw = voucherHeader.trim();
@@ -309,15 +322,26 @@ async function handleX402(c, next) {
             voucher.recipient.toLowerCase() !== EXPECTED_RECIPIENT.toLowerCase()) {
             return returnPaymentChallenge(c, `Voucher recipient does not match required address (${configuredRecipient}).`);
         }
-        const amountUnits = BigInt(voucher.cumulativeAmountUnits);
-        if (amountUnits < MIN_AMOUNT_UNITS) {
-            return returnPaymentChallenge(c, `Voucher cumulative amount (${amountUnits.toString()}) is less than required minimum (${MIN_AMOUNT_UNITS.toString()}).`);
+        let amountUnits;
+        let expirySec;
+        let parsedNonce;
+        try {
+            amountUnits = BigInt(voucher.cumulativeAmountUnits);
+            expirySec = BigInt(voucher.expiry);
+            parsedNonce = parseNonceToBigInt(voucher.nonce);
+        }
+        catch {
+            return returnPaymentChallenge(c, "Malformed numeric fields in PaymentVoucher (cumulativeAmountUnits, expiry, or nonce).");
+        }
+        if (amountUnits < requiredUnits) {
+            return returnPaymentChallenge(c, `Voucher cumulative amount (${amountUnits.toString()}) is less than required minimum (${requiredUnits.toString()} units / $${requiredUsdcFormatted} USDC).`);
         }
         const nowSec = BigInt(Math.floor(Date.now() / 1000));
-        if (BigInt(voucher.expiry) <= nowSec) {
+        if (expirySec <= nowSec) {
             return returnPaymentChallenge(c, "Payment voucher has expired.");
         }
-        const replayKey = `voucher:${voucher.channelId.toLowerCase()}:${voucher.nonce.toString()}`;
+        // Normalize nonce via parsedNonce so "1", "01", "0x1" cannot bypass replay protection
+        const replayKey = `voucher:${voucher.channelId.toLowerCase()}:${parsedNonce.toString()}`;
         if (inFlightHashes.has(replayKey) || (await activeReplayStore.has(replayKey))) {
             c.header("X-Payment-Required", "true");
             return c.json({
@@ -328,7 +352,6 @@ async function handleX402(c, next) {
         inFlightHashes.add(replayKey);
         try {
             let recoveredSigner;
-            const parsedNonce = parseNonceToBigInt(voucher.nonce);
             try {
                 recoveredSigner = await recoverTypedDataAddress({
                     domain: X402_PAYMENT_DOMAIN,
@@ -339,7 +362,7 @@ async function handleX402(c, next) {
                         cumulativeAmountUnits: amountUnits,
                         nonce: parsedNonce,
                         recipient: voucher.recipient,
-                        expiry: BigInt(voucher.expiry),
+                        expiry: expirySec,
                     },
                     signature: voucher.signature,
                 });
@@ -434,7 +457,7 @@ async function handleX402(c, next) {
                     const { from, to, value } = decoded.args;
                     const recipientMatches = to.toLowerCase() === EXPECTED_RECIPIENT.toLowerCase() ||
                         to.toLowerCase() === configuredRecipient.toLowerCase();
-                    if (recipientMatches && value >= MIN_AMOUNT_UNITS) {
+                    if (recipientMatches && value >= requiredUnits) {
                         validTransferFound = true;
                         transferDetails = {
                             from,
@@ -451,7 +474,7 @@ async function handleX402(c, next) {
             }
         }
         if (!validTransferFound) {
-            return returnPaymentChallenge(c, `No valid ERC-20 USDC transfer to ${EXPECTED_RECIPIENT} of at least ${MIN_AMOUNT_USDC} USDC found in transaction logs.`);
+            return returnPaymentChallenge(c, `No valid ERC-20 USDC transfer to ${EXPECTED_RECIPIENT} of at least ${requiredUsdcFormatted} USDC found in transaction logs.`);
         }
         // Mark payment verified on context for downstream route handlers
         c.set("x402.verified", true);

@@ -23,35 +23,90 @@ import { sanitizePayload } from "../src/sanitizer.js";
 
 describe("Hardened Security & Service Layer Tests", () => {
   describe("Sandbox Execution (Node.js VM Hardening)", () => {
-    it("blocks sandbox escape via constructor.constructor", () => {
-      const escapeAttempt = "output = this.constructor.constructor('return process')()";
-      const res = executeInSandbox({ code: escapeAttempt });
-      assert.equal(res.success, false);
-      assert.match(res.error || "", /forbidden keyword/i);
+    it("fails closed with 503 by default when ENABLE_UNSAFE_VM_SANDBOX is not set", () => {
+      const prev = process.env.ENABLE_UNSAFE_VM_SANDBOX;
+      delete process.env.ENABLE_UNSAFE_VM_SANDBOX;
+      try {
+        const res = executeInSandbox({ code: "output = 1 + 1" });
+        assert.equal(res.success, false);
+        assert.equal(res.statusCode, 503);
+        assert.match(res.error || "", /disabled/i);
+      } finally {
+        if (prev !== undefined) process.env.ENABLE_UNSAFE_VM_SANDBOX = prev;
+      }
     });
 
-    it("blocks process, child_process, and require imports", () => {
-      const res1 = executeInSandbox({ code: "output = process.env" });
-      assert.equal(res1.success, false);
-
-      const res2 = executeInSandbox({ code: "output = require('fs')" });
-      assert.equal(res2.success, false);
+    it("blocks host-realm Date['con'+'structor'] RCE escape even when enabled", () => {
+      const prev = process.env.ENABLE_UNSAFE_VM_SANDBOX;
+      process.env.ENABLE_UNSAFE_VM_SANDBOX = "true";
+      try {
+        const res = executeInSandbox({
+          code: "output = Date['con'+'structor']('return pro'+'cess.env')()",
+        });
+        assert.equal(res.success, false);
+      } finally {
+        if (prev === undefined) delete process.env.ENABLE_UNSAFE_VM_SANDBOX;
+        else process.env.ENABLE_UNSAFE_VM_SANDBOX = prev;
+      }
     });
 
-    it("rejects code exceeding maximum length ceiling", () => {
-      const hugeCode = "var a = 1;\n".repeat(1500);
-      const res = executeInSandbox({ code: hugeCode });
-      assert.equal(res.success, false);
-      assert.match(res.error || "", /exceeds maximum size limit/i);
+    it("blocks sandbox escape via constructor.constructor when enabled", () => {
+      const prev = process.env.ENABLE_UNSAFE_VM_SANDBOX;
+      process.env.ENABLE_UNSAFE_VM_SANDBOX = "true";
+      try {
+        const escapeAttempt = "output = this.constructor.constructor('return process')()";
+        const res = executeInSandbox({ code: escapeAttempt });
+        assert.equal(res.success, false);
+        assert.match(res.error || "", /forbidden keyword/i);
+      } finally {
+        if (prev === undefined) delete process.env.ENABLE_UNSAFE_VM_SANDBOX;
+        else process.env.ENABLE_UNSAFE_VM_SANDBOX = prev;
+      }
     });
 
-    it("safely executes legitimate arithmetic inside sandbox", () => {
-      const res = executeInSandbox({
-        code: "output = input.a + input.b",
-        context_data: { a: 21, b: 21 },
-      });
-      assert.equal(res.success, true);
-      assert.equal(res.result, 42);
+    it("blocks process, child_process, and require imports when enabled", () => {
+      const prev = process.env.ENABLE_UNSAFE_VM_SANDBOX;
+      process.env.ENABLE_UNSAFE_VM_SANDBOX = "true";
+      try {
+        const res1 = executeInSandbox({ code: "output = process.env" });
+        assert.equal(res1.success, false);
+
+        const res2 = executeInSandbox({ code: "output = require('fs')" });
+        assert.equal(res2.success, false);
+      } finally {
+        if (prev === undefined) delete process.env.ENABLE_UNSAFE_VM_SANDBOX;
+        else process.env.ENABLE_UNSAFE_VM_SANDBOX = prev;
+      }
+    });
+
+    it("rejects code exceeding maximum length ceiling when enabled", () => {
+      const prev = process.env.ENABLE_UNSAFE_VM_SANDBOX;
+      process.env.ENABLE_UNSAFE_VM_SANDBOX = "true";
+      try {
+        const hugeCode = "var a = 1;\n".repeat(1500);
+        const res = executeInSandbox({ code: hugeCode });
+        assert.equal(res.success, false);
+        assert.match(res.error || "", /exceeds maximum size limit/i);
+      } finally {
+        if (prev === undefined) delete process.env.ENABLE_UNSAFE_VM_SANDBOX;
+        else process.env.ENABLE_UNSAFE_VM_SANDBOX = prev;
+      }
+    });
+
+    it("safely executes legitimate arithmetic inside sandbox when explicitly enabled", () => {
+      const prev = process.env.ENABLE_UNSAFE_VM_SANDBOX;
+      process.env.ENABLE_UNSAFE_VM_SANDBOX = "true";
+      try {
+        const res = executeInSandbox({
+          code: "output = input.a + input.b",
+          context_data: { a: 21, b: 21 },
+        });
+        assert.equal(res.success, true);
+        assert.equal(res.result, 42);
+      } finally {
+        if (prev === undefined) delete process.env.ENABLE_UNSAFE_VM_SANDBOX;
+        else process.env.ENABLE_UNSAFE_VM_SANDBOX = prev;
+      }
     });
   });
 

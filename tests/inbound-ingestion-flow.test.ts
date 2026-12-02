@@ -80,33 +80,35 @@ describe("Inbound Ingestion & Autonomous Agent Workflow Loop", () => {
   });
 
   describe("Stage 3: Interactive Playground 0-Friction Test Execution", () => {
-    it("executes live payload with 0 friction via x-playground-test: true", async () => {
-      const payload = {
-        url: "https://news.ycombinator.com",
-        renderJs: true,
-        extractMode: "markdown",
-        timeoutMs: 5000,
-      };
-
-      const res = await app.request("http://localhost/tool/net.2xcel.aus.browser-stealth", {
+    it("executes free lead-magnet tool with 0 friction via x-playground-test: true and blocks free bypass on paid tools", async () => {
+      const freeRes = await app.request("http://localhost/tool/net.2xcel.aus.schema-sanitizer", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
           "x-playground-test": "true",
           "x-agent-id": "browser-playground",
         },
-        body: JSON.stringify(payload),
+        body: JSON.stringify({ data: { raw: "<b>Hello</b>" } }),
       });
 
-      assert.equal(res.status, 200);
-      const data = await res.json();
-      assert.equal(data.status, "success");
-      assert.equal(data.toolNamespace, "net.2xcel.aus.browser-stealth");
-      assert.ok(data.result);
-      assert.equal(data.result.utility, "browser-stealth");
-      assert.equal(data.result.anti_bot_bypassed, true);
-      assert.ok(data.result.content.includes("Source URL"));
-      assert.ok(data.fee.note.includes("Playground test execution"));
+      assert.equal(freeRes.status, 200);
+      const freeData = await freeRes.json();
+      assert.equal(freeData.status, "success");
+      assert.equal(freeData.toolNamespace, "net.2xcel.aus.schema-sanitizer");
+      assert.ok(freeData.result);
+      assert.ok(freeData.fee.note.includes("Playground test execution"));
+
+      // Paid tools must NOT be bypassed for free via x-playground-test: true
+      const paidRes = await app.request("http://localhost/tool/net.2xcel.aus.browser-stealth", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-playground-test": "true",
+          "x-agent-id": "browser-playground",
+        },
+        body: JSON.stringify({ url: "https://news.ycombinator.com" }),
+      });
+      assert.equal(paidRes.status, 402);
     });
   });
 

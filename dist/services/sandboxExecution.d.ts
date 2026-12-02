@@ -5,6 +5,7 @@ export interface SandboxExecutionRequest {
 }
 export interface SandboxExecutionResult {
     success: boolean;
+    statusCode?: number;
     utility: "sandbox-execution";
     request_id: string;
     execution_time_ms: number;

@@ -26,14 +26,31 @@ describe("AIPages Real-Time Operations Dashboard (/dashboard)", () => {
     assert.equal(html.includes("Christian"), false, "Public view must not expose personal name");
   });
 
-  it("renders Notion Hub integration when admin key or parameter is supplied", async () => {
-    const res = await app.request("/dashboard?admin=true");
-    assert.equal(res.status, 200);
+  it("blocks ?admin=true and ?key=notion bypasses and unlocks Notion Hub only with valid ADMIN_KEY", async () => {
+    const prevKey = process.env.ADMIN_KEY;
+    process.env.ADMIN_KEY = "test-dashboard-secret-key";
+    try {
+      const resBypass1 = await app.request("/dashboard?admin=true");
+      assert.equal(resBypass1.status, 200);
+      const htmlBypass1 = await resBypass1.text();
+      assert.equal(htmlBypass1.includes("Open Notion Hub"), false, "?admin=true must not bypass ADMIN_KEY");
+      assert.equal(htmlBypass1.includes(NOTION_CONFIG.hubPageUrl), false);
 
-    const html = await res.text();
-    assert.match(html, /Open Notion Hub/);
-    assert.ok(html.includes(NOTION_CONFIG.hubPageUrl));
-    assert.equal(html.includes("Christian"), false, "Must use generalized Operations Workspace instead of personal name");
+      const resBypass2 = await app.request("/dashboard?key=notion");
+      assert.equal(resBypass2.status, 200);
+      const htmlBypass2 = await resBypass2.text();
+      assert.equal(htmlBypass2.includes("Open Notion Hub"), false, "?key=notion must not bypass ADMIN_KEY");
+
+      const resValid = await app.request("/dashboard?key=test-dashboard-secret-key");
+      assert.equal(resValid.status, 200);
+      const htmlValid = await resValid.text();
+      assert.match(htmlValid, /Open Notion Hub/);
+      assert.ok(htmlValid.includes(NOTION_CONFIG.hubPageUrl));
+      assert.equal(htmlValid.includes("Christian"), false, "Must use generalized Operations Workspace instead of personal name");
+    } finally {
+      if (prevKey === undefined) delete process.env.ADMIN_KEY;
+      else process.env.ADMIN_KEY = prevKey;
+    }
   });
 
   it("strictly contains zero raw emojis in the rendered HTML output", () => {

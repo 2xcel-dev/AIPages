@@ -1,3 +1,4 @@
+import crypto from "node:crypto";
 import { Hono } from "hono";
 import { scrapeAgentDirectory } from "../services/agentScraper.js";
 import { config } from "../config.js";
@@ -7,14 +8,26 @@ const router = new Hono();
 
 const MAX_SCRAPE_URLS = 10;
 
+function safeSecretEqual(a: string, b: string): boolean {
+  if (!a || !b) return false;
+  const bufA = Buffer.from(a, "utf8");
+  const bufB = Buffer.from(b, "utf8");
+  if (bufA.length !== bufB.length) return false;
+  return crypto.timingSafeEqual(bufA, bufB);
+}
+
 router.post("/api/scrape-agents", async (c) => {
-  // 1. Admin Authentication Gate (Prevents public resource exhaustion & unauthenticated crawling)
+  // 1. Admin Authentication Gate (Fail-closed in non-test environments)
   const authHeader = c.req.header("authorization") || "";
   const adminKeyHeader = c.req.header("x-admin-key") || c.req.header("X-ADMIN-KEY") || "";
   const token = authHeader.replace(/^Bearer\s+/i, "").trim() || adminKeyHeader.trim();
   const expected = process.env.ADMIN_KEY;
 
-  if (expected && token !== expected) {
+  if (!expected) {
+    if (process.env.NODE_ENV !== "test") {
+      return c.json({ error: "Agent scraping disabled: ADMIN_KEY is not configured." }, 503);
+    }
+  } else if (!safeSecretEqual(token, expected)) {
     return c.json({ error: "Unauthorized: admin key required to trigger agent scraping." }, 401);
   }
 

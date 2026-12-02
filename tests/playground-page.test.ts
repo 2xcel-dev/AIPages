@@ -53,4 +53,17 @@ describe("Interactive Tool Sandbox Playground (/playground)", () => {
       "Playground page must contain strictly zero raw emojis (SVG vector icons only)",
     );
   });
+
+  it("hides Web3 wallet payment button for free tools, uses dynamic per-tool USDC pricing, and polls for confirmation", async () => {
+    const freeRes = await app.request("/playground?tool=net.2xcel.aus.schema-sanitizer");
+    const freeHtml = await freeRes.text();
+    assert.ok(freeHtml.includes('"costUsdc":0'), "TOOL_MAP must embed costUsdc");
+    assert.equal(freeHtml.includes("0000c350"), false, "Must not hardcode $0.05 (0xc350) USDC transfer");
+    assert.ok(freeHtml.includes("eth_getTransactionReceipt"), "Must poll for block confirmation before executing");
+    assert.match(freeHtml, /id="btn-wallet-pay"[^>]*style="display: none;"/, "Wallet pay button must be hidden on free tools");
+
+    const paidRes = await app.request("/playground?tool=net.2xcel.aus.rugcheck");
+    const paidHtml = await paidRes.text();
+    assert.ok(paidHtml.includes("($0.25 USDC)"), "Wallet pay button must display selected paid tool's exact price");
+  });
 });

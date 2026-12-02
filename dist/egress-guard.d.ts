@@ -39,6 +39,7 @@ export declare function pinnedRequest(target: PinnedTarget, opts: {
     headers: Record<string, string>;
     body?: Uint8Array;
     maxResponseBytes: number;
+    timeoutMs?: number;
 }): Promise<Response>;
 export interface SizeLimits {
     maxRequestBytes: number;

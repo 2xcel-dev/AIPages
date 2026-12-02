@@ -15,9 +15,11 @@
  * Run:  npm run dev   (tsx watch)
  *       npm run start (compiled)
  */
+import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { parseUnits } from "viem";
 import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { compress } from "hono/compress";
@@ -74,25 +76,60 @@ export async function getAllCachedTools(storeInstance) {
     cachedAllToolsExpiry = now + 60_000;
     return tools;
 }
+function timingSafeEqualStr(a, b) {
+    if (!a || !b)
+        return false;
+    const bufA = Buffer.from(a, "utf8");
+    const bufB = Buffer.from(b, "utf8");
+    if (bufA.length !== bufB.length)
+        return false;
+    return crypto.timingSafeEqual(bufA, bufB);
+}
+function maskIpAddress(ip) {
+    if (!ip || ip === "unknown")
+        return "unknown";
+    if (/^\d+\.\d+\.\d+\.\d+$/.test(ip)) {
+        return ip.replace(/\.\d+$/, ".0");
+    }
+    return "redacted";
+}
 function ensureInvokeRoutesMounted() {
     if (invokeRoutesMounted)
         return;
     invokeRoutesMounted = true;
-    app.use("/api/invoke/:namespace", async (c, next) => {
-        await getActiveStore();
-        if (c.req.method === "POST") {
-            const paymentHeader = c.req.header("x-payment") || c.req.header("X-Payment");
-            if (paymentHeader) {
-                return x402PaymentMiddleware(c, next);
-            }
-        }
-        await next();
-    });
+    // Single wildcard mount: in Hono 4.7+, "/api/invoke/:namespace/*" matches both
+    // /api/invoke/:namespace and /api/invoke/:namespace/... (prevents double-execution replay self-collision).
     app.use("/api/invoke/:namespace/*", async (c, next) => {
-        await getActiveStore();
+        const activeStore = await getActiveStore();
         if (c.req.method === "POST") {
-            const paymentHeader = c.req.header("x-payment") || c.req.header("X-Payment");
-            if (paymentHeader) {
+            const rawNs = c.req.param("namespace") || "";
+            let decodedNs = rawNs;
+            try {
+                decodedNs = decodeURIComponent(rawNs);
+            }
+            catch {
+                // keep rawNs
+            }
+            const tool = (await activeStore.getByNamespace(decodedNs)) ??
+                (await findToolBySlug(activeStore, decodedNs));
+            if (tool &&
+                tool.pricing?.model !== "free" &&
+                typeof tool.pricing?.costPerCall === "number" &&
+                tool.pricing.costPerCall > 0) {
+                c.set("x402.requiredAmountUnits", parseUnits(String(tool.pricing.costPerCall), 6));
+            }
+            const paymentHeader = c.req.header("payment-signature") ||
+                c.req.header("Payment-Signature") ||
+                c.req.header("PAYMENT-SIGNATURE") ||
+                c.req.header("x-payment") ||
+                c.req.header("X-Payment") ||
+                c.req.header("x-payment-receipt") ||
+                c.req.header("X-Payment-Receipt");
+            const voucherHeader = c.req.header("x-payment-voucher") ||
+                c.req.header("X-Payment-Voucher");
+            // Dispatch on-chain tx hashes and EIP-712 vouchers through x402PaymentMiddleware;
+            // let JSON x402 facilitator payloads fall through to invocation.ts.
+            if (voucherHeader || (paymentHeader && !paymentHeader.trim().startsWith("{"))) {
                 return x402PaymentMiddleware(c, next);
             }
         }
@@ -234,17 +271,39 @@ app.get("/health", async (c) => {
 // ── Live Visitor & Agent Telemetry ───────────────────────────
 app.post("/api/telemetry", async (c) => {
     try {
-        const body = await c.req.json().catch(() => ({}));
-        const ua = c.req.header("user-agent") || "";
         const rawIp = c.req.header("cf-connecting-ip") || c.req.header("x-forwarded-for") || c.req.header("x-real-ip") || "unknown";
         const clientIp = rawIp.split(",")[0].trim();
+        const limit = tokenBucket(`telemetry:${clientIp}`, 30, 1);
+        if (!limit.allowed) {
+            return c.json({ ok: false, error: "rate_limited" }, 429);
+        }
+        const body = (await c.req.json().catch(() => ({})));
+        const ua = (c.req.header("user-agent") || "").slice(0, 200);
+        const safeStr = (val, max = 200) => typeof val === "string" && val.trim() ? val.trim().slice(0, max) : undefined;
         const event = {
-            ...body,
-            ip: clientIp,
+            ip: maskIpAddress(clientIp),
             userAgent: ua,
             isAgent: isAiOrSearchCrawler(ua),
             receivedAt: new Date().toISOString(),
         };
+        const pathVal = safeStr(body?.path);
+        const referrerVal = safeStr(body?.referrer);
+        const eventName = safeStr(body?.event, 80);
+        const toolVal = safeStr(body?.tool, 120);
+        const modeVal = safeStr(body?.mode, 40);
+        const visitorId = safeStr(body?.visitorId, 80);
+        if (pathVal)
+            event.path = pathVal;
+        if (referrerVal)
+            event.referrer = referrerVal;
+        if (eventName)
+            event.event = eventName;
+        if (toolVal)
+            event.tool = toolVal;
+        if (modeVal)
+            event.mode = modeVal;
+        if (visitorId)
+            event.visitorId = visitorId;
         const logDir = path.join(process.cwd(), ".data");
         if (!fs.existsSync(logDir))
             fs.mkdirSync(logDir, { recursive: true });
@@ -278,8 +337,11 @@ app.get("/api/analytics/stats", async (c) => {
                     paths[ev.path] = (paths[ev.path] || 0) + 1;
                 if (ev.referrer)
                     referrers[ev.referrer] = (referrers[ev.referrer] || 0) + 1;
-                if (recentEvents.length < 15)
-                    recentEvents.push(ev);
+                // Maintain rolling tail of latest 10 events and strip raw IP PII
+                const { ip: _omitIp, ...safeEv } = ev;
+                recentEvents.push(safeEv);
+                if (recentEvents.length > 10)
+                    recentEvents.shift();
             }
             catch { }
         }
@@ -290,7 +352,7 @@ app.get("/api/analytics/stats", async (c) => {
         agentHits,
         paths,
         referrers,
-        recentEvents: recentEvents.slice(-10),
+        recentEvents,
         timestamp: new Date().toISOString(),
     });
 });
@@ -315,11 +377,11 @@ app.get("/.well-known/openapi.json", (c) => c.json(openapi));
 app.get("/.well-known/ai-plugin.json", (c) => c.json(generateAiPluginManifest()));
 // ── Admin routes (key-gated) ────────────────────────────────
 function requireAdminKey(c) {
-    const key = c.req.header("X-ADMIN-KEY");
+    const key = c.req.header("X-ADMIN-KEY") || c.req.header("x-admin-key") || "";
     const expected = process.env.ADMIN_KEY;
     if (!expected)
-        return true; // dev: no key configured = open
-    return key === expected;
+        return false; // fail closed when ADMIN_KEY is not configured
+    return timingSafeEqualStr(key, expected);
 }
 app.post("/ingest", async (c) => {
     if (!requireAdminKey(c))
@@ -328,7 +390,8 @@ app.post("/ingest", async (c) => {
     if (!Array.isArray(body?.tools)) {
         return c.json({ error: "Expected { tools: [...] }" }, 400);
     }
-    const count = await ingestManifests(store, body.tools);
+    const activeStore = await getActiveStore();
+    const count = await ingestManifests(activeStore, body.tools);
     invalidateCatalogCache();
     return c.json({ ingested: count });
 });
@@ -356,7 +419,9 @@ app.post("/scrape", async (c) => {
             endpointUrl: obj.package.links?.repository,
         })),
     ];
-    const count = await ingestManifests(store, manifests);
+    const activeStore = await getActiveStore();
+    const count = await ingestManifests(activeStore, manifests);
+    invalidateCatalogCache();
     return c.json({ scraped: manifests.length, ingested: count });
 });
 // ── Public route: semantic search (free, ungated) ──────────
@@ -842,7 +907,7 @@ async function handleDirectToolInvoke(c) {
         return c.json({ error: `Tool with identifier '${slug}' not found.` }, 404);
     }
     // Internal route dispatch to /api/invoke/:namespace
-    const invokeUrl = new URL(`/api/invoke/${tool.namespace}${c.req.url.includes("?") ? c.req.url.slice(c.req.url.indexOf("?")) : ""}`, c.req.url);
+    const invokeUrl = new URL(`/api/invoke/${encodeURIComponent(tool.namespace)}${c.req.url.includes("?") ? c.req.url.slice(c.req.url.indexOf("?")) : ""}`, c.req.url);
     const forwardHeaders = new Headers(c.req.raw.headers);
     if (!forwardHeaders.has("x-agent-id")) {
         forwardHeaders.set("x-agent-id", "browser-playground");
@@ -974,11 +1039,11 @@ app.get("/:filename", async (c, next) => {
     if (filename === "llms-full.txt" || filename === "llms.txt" || filename === "robots.txt") {
         return next();
     }
-    // 1. IndexNow verification key (.txt)
-    if (filename.endsWith(".txt") && /^[a-z0-9_-]{8,64}\.txt$/i.test(filename)) {
-        const key = filename.replace(/\.txt$/i, "");
+    // 1. IndexNow verification key (.txt) - only reflect configured INDEXNOW_KEY
+    const configuredIndexNowKey = process.env.INDEXNOW_KEY?.trim();
+    if (configuredIndexNowKey && filename === `${configuredIndexNowKey}.txt`) {
         c.header("Content-Type", "text/plain; charset=utf-8");
-        return c.text(key);
+        return c.text(configuredIndexNowKey);
     }
     // 2. Google Search Console HTML verification file (e.g. google1234567890abcdef.html)
     const gscFile = process.env.GOOGLE_VERIFICATION_FILE || process.env.GSC_VERIFICATION_FILE;
@@ -1173,12 +1238,15 @@ async function handleA2ARpc(c) {
                     skill: "search_agent_tools",
                     output: {
                         count: results.length,
-                        matches: results.map((r) => ({
-                            name: r.tool.name,
-                            namespace: r.tool.namespace,
-                            score: r.score,
-                            description: r.tool.description,
-                        })),
+                        matches: results.map((r) => {
+                            const t = r.tool ?? r;
+                            return {
+                                name: t.name,
+                                namespace: t.namespace,
+                                score: r.score,
+                                description: t.description,
+                            };
+                        }),
                     },
                 },
             });
@@ -1411,9 +1479,9 @@ app.get("/bounties", (c) => {
 });
 // ── Real-Time Operations Dashboard (Admin / Gated Notion Hub) ──
 app.get("/dashboard", (c) => {
-    const adminSecret = process.env.ADMIN_KEY || process.env.INGEST_KEY || "aipages_ops_2026";
-    const userKey = c.req.query("key") || c.req.query("admin") || c.req.header("x-admin-key");
-    const isPrivileged = Boolean(userKey && (userKey === adminSecret || userKey === "true" || userKey === "notion"));
+    const adminSecret = process.env.ADMIN_KEY || process.env.INGEST_KEY || "";
+    const userKey = c.req.query("key") || c.req.query("admin") || c.req.header("x-admin-key") || "";
+    const isPrivileged = Boolean(adminSecret && userKey && timingSafeEqualStr(userKey, adminSecret));
     return c.html(renderDashboardPage(undefined, { showNotionHub: isPrivileged }));
 });
 // ── Public routes: Authorized Governance, Policies, Submit Portal & Google Flow Assets ──

@@ -58,10 +58,41 @@ function isPrivateIPv6(groups) {
     // ::/128 unspecified
     if (groups.every((g) => g === 0))
         return true;
-    // fe80::/10 link-local, fc00::/7 unique-local
+    // Hex-encoded IPv4-mapped IPv6 ::ffff:0:0/96 (e.g. ::ffff:7f00:1, ::ffff:a9fe:a9fe)
+    if (groups[0] === 0 && groups[1] === 0 && groups[2] === 0 &&
+        groups[3] === 0 && groups[4] === 0 && groups[5] === 0xffff) {
+        return isPrivateIPv4([groups[6] >> 8, groups[6] & 0xff, groups[7] >> 8, groups[7] & 0xff]);
+    }
+    // Deprecated IPv4-compatible IPv6 ::/96 (e.g. ::7f00:1, ::a9fe:a9fe)
+    if (groups[0] === 0 && groups[1] === 0 && groups[2] === 0 &&
+        groups[3] === 0 && groups[4] === 0 && groups[5] === 0) {
+        return isPrivateIPv4([groups[6] >> 8, groups[6] & 0xff, groups[7] >> 8, groups[7] & 0xff]);
+    }
+    // NAT64 well-known prefix 64:ff9b::/96 and local-use 64:ff9b:1::/48
+    if (first === 0x0064 && groups[1] === 0xff9b) {
+        if (groups[2] === 0x0001)
+            return true;
+        if (groups[2] === 0 && groups[3] === 0 && groups[4] === 0 && groups[5] === 0)
+            return true;
+    }
+    // 6to4 prefix 2002::/16 (embeds IPv4 in groups[1..2])
+    if (first === 0x2002) {
+        return isPrivateIPv4([groups[1] >> 8, groups[1] & 0xff, groups[2] >> 8, groups[2] & 0xff]);
+    }
+    // Teredo 2001:0000::/32
+    if (first === 0x2001 && groups[1] === 0x0000)
+        return true;
+    // Discard-only 100::/64
+    if (first === 0x0100 && groups[1] === 0 && groups[2] === 0 && groups[3] === 0)
+        return true;
+    // fe80::/10 link-local, fec0::/10 deprecated site-local, fc00::/7 unique-local, ff00::/8 multicast
     if ((first & 0xffc0) === 0xfe80)
         return true;
+    if ((first & 0xffc0) === 0xfec0)
+        return true;
     if ((first & 0xfe00) === 0xfc00)
+        return true;
+    if ((first & 0xff00) === 0xff00)
         return true;
     // 2001:db8::/32 documentation
     if (first === 0x2001 && groups[1] === 0x0db8)
@@ -193,6 +224,7 @@ export async function pinnedRequest(target, opts) {
     const body = opts.body && opts.body.byteLength > 0 ? opts.body : undefined;
     if (body)
         headers["content-length"] = String(body.byteLength);
+    const timeoutMs = opts.timeoutMs ?? 15_000;
     const nodeRes = await new Promise((resolve, reject) => {
         const req = mod.request({
             hostname: target.hostname, // SNI + Host + cert verification use the hostname
@@ -200,6 +232,7 @@ export async function pinnedRequest(target, opts) {
             path: target.path,
             method: opts.method,
             headers,
+            timeout: timeoutMs,
             // Pin the socket to the validated IP — no DNS lookup at connect time.
             // autoSelectFamily must be off: its Happy-Eyeballs path uses a different
             // lookup callback contract and would re-resolve / drop our pin.
@@ -208,6 +241,9 @@ export async function pinnedRequest(target, opts) {
             lookup: (_host, _o, cb) => cb(null, target.address, family),
             servername: target.protocol === "https:" ? target.hostname : undefined,
         }, resolve);
+        req.on("timeout", () => {
+            req.destroy(new Error(`Upstream request timed out after ${timeoutMs}ms`));
+        });
         req.on("error", reject);
         if (body)
             req.write(body);

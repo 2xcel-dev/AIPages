@@ -14,6 +14,7 @@ export interface SandboxExecutionRequest {
 
 export interface SandboxExecutionResult {
   success: boolean;
+  statusCode?: number;
   utility: "sandbox-execution";
   request_id: string;
   execution_time_ms: number;
@@ -45,6 +46,20 @@ const ESCAPE_VECTORS = [
 export function executeInSandbox(req: SandboxExecutionRequest): SandboxExecutionResult {
   const code = req.code;
   const requestId = `req_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
+
+  // Fail-closed security lockdown: Node.js `vm` is not a security boundary against
+  // host-realm prototype/constructor escapes. Disabled by default until migrated to an isolated micro-VM.
+  if (process.env.ENABLE_UNSAFE_VM_SANDBOX !== "true") {
+    return {
+      success: false,
+      statusCode: 503,
+      utility: "sandbox-execution",
+      request_id: requestId,
+      execution_time_ms: 0,
+      result: null,
+      error: "Sandbox execution is disabled pending migration to an isolated micro-VM container runtime.",
+    };
+  }
 
   if (!code || typeof code !== "string") {
     return {
@@ -83,16 +98,14 @@ export function executeInSandbox(req: SandboxExecutionRequest): SandboxExecution
   }
 
   // 2. Build isolated sandbox with null prototype and deep-cloned immutable inputs
+  // Never inject host-realm constructors (Date, Math, JSON) which allow host Function escapes.
   const safeInput = req.context_data
-    ? JSON.parse(JSON.stringify(req.context_data))
-    : {};
+    ? Object.assign(Object.create(null), JSON.parse(JSON.stringify(req.context_data)))
+    : Object.create(null);
 
   const sandbox = Object.assign(Object.create(null), {
     input: Object.freeze(safeInput),
     output: null,
-    Math: Object.freeze(Math),
-    Date: Object.freeze(Date),
-    JSON: Object.freeze(JSON),
   });
 
   const context = vm.createContext(sandbox, {

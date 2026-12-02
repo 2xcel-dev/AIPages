@@ -40,4 +40,34 @@ describe('Agent Scraper API Route', () => {
     assert.equal(data.count, 0);
     assert.deepEqual(data.agents, []);
   });
+
+  it('rejects requests with 401 when ADMIN_KEY is configured and missing/wrong', async () => {
+    const prevKey = process.env.ADMIN_KEY;
+    process.env.ADMIN_KEY = 'super-secret-admin-key';
+    try {
+      const resMissing = await agentScraperRouter.request('/api/scrape-agents', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ urls: [] }),
+      });
+      assert.equal(resMissing.status, 401);
+
+      const resWrong = await agentScraperRouter.request('/api/scrape-agents', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-admin-key': 'wrong-key' },
+        body: JSON.stringify({ urls: [] }),
+      });
+      assert.equal(resWrong.status, 401);
+
+      const resValid = await agentScraperRouter.request('/api/scrape-agents', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-admin-key': 'super-secret-admin-key' },
+        body: JSON.stringify({ urls: [] }),
+      });
+      assert.equal(resValid.status, 200);
+    } finally {
+      if (prevKey === undefined) delete process.env.ADMIN_KEY;
+      else process.env.ADMIN_KEY = prevKey;
+    }
+  });
 });
