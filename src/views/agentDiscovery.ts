@@ -2,6 +2,9 @@ import { deriveReliability, type Tool } from "../types.js";
 import { generateSamplePayload, generateRequestExample } from "./toolPage.js";
 import { config } from "../config.js";
 import { EXPECTED_RECIPIENT, USDC_CONTRACT_BASE } from "../middleware/x402.js";
+import { CANONICAL_AUS_TOOLS } from "../data/ausTools.js";
+
+const CANONICAL_WIRED_NAMESPACES = new Set(CANONICAL_AUS_TOOLS.map((t) => t.namespace));
 
 /**
  * Generate an authoritative Model Context Protocol (MCP) discovery manifest
@@ -379,11 +382,14 @@ export function generateX402Manifest(
   baseUrl: string = "https://aipages.tech",
 ) {
   const base = baseUrl.replace(/\/+$/, "");
+  const hasCanonical = tools.some((t) => CANONICAL_WIRED_NAMESPACES.has(t.namespace));
   const activeTools = tools.filter(
     (t) =>
       t.status !== "rejected" &&
       t.status !== "pending" &&
-      (t.isFirstParty || t.namespace.startsWith("net.2xcel.aus.")),
+      (hasCanonical
+        ? CANONICAL_WIRED_NAMESPACES.has(t.namespace)
+        : t.isFirstParty || t.namespace.startsWith("net.2xcel.aus.")),
   );
   const recipient = config.x402WalletAddress || EXPECTED_RECIPIENT;
 
