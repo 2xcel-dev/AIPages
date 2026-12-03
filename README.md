@@ -7,6 +7,7 @@
   <a href="https://registry.modelcontextprotocol.io/v0/servers?search=io.github.2xcel-dev/aipages-mcp-gateway"><img src="https://img.shields.io/badge/MCP_Registry-Official-brightgreen?style=for-the-badge" alt="Official MCP Registry"></a>
   <a href="https://ontarioprotocol.com/listings/lst_b26feab0a87a"><img src="https://img.shields.io/badge/Ontario_Protocol-Verified-orange?style=for-the-badge" alt="Ontario Protocol Verified"></a>
   <a href="https://github.com/punkpeye/awesome-mcp-servers/pull/19156"><img src="https://img.shields.io/badge/MCP-Awesome--MCP--Servers-blue?style=for-the-badge" alt="Awesome MCP Servers"></a>
+  <a href="https://glama.ai/mcp/servers/2xcel-dev/AIPages"><img src="https://glama.ai/mcp/servers/2xcel-dev/AIPages/badges/score.svg" alt="2xcel-dev/AIPages MCP server"></a>
   <a href="https://base.org"><img src="https://img.shields.io/badge/Settlement-Base_L2_(USDC)-0052FF?style=for-the-badge" alt="Base L2"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-slate?style=for-the-badge" alt="MIT License"></a>
 </p>
