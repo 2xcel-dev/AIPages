@@ -13,6 +13,10 @@
 </p>
 
 <p align="center">
+  <a href="https://mcprush.com/to/aipages-mcp-gateway?ref=badge"><img src="https://mcprush.com/badge/aipages-mcp-gateway/card.svg" alt="AIPages MCP Gateway MCP server" /></a>
+</p>
+
+<p align="center">
   <strong>Machine-native discovery registry and 3072-dim vector search index for autonomous AI agent tools and Model Context Protocol (MCP) servers.</strong>
 </p>
 
