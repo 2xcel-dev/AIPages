@@ -1,0 +1,35 @@
+name: Daily Live Telemetry & Manifest Check
+
+on:
+  schedule:
+    - cron: "0 14 * * *"
+  workflow_dispatch:
+
+jobs:
+  daily-telemetry:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run live telemetry, Base USDC balance check & manifest verification
+        run: npm run telemetry:daily
+
+      - name: Upload daily telemetry state & social drafts
+        uses: actions/upload-artifact@v4
+        with:
+          name: daily-telemetry-and-drafts
+          path: |
+            telemetry_state.json
+            docs/daily-social-draft.md
+            publish_log.jsonl
+          retention-days: 14

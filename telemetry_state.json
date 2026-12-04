@@ -1,0 +1,119 @@
+{
+  "updatedAtUtc": "2026-12-04T20:30:44.230Z",
+  "baseUrl": "https://aipages.tech",
+  "draftMode": true,
+  "manifestsHealthy": true,
+  "manifests": [
+    {
+      "path": "/health",
+      "status": 200,
+      "ok": true,
+      "bytes": 212
+    },
+    {
+      "path": "/.well-known/x402.json",
+      "status": 200,
+      "ok": true,
+      "bytes": 67257
+    },
+    {
+      "path": "/mcp.json",
+      "status": 200,
+      "ok": true,
+      "bytes": 115163
+    },
+    {
+      "path": "/server.json",
+      "status": 200,
+      "ok": true,
+      "bytes": 516
+    },
+    {
+      "path": "/llms.txt",
+      "status": 200,
+      "ok": true,
+      "bytes": 26177
+    },
+    {
+      "path": "/sitemap.xml",
+      "status": 200,
+      "ok": true,
+      "bytes": 13577
+    }
+  ],
+  "analytics": {
+    "totalHits": 135,
+    "humanHits": 125,
+    "agentHits": 10
+  },
+  "baseWallet": {
+    "chainId": 8453,
+    "wallet": "0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C",
+    "usdcContract": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+    "blockNumber": 66111575,
+    "usdcBalanceRaw": "100000",
+    "usdcBalanceFormatted": 0.1
+  },
+  "offers": [
+    {
+      "slug": "web-to-markdown",
+      "name": "parse-markdown",
+      "namespace": "net.2xcel.aus.parse-markdown",
+      "url": "https://aipages.tech/tool/parse-markdown",
+      "priceUsdc": 0,
+      "angleId": "clean-markdown-context",
+      "clicks_7d": 0,
+      "probes_402": 0,
+      "conversions_7d": 0,
+      "weight": 1
+    },
+    {
+      "slug": "browser-stealth",
+      "name": "browser-stealth",
+      "namespace": "net.2xcel.aus.browser-stealth",
+      "url": "https://aipages.tech/tool/browser-stealth",
+      "priceUsdc": 0.15,
+      "angleId": "pay-per-call-stealth",
+      "clicks_7d": 0,
+      "probes_402": 0,
+      "conversions_7d": 0,
+      "weight": 1
+    },
+    {
+      "slug": "base-rugcheck",
+      "name": "rugcheck",
+      "namespace": "net.2xcel.aus.rugcheck",
+      "url": "https://aipages.tech/tool/rugcheck",
+      "priceUsdc": 0.25,
+      "angleId": "base-contract-audit",
+      "clicks_7d": 0,
+      "probes_402": 0,
+      "conversions_7d": 0,
+      "weight": 1
+    },
+    {
+      "slug": "base-gas-optimizer",
+      "name": "gas-optimizer",
+      "namespace": "net.2xcel.aus.gas-optimizer",
+      "url": "https://aipages.tech/tool/gas-optimizer",
+      "priceUsdc": 0,
+      "angleId": "live-base-gas-oracle",
+      "clicks_7d": 0,
+      "probes_402": 0,
+      "conversions_7d": 0,
+      "weight": 1
+    },
+    {
+      "slug": "smart-sites-5p",
+      "name": "2XceL Custom Smart Sites",
+      "url": "https://2xcel.net",
+      "priceUsdc": 0,
+      "angleId": "subsecond-web-crm",
+      "clicks_7d": 0,
+      "probes_402": 0,
+      "conversions_7d": 0,
+      "weight": 1
+    }
+  ],
+  "top_performers": []
+}

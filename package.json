@@ -29,6 +29,7 @@
     "sync:notion": "tsx scripts/sync-notion-dashboard.ts",
     "test": "tsx --import ./tests/setup.ts --test tests/**/*.test.ts",
     "verify:live": "tsx scripts/verify-live.ts",
+    "telemetry:daily": "tsx scripts/daily-revenue-telemetry.ts",
     "publish:pypi": "tsx scripts/publish-pypi.ts",
     "publish:npm": "tsx scripts/publish-npm.ts",
     "publish:reddit": "tsx scripts/publish-reddit.ts",

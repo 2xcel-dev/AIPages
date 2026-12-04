@@ -250,6 +250,9 @@ export async function runEcosystemSync(opts: { dryRun?: boolean; verify?: boolea
   }
 
   const payloads = buildEcosystemPayloads(BASE_URL, WALLET_ADDRESS);
+  let submitSucceeded = 0;
+  let submitPaymentRequired = 0;
+  let submitFailed = 0;
 
   for (const p of payloads) {
     console.log(`\n[Catalog Target] ${p.target}`);
@@ -267,25 +270,34 @@ export async function runEcosystemSync(opts: { dryRun?: boolean; verify?: boolea
             "User-Agent": "AIPages-Ecosystem-Sync/1.0",
           },
           body: JSON.stringify(p.payload),
+          signal: AbortSignal.timeout(10000),
         });
         const resText = await res.text();
         let parsed: any = null;
         try { parsed = JSON.parse(resText); } catch {}
         console.log(`  --> Response: HTTP ${res.status} ${res.statusText}`);
-        if (parsed?.ok !== undefined) {
-          console.log(`  --> Validation Result: ok=${parsed.ok}`);
-          if (parsed.warnings?.length) {
-            console.log(`      Warnings (${parsed.warnings.length}):`, parsed.warnings.map((w: any) => `${w.field}: ${w.message}`).join("; "));
-          }
-          if (parsed.next_steps?.length) {
-            console.log(`      Next Steps:`, parsed.next_steps.join(" -> "));
+        if (res.ok) {
+          submitSucceeded += 1;
+          if (parsed?.ok !== undefined) {
+            console.log(`  --> Validation Result: ok=${parsed.ok}`);
+            if (parsed.warnings?.length) {
+              console.log(`      Warnings (${parsed.warnings.length}):`, parsed.warnings.map((w: any) => `${w.field}: ${w.message}`).join("; "));
+            }
+            if (parsed.next_steps?.length) {
+              console.log(`      Next Steps:`, parsed.next_steps.join(" -> "));
+            }
           }
         } else if (res.status === 402) {
+          submitPaymentRequired += 1;
           const desc = parsed?.resource?.description || "Base USDC micro-settlement challenge";
-          console.log(`  --> x402 Gate Verified: ${desc}`);
+          console.log(`  --> x402 Gate Verified (Payment Required): ${desc}`);
+        } else {
+          submitFailed += 1;
+          console.error(`  --> [FAIL] Submission rejected with HTTP ${res.status} ${res.statusText}`);
         }
       } catch (err: any) {
-        console.log(`  --> Note (External API unreachable or offline): ${err.message}`);
+        submitFailed += 1;
+        console.error(`  --> [FAIL] External API unreachable or offline: ${err.message}`);
       }
     } else {
       console.log(`  --> [DRY-RUN] Schema valid. Ready for submission.`);
@@ -305,7 +317,17 @@ export async function runEcosystemSync(opts: { dryRun?: boolean; verify?: boolea
   }
 
   console.log(`\n================================================================`);
-  console.log(`  Ecosystem Sync Completed Successfully`);
+  if (opts.submit) {
+    console.log(`  Live Submit Summary -> 2xx OK: ${submitSucceeded} | 402 Payment Required: ${submitPaymentRequired} | Failed: ${submitFailed}`);
+    if (submitFailed > 0) {
+      console.error(`  Ecosystem Sync FAILED (${submitFailed} endpoint(s) returned non-2xx/non-402 errors).`);
+      process.exitCode = 1;
+    } else {
+      console.log(`  Ecosystem Sync Finished (no unexpected failures).`);
+    }
+  } else {
+    console.log(`  Ecosystem Sync Dry-Run / Verify Completed.`);
+  }
   console.log(`================================================================\n`);
 }
 
