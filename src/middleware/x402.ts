@@ -205,6 +205,118 @@ export function setReceiptGetterForTesting(getter: ReceiptGetter | null): void {
   customReceiptGetter = getter;
 }
 
+// ── x402 Facilitator Client (Coinbase CDP / x402.org v2 /verify & /settle) ─
+export interface X402FacilitatorVerifyResult {
+  isValid: boolean;
+  invalidReason?: string;
+  payer?: string;
+}
+
+export interface X402FacilitatorSettleResult {
+  success: boolean;
+  transaction?: string;
+  network?: string;
+  payer?: string;
+  errorReason?: string;
+}
+
+export interface X402FacilitatorClient {
+  verify(paymentPayload: Record<string, unknown>, paymentRequirements: Record<string, unknown>): Promise<X402FacilitatorVerifyResult>;
+  settle(paymentPayload: Record<string, unknown>, paymentRequirements: Record<string, unknown>): Promise<X402FacilitatorSettleResult>;
+}
+
+let customFacilitatorClient: X402FacilitatorClient | null = null;
+
+export function setFacilitatorClientForTesting(client: X402FacilitatorClient | null): void {
+  customFacilitatorClient = client;
+}
+
+function getFacilitatorHeaders(): Record<string, string> {
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+    "User-Agent": "AIPages-x402-Gateway/2.0",
+  };
+  const apiKey = process.env.X402_FACILITATOR_API_KEY || process.env.CDP_API_KEY_SECRET;
+  if (apiKey) {
+    headers["Authorization"] = `Bearer ${apiKey}`;
+  }
+  return headers;
+}
+
+async function callFacilitatorVerify(
+  paymentPayload: Record<string, unknown>,
+  paymentRequirements: Record<string, unknown>,
+): Promise<X402FacilitatorVerifyResult> {
+  if (customFacilitatorClient) {
+    return customFacilitatorClient.verify(paymentPayload, paymentRequirements);
+  }
+  const base = (process.env.X402_FACILITATOR_URL || config.x402FacilitatorUrl || "https://x402.org/facilitator").replace(/\/+$/, "");
+  const res = await fetch(`${base}/verify`, {
+    method: "POST",
+    headers: getFacilitatorHeaders(),
+    body: JSON.stringify({
+      x402Version: Number(paymentPayload.x402Version ?? 2),
+      paymentPayload,
+      paymentRequirements,
+    }),
+    signal: AbortSignal.timeout(15_000),
+  });
+  if (!res.ok) {
+    const errText = await res.text().catch(() => "");
+    throw new Error(`Facilitator /verify returned HTTP ${res.status}: ${errText.slice(0, 200)}`);
+  }
+  return (await res.json()) as X402FacilitatorVerifyResult;
+}
+
+async function callFacilitatorSettle(
+  paymentPayload: Record<string, unknown>,
+  paymentRequirements: Record<string, unknown>,
+): Promise<X402FacilitatorSettleResult> {
+  if (customFacilitatorClient) {
+    return customFacilitatorClient.settle(paymentPayload, paymentRequirements);
+  }
+  const base = (process.env.X402_FACILITATOR_URL || config.x402FacilitatorUrl || "https://x402.org/facilitator").replace(/\/+$/, "");
+  const res = await fetch(`${base}/settle`, {
+    method: "POST",
+    headers: getFacilitatorHeaders(),
+    body: JSON.stringify({
+      x402Version: Number(paymentPayload.x402Version ?? 2),
+      paymentPayload,
+      paymentRequirements,
+    }),
+    signal: AbortSignal.timeout(30_000),
+  });
+  if (!res.ok) {
+    const errText = await res.text().catch(() => "");
+    throw new Error(`Facilitator /settle returned HTTP ${res.status}: ${errText.slice(0, 200)}`);
+  }
+  return (await res.json()) as X402FacilitatorSettleResult;
+}
+
+function tryParseFacilitatorPaymentPayload(rawHeader: string): Record<string, unknown> | null {
+  const trimmed = rawHeader.trim();
+  if (/^0x[a-fA-F0-9]{64}$/.test(trimmed)) {
+    return null;
+  }
+  try {
+    const decoded = trimmed.startsWith("{")
+      ? trimmed
+      : Buffer.from(trimmed, "base64").toString("utf-8");
+    const parsed = JSON.parse(decoded);
+    if (
+      parsed &&
+      typeof parsed === "object" &&
+      !Array.isArray(parsed) &&
+      ("payload" in parsed || "x402Version" in parsed || "accepted" in parsed)
+    ) {
+      return parsed as Record<string, unknown>;
+    }
+  } catch {
+    // Not a JSON/base64 facilitator payload
+  }
+  return null;
+}
+
 async function fetchReceipt(hash: `0x${string}`) {
   if (customReceiptGetter) {
     return customReceiptGetter(hash);
@@ -305,6 +417,8 @@ function returnPaymentChallenge(
         payTo: configuredRecipient,
         maxTimeoutSeconds: 60,
         extra: {
+          name: "USD Coin",
+          version: "2",
           token: "USDC",
           decimals: USDC_DECIMALS,
           priceUsdc: priceStr,
@@ -550,7 +664,105 @@ async function handleX402(c: Context, next: Next) {
     }
   }
 
-  // ── Route B: Direct On-Chain Transaction Verification ──
+  // ── Route B: Standard x402 v1/v2 Facilitator Verification & Settlement ──
+  const facilitatorPayload = paymentHeader ? tryParseFacilitatorPaymentPayload(paymentHeader) : null;
+  if (facilitatorPayload) {
+    const configuredRecipient =
+      config.x402WalletAddress || process.env.EVM_WALLET_ADDRESS || EXPECTED_RECIPIENT;
+    const reqUrl = c.req.url || "https://aipages.tech/api/invoke";
+    const paymentRequirements = {
+      scheme: "exact",
+      network: "eip155:8453",
+      asset: USDC_CONTRACT_BASE,
+      amount: requiredUnits.toString(),
+      maxAmountRequired: requiredUnits.toString(),
+      payTo: configuredRecipient,
+      maxTimeoutSeconds: 60,
+      resource: reqUrl,
+      description: "AIPages x402 Base Mainnet execution gateway for autonomous AI agents.",
+      mimeType: "application/json",
+      extra: {
+        name: "USD Coin",
+        version: "2",
+      },
+    };
+
+    let verifyRes: X402FacilitatorVerifyResult;
+    try {
+      verifyRes = await callFacilitatorVerify(facilitatorPayload, paymentRequirements);
+    } catch (err: any) {
+      console.warn("[x402] Facilitator /verify failed:", err?.message || err);
+      return returnPaymentChallenge(
+        c,
+        "x402 facilitator verification failed. Please retry or submit a Base Mainnet USDC transaction hash.",
+        err?.message,
+      );
+    }
+
+    if (!verifyRes || !verifyRes.isValid) {
+      return returnPaymentChallenge(
+        c,
+        `x402 payment payload rejected by facilitator: ${verifyRes?.invalidReason || "invalid signature or insufficient amount"}.`,
+      );
+    }
+
+    c.set("x402.verified", true);
+    c.set("x402.paymentMethod", "facilitator");
+    if (verifyRes.payer) {
+      c.set("x402.payer", verifyRes.payer);
+    }
+
+    await next();
+
+    // Two-phase settlement: only settle through facilitator when downstream tool succeeded (2xx)
+    if (c.res && c.res.status >= 200 && c.res.status < 300) {
+      try {
+        const settleRes = await callFacilitatorSettle(facilitatorPayload, paymentRequirements);
+        if (settleRes && settleRes.success) {
+          const v2Settlement = {
+            x402Version: 2,
+            success: true,
+            settled: true,
+            network: settleRes.network || "eip155:8453",
+            transaction: settleRes.transaction || null,
+            txHash: settleRes.transaction || null,
+            payer: settleRes.payer || verifyRes.payer || null,
+            payTo: configuredRecipient,
+            token: USDC_CONTRACT_BASE,
+            amountUnits: requiredUnits.toString(),
+            timestamp: new Date().toISOString(),
+          };
+          const base64Settlement = Buffer.from(JSON.stringify(v2Settlement)).toString("base64");
+          c.header("PAYMENT-RESPONSE", base64Settlement);
+          c.header("Payment-Response", base64Settlement);
+          c.header("X-Payment-Settled", "true");
+        } else {
+          console.error("[x402] Facilitator /settle rejected:", settleRes?.errorReason || "unknown");
+          c.header("X-Payment-Settled", "false");
+          c.res = returnPaymentChallenge(
+            c,
+            `x402 facilitator settlement failed: ${settleRes?.errorReason || "settlement rejected"}.`,
+          );
+          return;
+        }
+      } catch (err: any) {
+        console.error("[x402] Facilitator /settle error:", err?.message || err);
+        c.header("X-Payment-Settled", "false");
+        c.res = returnPaymentChallenge(
+          c,
+          "x402 facilitator settlement error.",
+          err?.message,
+        );
+        return;
+      }
+    } else {
+      c.header("X-Payment-Settled", "false");
+      c.header("X-Payment-Refunded", "true");
+    }
+    return;
+  }
+
+  // ── Route C: Direct On-Chain Transaction Verification ──
   const txHash = paymentHeader!.trim();
 
   // Validate format of transaction hash: 0x-prefixed 64-hex-character string

@@ -544,14 +544,22 @@ export async function runLiveSmokeTests(
       await (async (): Promise<LiveCheckResult> => {
         const target = `POST ${baseUrl}/tool/${paidTool.slug}`;
         const res = await invokeTool(baseUrl, paidTool.slug, paidTool.body);
-        const passed = res.status === 402;
+        const bodyObj = (res.json && typeof res.json === "object" ? res.json : {}) as Record<string, any>;
+        const extra = bodyObj?.accepts?.[0]?.extra;
+        const hasEip3009Meta = extra?.name === "USD Coin" && extra?.version === "2";
+        const passed = res.status === 402 && hasEip3009Meta;
         return {
-          name: `Payment Gate: ${paidTool.slug} enforces 402`,
+          name: `Payment Gate: ${paidTool.slug} enforces 402 + Coinbase EIP-3009 metadata`,
           target,
           httpStatus: res.status,
           latencyMs: res.latencyMs,
           passed,
-          reason: passed ? "OK (enforces HTTP 402 even with x-playground-test)" : `Expected HTTP 402, got ${res.status}`,
+          reason:
+            res.status !== 402
+              ? `Expected HTTP 402, got ${res.status}`
+              : !hasEip3009Meta
+                ? `Missing Coinbase EIP-3009 accepts[0].extra fields (expected name='USD Coin', version='2')`
+                : "OK (enforces HTTP 402 with Coinbase EIP-3009 metadata)",
           excerpt: makeExcerpt(res.text),
         };
       })(),

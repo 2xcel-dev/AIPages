@@ -466,6 +466,8 @@ async function sendPaymentRequired(
         payTo: config.x402WalletAddress || "0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C",
         maxTimeoutSeconds: 60,
         extra: {
+          name: "USD Coin",
+          version: "2",
           token: "USDC",
           decimals: 6,
           priceUsdc: `$${feeUsd.toFixed(2)} USDC`,
