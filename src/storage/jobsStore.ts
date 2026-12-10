@@ -133,8 +133,12 @@ export function initJobsStore(forceReload = false): Map<string, JobRecord> {
     try {
       const content = fs.readFileSync(JOBS_FILE_PATH, "utf-8");
       const parsed = JSON.parse(content) as Record<string, JobRecord>;
-      for (const [id, rec] of Object.entries(parsed)) {
-        map.set(id, rec);
+      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+        for (const [id, rec] of Object.entries(parsed)) {
+          if (rec && typeof rec === "object") {
+            map.set(id, rec);
+          }
+        }
       }
     } catch {
       // JSON parse error, start fresh
@@ -359,7 +363,8 @@ export function listJobs(filters?: {
     return b.bountyUsdc - a.bountyUsdc || b.createdAt - a.createdAt;
   });
 
-  const limit = Math.min(Math.max(filters?.limit ?? 50, 1), 100);
+  const rawLimit = Number(filters?.limit);
+  const limit = Math.min(Math.max(Number.isFinite(rawLimit) ? Math.floor(rawLimit) : 50, 1), 100);
   return results.slice(0, limit);
 }
 

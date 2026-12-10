@@ -188,18 +188,24 @@ export async function guardTargetUrl(
   }
 
   const hostname = url.hostname.toLowerCase();
-  if (!hostAllowed(hostname)) {
+  const bareHost =
+    hostname.startsWith("[") && hostname.endsWith("]") ? hostname.slice(1, -1) : hostname;
+  if (!hostAllowed(bareHost) && !hostAllowed(hostname)) {
     return { ok: false, reason: `host "${hostname}" not in proxy allowlist` };
   }
 
   // Resolve and validate every address (DNS-rebinding resistance).
   let addresses: string[];
-  try {
-    addresses = await lookup(hostname, { all: true, verbatim: true }).then((r) =>
-      r.map((a) => a.address),
-    );
-  } catch {
-    return { ok: false, reason: `could not resolve host "${hostname}"` };
+  if (isIP(bareHost) !== 0) {
+    addresses = [bareHost];
+  } else {
+    try {
+      addresses = await lookup(bareHost, { all: true, verbatim: true }).then((r) =>
+        r.map((a) => a.address),
+      );
+    } catch {
+      return { ok: false, reason: `could not resolve host "${hostname}"` };
+    }
   }
   if (addresses.length === 0) {
     return { ok: false, reason: `host "${hostname}" resolved to no addresses` };
@@ -255,10 +261,16 @@ export async function pinnedRequest(
   if (body) headers["content-length"] = String(body.byteLength);
 
   const timeoutMs = opts.timeoutMs ?? 15_000;
+  const bareTargetHost =
+    target.hostname.startsWith("[") && target.hostname.endsWith("]")
+      ? target.hostname.slice(1, -1)
+      : target.hostname;
+  const sniServername =
+    target.protocol === "https:" && isIP(bareTargetHost) === 0 ? bareTargetHost : undefined;
   const nodeRes = await new Promise<http.IncomingMessage>((resolve, reject) => {
     const req = mod.request(
       {
-        hostname: target.hostname, // SNI + Host + cert verification use the hostname
+        hostname: bareTargetHost, // Host + cert verification
         port: target.port,
         path: target.path,
         method: opts.method,
@@ -271,7 +283,7 @@ export async function pinnedRequest(
         family,
         lookup: (_host: string, _o: unknown, cb: (e: NodeJS.ErrnoException | null, a: string, f: number) => void) =>
           cb(null, target.address, family),
-        servername: target.protocol === "https:" ? target.hostname : undefined,
+        servername: sniServername,
       } as http.RequestOptions,
       resolve,
     );

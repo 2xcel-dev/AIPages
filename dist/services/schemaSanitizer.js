@@ -7,7 +7,7 @@
 const MAX_RECURSION_DEPTH = 20;
 const DANGEROUS_KEYS = new Set(["__proto__", "constructor", "prototype"]);
 export function sanitizeSchema(req) {
-    const payload = req.data || {};
+    const payload = req?.data;
     const requestId = `req_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
     if (typeof payload !== "object" || payload === null || Array.isArray(payload)) {
         return {
@@ -23,9 +23,12 @@ export function sanitizeSchema(req) {
             error: "Invalid input: 'data' must be a valid non-null JSON object.",
         };
     }
-    const maskFields = new Set((req.rules?.maskFields || []).map((f) => f.trim().toLowerCase().replace(/[^a-z0-9_]/g, "_")));
-    const stripHtml = req.rules?.stripHtml !== false;
-    const seenObjects = new WeakSet();
+    const rawMaskFields = Array.isArray(req?.rules?.maskFields) ? req.rules.maskFields : [];
+    const maskFields = new Set(rawMaskFields
+        .filter((f) => typeof f === "string")
+        .map((f) => f.trim().toLowerCase().replace(/[^a-z0-9_]/g, "_")));
+    const stripHtml = req?.rules?.stripHtml !== false;
+    const activeAncestors = new Set([payload]);
     const cleanValue = (val, depth) => {
         if (depth > MAX_RECURSION_DEPTH) {
             return "[Max Depth Reached]";
@@ -34,14 +37,28 @@ export function sanitizeSchema(req) {
             return stripHtml ? val.replace(/<[^>]*>/gm, "").trim() : val.trim();
         }
         if (Array.isArray(val)) {
-            return val.map((item) => cleanValue(item, depth + 1));
-        }
-        if (typeof val === "object" && val !== null) {
-            if (seenObjects.has(val)) {
+            if (activeAncestors.has(val)) {
                 return "[Circular Reference]";
             }
-            seenObjects.add(val);
-            return cleanObject(val, depth + 1);
+            activeAncestors.add(val);
+            try {
+                return val.map((item) => cleanValue(item, depth + 1));
+            }
+            finally {
+                activeAncestors.delete(val);
+            }
+        }
+        if (typeof val === "object" && val !== null) {
+            if (activeAncestors.has(val)) {
+                return "[Circular Reference]";
+            }
+            activeAncestors.add(val);
+            try {
+                return cleanObject(val, depth + 1);
+            }
+            finally {
+                activeAncestors.delete(val);
+            }
         }
         return val;
     };
@@ -65,7 +82,7 @@ export function sanitizeSchema(req) {
                 cleaned[sanitizedKey] = cleanValue(val, depth);
             }
         }
-        return cleaned;
+        return { ...cleaned };
     };
     try {
         const sanitized = cleanObject(payload);

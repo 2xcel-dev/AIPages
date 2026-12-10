@@ -626,6 +626,8 @@ export function renderToolPage(tool, relatedTools = []) {
                     payTo: tool.developer?.address || "0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C",
                     maxTimeoutSeconds: 60,
                     extra: {
+                        name: "USD Coin",
+                        version: "2",
                         token: "USDC",
                         decimals: 6,
                         priceUsdc: `$${toolCostNumber.toFixed(2)} USDC`,

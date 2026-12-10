@@ -59,6 +59,7 @@ function isPremium(tool) {
 // Initialized lazily on first use to avoid startup cost when no wallet is configured.
 let x402Server = null;
 let x402Initialized = false;
+let x402ConfiguredUrl = null;
 /**
  * Create and initialize an x402ResourceServer with the EVM exact-payment scheme
  * registered for the configured Base network. Uses the X402_FACILITATOR_URL to
@@ -66,8 +67,10 @@ let x402Initialized = false;
  * facilitator) exactly once on first use.
  */
 function createX402Server() {
-    if (x402Server)
+    if (x402Server && x402ConfiguredUrl === config.x402FacilitatorUrl)
         return x402Server;
+    x402Initialized = false;
+    x402ConfiguredUrl = config.x402FacilitatorUrl;
     const facilitator = new HTTPFacilitatorClient({
         url: config.x402FacilitatorUrl,
         timeoutMs: 15_000,
@@ -149,6 +152,7 @@ const INVOCATION_RATE_WINDOW_MS = 60_000;
 const K_AGENT = "invoke.agentId";
 const K_BODY = "invoke.bodyBytes";
 const K_JSON = "invoke.bodyJson";
+const K_INVALID_JSON = "invoke.invalidJson";
 const K_CT = "invoke.contentType";
 const K_PROMOTED_BY = "invoke.promotedBy";
 // ── 1. Verification gate middleware ────────────────────────────────────────
@@ -169,12 +173,14 @@ ingress.use("/:namespace/*", async (c, next) => {
     // Best-effort JSON parse (schema validation + proxy reuse the parsed form).
     const contentType = c.req.header("content-type") ?? "";
     let bodyJson = null;
-    if (contentType.startsWith("application/json") && rawBody.byteLength > 0) {
+    let invalidJson = false;
+    if (contentType.toLowerCase().startsWith("application/json") && rawBody.byteLength > 0) {
         try {
             bodyJson = JSON.parse(new TextDecoder().decode(rawBody));
         }
         catch {
-            bodyJson = null; // leave it; schema validation will surface the error
+            bodyJson = null;
+            invalidJson = true;
         }
     }
     const reqUrl = new URL(c.req.url, "http://localhost");
@@ -194,6 +200,7 @@ ingress.use("/:namespace/*", async (c, next) => {
     c.set(K_AGENT, verdict.agentId);
     c.set(K_BODY, rawBody);
     c.set(K_JSON, bodyJson);
+    c.set(K_INVALID_JSON, invalidJson);
     c.set(K_CT, contentType);
     c.set(K_PROMOTED_BY, c.req.header("x-promoted-by") ?? null);
     // Identify agent in PostHog for labeled dashboards (no-op without API key)
@@ -302,6 +309,8 @@ async function sendPaymentRequired(c, tool, feeUsd, agentId) {
                 payTo: config.x402WalletAddress || "0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C",
                 maxTimeoutSeconds: 60,
                 extra: {
+                    name: "USD Coin",
+                    version: "2",
                     token: "USDC",
                     decimals: 6,
                     priceUsdc: `$${feeUsd.toFixed(2)} USDC`,
@@ -409,24 +418,40 @@ ingress.use("/:namespace/*", async (c) => {
             if (!paymentHeader && !authHeader) {
                 return sendPaymentRequired(c, tool, feeUsd, agentId);
             }
-            // Parse the payment payload from the header
+            // Parse the payment payload from the header (JSON or base64-encoded JSON)
             let paymentPayload;
             try {
-                const raw = paymentHeader ?? authHeader;
-                paymentPayload = JSON.parse(raw);
+                const raw = (paymentHeader ?? authHeader).trim();
+                const decoded = raw.startsWith("{")
+                    ? raw
+                    : Buffer.from(raw, "base64").toString("utf-8");
+                paymentPayload = JSON.parse(decoded);
+                if (!paymentPayload || typeof paymentPayload !== "object" || Array.isArray(paymentPayload)) {
+                    throw new Error("Payment payload must be a JSON object");
+                }
             }
             catch {
                 await logInvocation(tool, agentId, "payment_required", 0, 402, feeUsd, "not_collected", "Invalid payment payload — not valid JSON");
                 return c.json({ error: "Payment required", description: "X-PAYMENT header must contain a valid x402 payment payload" }, 402);
             }
             // Verify payment with the facilitator using the tool's exact quoted fee
-            x402Server = await ensureX402Server();
-            const requirements = await x402Server.buildPaymentRequirements({
-                scheme: "exact",
-                payTo: config.x402WalletAddress,
-                price: `$${feeUsd}`,
-                network: config.x402Network,
-            });
+            let requirements;
+            try {
+                x402Server = await ensureX402Server();
+                requirements = await x402Server.buildPaymentRequirements({
+                    scheme: "exact",
+                    payTo: config.x402WalletAddress,
+                    price: `$${feeUsd}`,
+                    network: config.x402Network,
+                });
+            }
+            catch (err) {
+                await logInvocation(tool, agentId, "payment_required", 0, 502, feeUsd, "not_collected", `Facilitator initialization failed: ${err?.message ?? String(err)}`);
+                return c.json({
+                    error: "Payment facilitator unavailable",
+                    description: `Could not reach x402 facilitator: ${err?.message ?? "upstream error"}`,
+                }, 502);
+            }
             const matching = x402Server.findMatchingRequirements(requirements, paymentPayload);
             if (!matching) {
                 await logInvocation(tool, agentId, "payment_required", 0, 402, feeUsd, "not_collected", "Payment payload does not match any accepted requirements");
@@ -457,7 +482,11 @@ ingress.use("/:namespace/*", async (c) => {
             paymentCtx = { payload: paymentPayload, requirements: matching };
         }
     }
-    // ── 5. Schema validation ─────────────────────────────────────────────────
+    // ── 5. JSON syntax & Schema validation ──────────────────────────────────
+    if (c.get(K_INVALID_JSON)) {
+        await logInvocation(tool, agentId, "invalid_payload", 0, 400, 0, "none", "Malformed JSON request body");
+        return c.json({ error: "Invalid JSON payload" }, 400);
+    }
     const sv = validatePayload(tool.schema, bodyJson);
     if (!sv.ok) {
         await logInvocation(tool, agentId, "invalid_payload", 0, 400, 0, "none", sv.errors?.join("; "));

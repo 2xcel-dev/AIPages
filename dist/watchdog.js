@@ -4,24 +4,35 @@
  */
 import { MongoClient } from "mongodb";
 import { config } from "./config.js";
-export async function runWatchdog() {
+export async function runWatchdog(injectedClient) {
     const uri = config.MONGODB_URI ?? "mongodb://localhost:27017/aipages";
-    const client = new MongoClient(uri);
+    const client = injectedClient ?? new MongoClient(uri);
     await client.connect();
-    const db = client.db();
-    const tools = db.collection("tools");
-    const active = await tools.find({ status: "active" }).toArray();
-    for (const t of active) {
-        try {
-            const r = await fetch(t.manifestUrl || t.endpoint || "", { signal: AbortSignal.timeout(8000) });
-            if (r.status >= 502)
-                await tools.updateOne({ _id: t._id }, { $set: { status: "degraded", lastWatch: new Date() } });
+    try {
+        const db = client.db();
+        const tools = db.collection("tools");
+        const active = await tools.find({ status: "active" }).toArray();
+        for (const t of active) {
+            const targetUrl = (typeof t.endpointUrl === "string" && t.endpointUrl.trim()) ||
+                (typeof t.manifestUrl === "string" && t.manifestUrl.trim()) ||
+                (typeof t.endpoint === "string" && t.endpoint.trim()) ||
+                "";
+            if (!targetUrl)
+                continue;
+            try {
+                const r = await fetch(targetUrl, { signal: AbortSignal.timeout(8000) });
+                if (r.status >= 502) {
+                    await tools.updateOne({ _id: t._id }, { $set: { status: "degraded", lastWatch: new Date() } });
+                }
+            }
+            catch {
+                await tools.updateOne({ _id: t._id }, { $set: { status: "inactive", lastWatch: new Date() } });
+            }
         }
-        catch {
-            await tools.updateOne({ _id: t._id }, { $set: { status: "inactive", lastWatch: new Date() } });
-        }
+        console.log(`[watchdog] checked ${active.length} active tools`);
     }
-    await client.close();
-    console.log(`[watchdog] checked ${active.length} active tools`);
+    finally {
+        await client.close();
+    }
 }
 //# sourceMappingURL=watchdog.js.map

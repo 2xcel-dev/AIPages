@@ -44,7 +44,7 @@ function isValidAcceptanceCriteria(crit) {
             c.requiredKeys.every((k) => typeof k === "string" && k.trim().length > 0);
     }
     if (c.type === "json-schema") {
-        return typeof c.schema === "object" && c.schema !== null;
+        return typeof c.schema === "object" && c.schema !== null && !Array.isArray(c.schema);
     }
     if (c.type === "regex") {
         if (typeof c.regexPatterns !== "object" || c.regexPatterns === null)
@@ -80,8 +80,10 @@ router.get("/", (c) => {
     const capabilityQuery = c.req.query("capability");
     const minBountyStr = c.req.query("minBounty");
     const limitStr = c.req.query("limit");
-    const minBounty = minBountyStr ? parseFloat(minBountyStr) : undefined;
-    const limit = limitStr ? parseInt(limitStr, 10) : 50;
+    const parsedMinBounty = minBountyStr ? parseFloat(minBountyStr) : undefined;
+    const minBounty = parsedMinBounty !== undefined && Number.isFinite(parsedMinBounty) ? parsedMinBounty : undefined;
+    const parsedLimit = limitStr ? parseInt(limitStr, 10) : 50;
+    const limit = Number.isFinite(parsedLimit) ? parsedLimit : 50;
     const jobs = listJobs({
         status: statusQuery,
         capability: capabilityQuery,
@@ -177,7 +179,11 @@ router.get("/:id", (c) => {
 router.post("/", async (c) => {
     let body;
     try {
-        body = await c.req.json();
+        const raw = await c.req.json();
+        if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+            return c.json({ status: "error", error: "Invalid JSON request body" }, 400);
+        }
+        body = raw;
     }
     catch {
         return c.json({ status: "error", error: "Invalid JSON request body" }, 400);
@@ -253,7 +259,11 @@ router.post("/:id/claim", async (c) => {
     const jobId = c.req.param("id");
     let body;
     try {
-        body = await c.req.json();
+        const raw = await c.req.json();
+        if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+            return c.json({ status: "error", error: "Invalid JSON request body" }, 400);
+        }
+        body = raw;
     }
     catch {
         return c.json({ status: "error", error: "Invalid JSON request body" }, 400);
@@ -296,7 +306,11 @@ router.post("/:id/complete", async (c) => {
     const jobId = c.req.param("id");
     let body;
     try {
-        body = await c.req.json();
+        const raw = await c.req.json();
+        if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+            return c.json({ status: "error", error: "Invalid JSON request body" }, 400);
+        }
+        body = raw;
     }
     catch {
         return c.json({ status: "error", error: "Invalid JSON request body" }, 400);
@@ -345,7 +359,11 @@ router.post("/:id/cancel", async (c) => {
     const jobId = c.req.param("id");
     let body;
     try {
-        body = await c.req.json();
+        const raw = await c.req.json();
+        if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+            return c.json({ status: "error", error: "Invalid JSON request body" }, 400);
+        }
+        body = raw;
     }
     catch {
         return c.json({ status: "error", error: "Invalid JSON request body" }, 400);

@@ -25,7 +25,7 @@ const ESCAPE_VECTORS = [
     /\bReflect\b/i,
 ];
 export function executeInSandbox(req) {
-    const code = req.code;
+    const code = req?.code;
     const requestId = `req_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
     // Fail-closed security lockdown: Node.js `vm` is not a security boundary against
     // host-realm prototype/constructor escapes. Disabled by default until migrated to an isolated micro-VM.

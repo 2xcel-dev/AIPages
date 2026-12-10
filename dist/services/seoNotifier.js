@@ -22,6 +22,7 @@ export async function notifyIndexNow(urls) {
                 "User-Agent": "AIPages-RealTimeDelta/1.0",
             },
             body: JSON.stringify(payload),
+            signal: AbortSignal.timeout(8_000),
         });
         return res.status === 200 || res.status === 202;
     }

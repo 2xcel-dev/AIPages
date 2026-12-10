@@ -352,9 +352,18 @@ function resolveLocalRef(schema, doc) {
         return schema;
     let node = doc;
     for (const part of ref.slice(2).split("/")) {
-        if (node == null)
+        if (node == null || typeof node !== "object")
             return null;
-        node = node[decodeURIComponent(part)];
+        let key;
+        try {
+            key = decodeURIComponent(part).replace(/~1/g, "/").replace(/~0/g, "~");
+        }
+        catch {
+            return null;
+        }
+        if (!Object.prototype.hasOwnProperty.call(node, key))
+            return null;
+        node = node[key];
     }
     return node;
 }

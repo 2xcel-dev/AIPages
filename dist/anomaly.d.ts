@@ -22,7 +22,8 @@ export interface QuarantineStatus {
     reason?: string;
 }
 /**
- * Check whether a caller is currently quarantined (and clean up expired ones).
+ * Check whether a caller is currently quarantined (preserving sliding-window
+ * history and escalation level when not actively quarantined).
  */
 export declare function quarantineStatus(key: string): QuarantineStatus;
 /**

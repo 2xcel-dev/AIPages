@@ -18,6 +18,9 @@ export interface ExtractedEntity {
     salience: number;
 }
 export interface SerpIntentResult {
+    success?: boolean;
+    statusCode?: number;
+    error?: string;
     query: string;
     primaryIntent: SearchIntentType;
     intentDistribution: Record<SearchIntentType, number>;

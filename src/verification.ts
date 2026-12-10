@@ -133,13 +133,11 @@ export async function verifyCallerIdentity(opts: {
   const canonical = canonicalString(timestamp, method, pathAndQuery, bodyBytes);
 
   if (entry.secret) {
-    const expected = createHmac("sha256", entry.secret).update(canonical).digest();
-    let provided: Buffer;
-    try {
-      provided = Buffer.from(signature, "hex");
-    } catch {
+    if (!/^[0-9a-fA-F]+$/.test(signature) || signature.length % 2 !== 0) {
       return { ok: false, agentId, error: "Invalid signature encoding" };
     }
+    const expected = createHmac("sha256", entry.secret).update(canonical).digest();
+    const provided = Buffer.from(signature, "hex");
     if (provided.length !== expected.length || !timingSafeEqual(provided, expected)) {
       return { ok: false, agentId, error: "Invalid signature" };
     }
@@ -153,13 +151,13 @@ export async function verifyCallerIdentity(opts: {
     } catch {
       return { ok: false, agentId, error: "Agent public key is invalid (server misconfiguration)" };
     }
-    let sig: Buffer;
+    let ok = false;
     try {
-      sig = Buffer.from(signature, "base64url");
+      const sig = Buffer.from(signature, "base64url");
+      ok = edVerify(null, Buffer.from(canonical, "utf8"), key, sig);
     } catch {
-      return { ok: false, agentId, error: "Invalid signature encoding" };
+      return { ok: false, agentId, error: "Invalid signature or unsupported key algorithm" };
     }
-    const ok = edVerify(null, Buffer.from(canonical, "utf8"), key, sig);
     return ok ? { ok: true, agentId } : { ok: false, agentId, error: "Invalid signature" };
   }
 

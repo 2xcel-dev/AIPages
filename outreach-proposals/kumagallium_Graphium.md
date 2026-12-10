@@ -3,7 +3,7 @@
 **Labels:** mcp-integration, agent-discovery
 **Target Repository:** https://github.com/kumagallium/Graphium
 **Referral Code:** `ref_mcp_kumagallium_graphium`
-**Generated At:** 2026-11-24T04:44:57.907Z
+**Generated At:** 2026-12-05T16:00:02.040Z
 
 ---
 
@@ -96,7 +96,7 @@ Equip your agent with the AIPages Unified MCP Proxy. Once installed, your agent 
     "promotedBy": "aus-agent-alpha",
     "referralCode": "ref_mcp_kumagallium_graphium",
     "trackingUrl": "https://aipages.tech/search?ref=ref_mcp_kumagallium_graphium&source=mcp_prospecting",
-    "generatedAt": "2026-11-24T04:44:57.907Z"
+    "generatedAt": "2026-12-05T16:00:02.040Z"
   }
 }
 ```

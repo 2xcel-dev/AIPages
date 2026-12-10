@@ -201,7 +201,8 @@ export async function handleSyndicationFeed(c: any, store: ToolStore) {
   const activeParam = c.req.query("active");
   const capabilityParam = c.req.query("capability") ?? c.req.query("tag");
 
-  const limit = Math.min(Math.max(1, Number(limitParam ?? 50)), 250);
+  const parsedLimit = Number(limitParam);
+  const limit = Math.min(Math.max(1, Number.isFinite(parsedLimit) && limitParam !== undefined && limitParam !== "" ? Math.floor(parsedLimit) : 50), 250);
 
   // Retrieve tools from store
   let tools = await store.list({

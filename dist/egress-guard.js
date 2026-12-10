@@ -173,16 +173,22 @@ export async function guardTargetUrl(rawUrl, opts = {}) {
         return { ok: false, reason: "target URL must not contain embedded credentials" };
     }
     const hostname = url.hostname.toLowerCase();
-    if (!hostAllowed(hostname)) {
+    const bareHost = hostname.startsWith("[") && hostname.endsWith("]") ? hostname.slice(1, -1) : hostname;
+    if (!hostAllowed(bareHost) && !hostAllowed(hostname)) {
         return { ok: false, reason: `host "${hostname}" not in proxy allowlist` };
     }
     // Resolve and validate every address (DNS-rebinding resistance).
     let addresses;
-    try {
-        addresses = await lookup(hostname, { all: true, verbatim: true }).then((r) => r.map((a) => a.address));
+    if (isIP(bareHost) !== 0) {
+        addresses = [bareHost];
     }
-    catch {
-        return { ok: false, reason: `could not resolve host "${hostname}"` };
+    else {
+        try {
+            addresses = await lookup(bareHost, { all: true, verbatim: true }).then((r) => r.map((a) => a.address));
+        }
+        catch {
+            return { ok: false, reason: `could not resolve host "${hostname}"` };
+        }
     }
     if (addresses.length === 0) {
         return { ok: false, reason: `host "${hostname}" resolved to no addresses` };
@@ -225,9 +231,13 @@ export async function pinnedRequest(target, opts) {
     if (body)
         headers["content-length"] = String(body.byteLength);
     const timeoutMs = opts.timeoutMs ?? 15_000;
+    const bareTargetHost = target.hostname.startsWith("[") && target.hostname.endsWith("]")
+        ? target.hostname.slice(1, -1)
+        : target.hostname;
+    const sniServername = target.protocol === "https:" && isIP(bareTargetHost) === 0 ? bareTargetHost : undefined;
     const nodeRes = await new Promise((resolve, reject) => {
         const req = mod.request({
-            hostname: target.hostname, // SNI + Host + cert verification use the hostname
+            hostname: bareTargetHost, // Host + cert verification
             port: target.port,
             path: target.path,
             method: opts.method,
@@ -239,7 +249,7 @@ export async function pinnedRequest(target, opts) {
             autoSelectFamily: false,
             family,
             lookup: (_host, _o, cb) => cb(null, target.address, family),
-            servername: target.protocol === "https:" ? target.hostname : undefined,
+            servername: sniServername,
         }, resolve);
         req.on("timeout", () => {
             req.destroy(new Error(`Upstream request timed out after ${timeoutMs}ms`));

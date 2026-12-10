@@ -56,7 +56,7 @@ function isValidAcceptanceCriteria(crit: unknown): crit is JobAcceptanceCriteria
   }
 
   if (c.type === "json-schema") {
-    return typeof c.schema === "object" && c.schema !== null;
+    return typeof c.schema === "object" && c.schema !== null && !Array.isArray(c.schema);
   }
 
   if (c.type === "regex") {
@@ -92,8 +92,10 @@ router.get("/", (c) => {
   const minBountyStr = c.req.query("minBounty");
   const limitStr = c.req.query("limit");
 
-  const minBounty = minBountyStr ? parseFloat(minBountyStr) : undefined;
-  const limit = limitStr ? parseInt(limitStr, 10) : 50;
+  const parsedMinBounty = minBountyStr ? parseFloat(minBountyStr) : undefined;
+  const minBounty = parsedMinBounty !== undefined && Number.isFinite(parsedMinBounty) ? parsedMinBounty : undefined;
+  const parsedLimit = limitStr ? parseInt(limitStr, 10) : 50;
+  const limit = Number.isFinite(parsedLimit) ? parsedLimit : 50;
 
   const jobs = listJobs({
     status: statusQuery,
@@ -200,7 +202,11 @@ router.get("/:id", (c) => {
 router.post("/", async (c) => {
   let body: Record<string, unknown>;
   try {
-    body = await c.req.json();
+    const raw = await c.req.json();
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+      return c.json({ status: "error", error: "Invalid JSON request body" }, 400);
+    }
+    body = raw as Record<string, unknown>;
   } catch {
     return c.json({ status: "error", error: "Invalid JSON request body" }, 400);
   }
@@ -296,7 +302,11 @@ router.post("/:id/claim", async (c) => {
   const jobId = c.req.param("id");
   let body: Record<string, unknown>;
   try {
-    body = await c.req.json();
+    const raw = await c.req.json();
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+      return c.json({ status: "error", error: "Invalid JSON request body" }, 400);
+    }
+    body = raw as Record<string, unknown>;
   } catch {
     return c.json({ status: "error", error: "Invalid JSON request body" }, 400);
   }
@@ -344,7 +354,11 @@ router.post("/:id/complete", async (c) => {
   const jobId = c.req.param("id");
   let body: Record<string, unknown>;
   try {
-    body = await c.req.json();
+    const raw = await c.req.json();
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+      return c.json({ status: "error", error: "Invalid JSON request body" }, 400);
+    }
+    body = raw as Record<string, unknown>;
   } catch {
     return c.json({ status: "error", error: "Invalid JSON request body" }, 400);
   }
@@ -401,7 +415,11 @@ router.post("/:id/cancel", async (c) => {
   const jobId = c.req.param("id");
   let body: Record<string, unknown>;
   try {
-    body = await c.req.json();
+    const raw = await c.req.json();
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+      return c.json({ status: "error", error: "Invalid JSON request body" }, 400);
+    }
+    body = raw as Record<string, unknown>;
   } catch {
     return c.json({ status: "error", error: "Invalid JSON request body" }, 400);
   }

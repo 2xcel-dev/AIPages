@@ -49,12 +49,24 @@ export interface PaymentVoucher {
 }
 
 export function parseNonceToBigInt(nonce: string | number): bigint {
-  if (typeof nonce === "number") return BigInt(nonce);
-  const s = String(nonce).trim();
+  if (typeof nonce === "number") {
+    if (!Number.isInteger(nonce) || nonce < 0) {
+      throw new Error("Invalid nonce format for uint256");
+    }
+    return BigInt(nonce);
+  }
+  if (typeof nonce !== "string") {
+    throw new Error("Invalid nonce format for uint256");
+  }
+  const s = nonce.trim();
+  if (!s) {
+    throw new Error("Invalid nonce format for uint256");
+  }
   if (/^[0-9]+$/.test(s)) return BigInt(s);
   if (/^0x[0-9a-fA-F]+$/i.test(s)) return BigInt(s);
-  const cleanHex = s.replace(/[^0-9a-fA-F]/g, "");
-  if (cleanHex.length > 0) return BigInt("0x" + cleanHex);
+  if (/^[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$/.test(s)) {
+    return BigInt("0x" + s.replace(/-/g, ""));
+  }
   throw new Error("Invalid nonce format for uint256");
 }
 

@@ -90,7 +90,7 @@ export async function scrapeGitHub(
     if (results.length >= maxResults) break;
     const url = `https://api.github.com/search/code?q=${encodeURIComponent(q)}&per_page=${Math.min(maxResults, 30)}`;
     try {
-      const res = await fetch(url, { headers });
+      const res = await fetch(url, { headers, signal: AbortSignal.timeout(10_000) });
       if (!res.ok) {
         console.warn(`[scrape] GitHub search failed (${res.status}) for "${q}"`);
         continue;
@@ -144,7 +144,7 @@ export async function searchGitHubRepos(
 
   const url = `https://api.github.com/search/repositories?q=${encodeURIComponent(query)}&per_page=${Math.min(maxResults, 30)}&sort=stars`;
   try {
-    const res = await fetch(url, { headers });
+    const res = await fetch(url, { headers, signal: AbortSignal.timeout(10_000) });
     if (!res.ok) {
       console.warn(`[scrape] repo search failed (${res.status}) for "${query}"`);
       return [];
@@ -188,7 +188,7 @@ export async function fetchRepoInfo(
 
   const url = `https://api.github.com/repos/${repo}`;
   try {
-    const res = await fetch(url, { headers });
+    const res = await fetch(url, { headers, signal: AbortSignal.timeout(10_000) });
     if (!res.ok) return null;
     const data = await res.json() as {
       full_name: string;
@@ -231,13 +231,13 @@ export interface NpmSearchResult {
 export async function scrapeNpm(maxResults = 20): Promise<NpmSearchResult> {
   const url = `https://registry.npmjs.org/-/v1/search?text=keywords:mcp+ai-agent-tool&size=${maxResults}`;
   try {
-    const res = await fetch(url);
+    const res = await fetch(url, { signal: AbortSignal.timeout(10_000) });
     if (!res.ok) {
       console.warn(`[scrape] npm search failed (${res.status})`);
       return { objects: [] };
     }
-    const data = await res.json() as NpmSearchResult;
-    return data;
+    const data = (await res.json()) as Partial<NpmSearchResult> | null;
+    return { objects: Array.isArray(data?.objects) ? data.objects : [] };
   } catch (err) {
     console.warn("[scrape] npm error:", err);
     return { objects: [] };

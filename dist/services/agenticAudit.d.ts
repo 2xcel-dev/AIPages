@@ -19,6 +19,7 @@ export interface AgenticAuditRequest {
 }
 export interface AgenticAuditResult {
     success: boolean;
+    statusCode?: number;
     utility: "agentic-audit";
     request_id: string;
     trace_summary: {
@@ -30,6 +31,7 @@ export interface AgenticAuditResult {
         within_budget: boolean | null;
         health_score: number;
     };
+    error?: string;
 }
 export declare function auditAgenticWorkflow(req: AgenticAuditRequest): AgenticAuditResult;
 //# sourceMappingURL=agenticAudit.d.ts.map

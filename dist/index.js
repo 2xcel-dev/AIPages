@@ -229,7 +229,9 @@ app.get("/", async (c) => {
     const connectionType = c.req.query("connectionType");
     const pricingModel = c.req.query("pricingModel");
     const capability = c.req.query("capability") ?? c.req.query("cap");
-    const hasSearchParams = Boolean(searchQuery || reliability || connectionType || pricingModel || capability);
+    const limitQuery = c.req.query("limit");
+    const offsetQuery = c.req.query("offset") ?? c.req.query("skip");
+    const hasSearchParams = Boolean(searchQuery || reliability || connectionType || pricingModel || capability || limitQuery || offsetQuery);
     if (format === "md" || format === "markdown" || accept.includes("text/markdown")) {
         const activeStore = await getActiveStore();
         const allTools = await activeStore.list();
@@ -395,8 +397,8 @@ function requireAdminKey(c) {
 app.post("/ingest", async (c) => {
     if (!requireAdminKey(c))
         return c.json({ error: "unauthorized" }, 401);
-    const body = await c.req.json();
-    if (!Array.isArray(body?.tools)) {
+    const body = await c.req.json().catch(() => null);
+    if (!body || typeof body !== "object" || !Array.isArray(body?.tools)) {
         return c.json({ error: "Expected { tools: [...] }" }, 400);
     }
     const activeStore = await getActiveStore();
@@ -452,7 +454,8 @@ app.get("/search", async (c) => {
         }
         return c.json({ query: "", results: [], count: 0 });
     }
-    const limit = Math.min(Number(c.req.query("limit") ?? 10), 50);
+    const rawLimit = Number(c.req.query("limit"));
+    const limit = Math.min(Math.max(1, Number.isFinite(rawLimit) && c.req.query("limit") ? Math.floor(rawLimit) : 10), 50);
     const activeStore = await getActiveStore();
     let results = [];
     try {
@@ -632,10 +635,10 @@ app.post("/api/tools/submit", async (c) => {
     if (!["free", "freemium", "paid"].includes(pricingModel)) {
         return c.json({ error: "Invalid pricingModel. Must be one of: free, freemium, paid" }, 400);
     }
-    if (typeof costPerCall !== "number" || costPerCall < 0) {
+    if (typeof costPerCall !== "number" || !Number.isFinite(costPerCall) || costPerCall < 0) {
         return c.json({ error: "costPerCall must be a non-negative number" }, 400);
     }
-    if (schema && typeof schema !== "object") {
+    if (schema && (typeof schema !== "object" || Array.isArray(schema))) {
         return c.json({ error: "schema must be a JSON Schema object" }, 400);
     }
     // Build the tool document
@@ -762,8 +765,10 @@ export async function handleDirectoryRequest(c, baseUrl = "/", targetStore) {
     const capabilityParam = c.req.query("capability") ?? c.req.query("cap");
     const limitParam = c.req.query("limit");
     const offsetParam = c.req.query("offset") ?? c.req.query("skip");
-    const limit = Math.min(Math.max(1, Number(limitParam ?? 50)), 100);
-    const offset = Math.max(0, Number(offsetParam ?? 0));
+    const parsedLimit = Number(limitParam);
+    const parsedOffset = Number(offsetParam);
+    const limit = Math.min(Math.max(1, Number.isFinite(parsedLimit) && limitParam !== undefined && limitParam !== "" ? Math.floor(parsedLimit) : 50), 100);
+    const offset = Math.max(0, Number.isFinite(parsedOffset) && offsetParam !== undefined && offsetParam !== "" ? Math.floor(parsedOffset) : 0);
     const allStoreTools = await getAllCachedTools(currentStore);
     let tools = allStoreTools;
     // Filter by connection type
@@ -1052,8 +1057,8 @@ app.get("/:filename", async (c, next) => {
     if (filename === "llms-full.txt" || filename === "llms.txt" || filename === "robots.txt") {
         return next();
     }
-    // 1. IndexNow verification key (.txt) - only reflect configured INDEXNOW_KEY
-    const configuredIndexNowKey = process.env.INDEXNOW_KEY?.trim();
+    // 1. IndexNow verification key (.txt) - reflect configured INDEXNOW_KEY or default seoNotifier key
+    const configuredIndexNowKey = process.env.INDEXNOW_KEY?.trim() || "e57cb8c73c4000ea04ba0eb607228cba";
     if (configuredIndexNowKey && filename === `${configuredIndexNowKey}.txt`) {
         c.header("Content-Type", "text/plain; charset=utf-8");
         return c.text(configuredIndexNowKey);
@@ -1564,7 +1569,9 @@ app.get("/assets/*", (c) => {
     const filePath = fs.existsSync(candidate1) ? candidate1 : candidate2;
     const rootAssets = path.resolve(process.cwd(), "assets");
     const distAssets = path.resolve(process.cwd(), "dist", "assets");
-    if (!filePath.startsWith(rootAssets) && !filePath.startsWith(distAssets)) {
+    const inRoot = filePath === rootAssets || filePath.startsWith(rootAssets + path.sep);
+    const inDist = filePath === distAssets || filePath.startsWith(distAssets + path.sep);
+    if (!inRoot && !inDist) {
         return c.text("Forbidden", 403);
     }
     try {

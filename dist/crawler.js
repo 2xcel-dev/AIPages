@@ -252,9 +252,9 @@ export async function discoverCandidates(max) {
         for (const obj of npmResults.objects) {
             const repoUrl = obj.package.links?.repository;
             if (repoUrl && repoUrl.includes("github.com/")) {
-                const match = repoUrl.match(/github\.com\/([^\/]+\/[^\/\.]+)/);
+                const match = repoUrl.match(/github\.com\/([^\/?#]+\/[^\/?#]+)/);
                 if (match && match[1]) {
-                    const repoName = match[1].replace(/\.git$/, "");
+                    const repoName = match[1].replace(/\.git$/i, "").replace(/\/+$/, "");
                     const key = repoName.toLowerCase();
                     if (!seen.has(key)) {
                         seen.add(key);

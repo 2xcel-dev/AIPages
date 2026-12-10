@@ -30,7 +30,7 @@ const MAX_RECURSION_DEPTH = 20;
 const DANGEROUS_KEYS = new Set(["__proto__", "constructor", "prototype"]);
 
 export function sanitizeSchema(req: SchemaSanitizerRequest): SchemaSanitizerResult {
-  const payload = req.data || {};
+  const payload = req?.data;
   const requestId = `req_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
 
   if (typeof payload !== "object" || payload === null || Array.isArray(payload)) {
@@ -48,13 +48,14 @@ export function sanitizeSchema(req: SchemaSanitizerRequest): SchemaSanitizerResu
     };
   }
 
+  const rawMaskFields = Array.isArray(req?.rules?.maskFields) ? req.rules.maskFields : [];
   const maskFields = new Set(
-    (req.rules?.maskFields || []).map((f) =>
-      f.trim().toLowerCase().replace(/[^a-z0-9_]/g, "_"),
-    ),
+    rawMaskFields
+      .filter((f): f is string => typeof f === "string")
+      .map((f) => f.trim().toLowerCase().replace(/[^a-z0-9_]/g, "_")),
   );
-  const stripHtml = req.rules?.stripHtml !== false;
-  const seenObjects = new WeakSet<object>();
+  const stripHtml = req?.rules?.stripHtml !== false;
+  const activeAncestors = new Set<object>([payload]);
 
   const cleanValue = (val: unknown, depth: number): unknown => {
     if (depth > MAX_RECURSION_DEPTH) {
@@ -66,15 +67,27 @@ export function sanitizeSchema(req: SchemaSanitizerRequest): SchemaSanitizerResu
     }
 
     if (Array.isArray(val)) {
-      return val.map((item) => cleanValue(item, depth + 1));
+      if (activeAncestors.has(val)) {
+        return "[Circular Reference]";
+      }
+      activeAncestors.add(val);
+      try {
+        return val.map((item) => cleanValue(item, depth + 1));
+      } finally {
+        activeAncestors.delete(val);
+      }
     }
 
     if (typeof val === "object" && val !== null) {
-      if (seenObjects.has(val)) {
+      if (activeAncestors.has(val)) {
         return "[Circular Reference]";
       }
-      seenObjects.add(val);
-      return cleanObject(val as Record<string, unknown>, depth + 1);
+      activeAncestors.add(val);
+      try {
+        return cleanObject(val as Record<string, unknown>, depth + 1);
+      } finally {
+        activeAncestors.delete(val);
+      }
     }
 
     return val;
@@ -103,7 +116,7 @@ export function sanitizeSchema(req: SchemaSanitizerRequest): SchemaSanitizerResu
         cleaned[sanitizedKey] = cleanValue(val, depth);
       }
     }
-    return cleaned;
+    return { ...cleaned };
   };
 
   try {

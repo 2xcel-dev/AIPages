@@ -28,6 +28,7 @@ async function sendTelegramMessage(text) {
                 text,
                 disable_notification: false,
             }),
+            signal: AbortSignal.timeout(8_000),
         });
         if (!resp.ok) {
             console.error(`[notify] Telegram API error: ${resp.status} ${resp.statusText}`);
