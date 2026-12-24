@@ -19,7 +19,7 @@ describe("buildCdpJwt", () => {
     assert.equal(header.alg, "EdDSA");
     assert.equal(header.kid, "key-123");
     assert.equal(claims.sub, "key-123");
-    assert.equal(claims.uris, "POST api.cdp.coinbase.com/platform/v2/x402/verify");
+    assert.deepEqual(claims.uris, ["POST api.cdp.coinbase.com/platform/v2/x402/verify"]);
     assert.equal(claims.exp - claims.nbf, 120);
     assert.equal(
       cryptoVerify(null, Buffer.from(`${h}.${c}`), publicKey, Buffer.from(s, "base64url")),
