@@ -204,7 +204,7 @@ export const CANONICAL_AUS_TOOLS: Omit<Tool, "embedding" | "updatedAt">[] = [
     namespace: "net.2xcel.aus.sandbox-execution",
     name: "sandbox_execution",
     description:
-      "Agent Utility Service (AUS) Sandbox Execution: Secure, isolated Node.js vm execution sandbox with configurable execution timeouts, strict context isolation, and CPU protection.",
+      "[NON-FUNCTIONAL, disabled, not payable] Agent Utility Service (AUS) Sandbox Execution: Secure, isolated Node.js vm execution sandbox with configurable execution timeouts, strict context isolation, and CPU protection.",
     schema: {
       type: "object",
       properties: {
@@ -228,7 +228,7 @@ export const CANONICAL_AUS_TOOLS: Omit<Tool, "embedding" | "updatedAt">[] = [
     healthStatus: "unknown",
     lastChecked: undefined,
     failureReason: null,
-    status: "active",
+    status: "inactive",
     isFirstParty: true,
     capabilities: ["sandbox-execution", "code-eval", "secure-runtime"],
     pricing: {
@@ -537,7 +537,7 @@ export const CANONICAL_AUS_TOOLS: Omit<Tool, "embedding" | "updatedAt">[] = [
     namespace: "net.2xcel.aus.sandbox-runner",
     name: "sandbox_runner",
     description:
-      "Agent Utility Service (AUS) Secure Micro-VM Code Execution: Isolated multi-runtime micro-VM sandbox supporting Python, TypeScript, and JavaScript with memory bounds, timeouts, and zero-trust sandboxing.",
+      "[NON-FUNCTIONAL, disabled, not payable] Agent Utility Service (AUS) Secure Micro-VM Code Execution: Isolated multi-runtime micro-VM sandbox supporting Python, TypeScript, and JavaScript with memory bounds, timeouts, and zero-trust sandboxing.",
     schema: {
       type: "object",
       properties: {
@@ -579,7 +579,7 @@ export const CANONICAL_AUS_TOOLS: Omit<Tool, "embedding" | "updatedAt">[] = [
     healthStatus: "unknown",
     lastChecked: undefined,
     failureReason: null,
-    status: "active",
+    status: "inactive",
     isFirstParty: true,
     capabilities: ["code-execution", "python-runtime", "typescript", "secure-sandbox"],
     pricing: {
@@ -884,7 +884,7 @@ export const CANONICAL_AUS_TOOLS: Omit<Tool, "embedding" | "updatedAt">[] = [
     capabilities: ["json-repair", "syntax-correction", "data-recovery"],
     pricing: {
       model: "paid",
-      costPerCall: 0.02,
+      costPerCall: 0.1,
     },
     authentication: AUS_AUTH_SPEC,
     rateLimit: AUS_STANDARD_RATE_LIMIT,
