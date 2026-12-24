@@ -268,7 +268,7 @@ export function buildCdpJwt(
     aud: ["cdp_service"],
     nbf: nowSeconds,
     exp: nowSeconds + 120,
-    uris: `${method.toUpperCase()} ${url.host}${url.pathname}`,
+    uris: [`${method.toUpperCase()} ${url.host}${url.pathname}`],
   };
   const signingInput = `${b64url(JSON.stringify(header))}.${b64url(JSON.stringify(claims))}`;
   const signature = cryptoSign(null, Buffer.from(signingInput), privateKey);
