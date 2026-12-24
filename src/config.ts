@@ -71,7 +71,7 @@ geminiApiKey: process.env.GEMINI_API_KEY ?? null,
   x402WalletAddress: optional("X402_WALLET_ADDRESS", "0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C"),
   x402Network: optional("X402_NETWORK", "eip155:8453"),
   x402PriceUsdc: optional("X402_PRICE_USDC", "0.25"),
-  x402FacilitatorUrl: optional("X402_FACILITATOR_URL", "https://x402.org/facilitator"),
+  x402FacilitatorUrl: optional("X402_FACILITATOR_URL", "https://api.cdp.coinbase.com/platform/v2/x402"),
 
   // GitHub scraping (optional - uses unauthenticated API if not set)
   githubToken: process.env.GITHUB_TOKEN ?? null,

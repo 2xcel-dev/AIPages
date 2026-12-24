@@ -22,6 +22,7 @@ export interface AgenticAuditRequest {
 
 export interface AgenticAuditResult {
   success: boolean;
+  statusCode?: number;
   utility: "agentic-audit";
   request_id: string;
   trace_summary: {
@@ -33,12 +34,36 @@ export interface AgenticAuditResult {
     within_budget: boolean | null;
     health_score: number;
   };
+  error?: string;
 }
 
 export function auditAgenticWorkflow(req: AgenticAuditRequest): AgenticAuditResult {
-  const steps = req.steps || [];
-  const budgetLimit = req.budget_limit;
   const requestId = `req_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
+  if (!req || typeof req !== "object" || (req.steps !== undefined && !Array.isArray(req.steps))) {
+    return {
+      success: false,
+      statusCode: 400,
+      utility: "agentic-audit",
+      request_id: requestId,
+      trace_summary: {
+        total_steps: 0,
+        failed_steps: 0,
+        potential_action_loops: 0,
+        cumulative_cost: 0,
+        budget_limit: null,
+        within_budget: null,
+        health_score: 0,
+      },
+      error: "Invalid payload: expected an object with a 'steps' array.",
+    };
+  }
+
+  const rawSteps = req.steps || [];
+  const steps = rawSteps.filter((s): s is WorkflowStep => Boolean(s && typeof s === "object"));
+  const budgetLimit =
+    typeof req.budget_limit === "number" && Number.isFinite(req.budget_limit)
+      ? req.budget_limit
+      : undefined;
 
   let totalExecutionCost = 0;
   let failedSteps = 0;
@@ -46,9 +71,10 @@ export function auditAgenticWorkflow(req: AgenticAuditRequest): AgenticAuditResu
   let potentialLoops = 0;
 
   steps.forEach((step) => {
-    totalExecutionCost += step.cost || 0;
+    const stepCost = Number(step.cost);
+    totalExecutionCost += Number.isFinite(stepCost) ? stepCost : 0;
     if (step.status === "FAILED" || step.error) failedSteps++;
-    if (step.action) {
+    if (typeof step.action === "string" && step.action) {
       loopMap[step.action] = (loopMap[step.action] || 0) + 1;
       if (loopMap[step.action] > 2) potentialLoops++;
     }
@@ -68,7 +94,7 @@ export function auditAgenticWorkflow(req: AgenticAuditRequest): AgenticAuditResu
       failed_steps: failedSteps,
       potential_action_loops: potentialLoops,
       cumulative_cost: Number(totalExecutionCost.toFixed(4)),
-      budget_limit: budgetLimit || null,
+      budget_limit: budgetLimit ?? null,
       within_budget: withinBudget,
       health_score: healthScore,
     },

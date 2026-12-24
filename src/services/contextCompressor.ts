@@ -69,18 +69,19 @@ function extractSalientEntities(text: string): string[] {
  */
 export function compressContext(req: ContextCompressorRequest): ContextCompressorResult {
   const requestId = `req_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
-  const budgetTokens = Math.max(100, Math.min(req.budget_tokens ?? 1500, 32000));
+  const rawBudget = Number(req?.budget_tokens);
+  const budgetTokens = Math.max(100, Math.min(Number.isFinite(rawBudget) && req?.budget_tokens !== undefined ? rawBudget : 1500, 32000));
   const targetChars = budgetTokens * 4;
-  const outputFormat = req.format ?? "facts";
-  const preserveEntities = req.preserve_entities !== false;
+  const outputFormat = req?.format ?? "facts";
+  const preserveEntities = req?.preserve_entities !== false;
 
   let rawString = "";
   let isJsonInput = false;
 
-  if (typeof req.content === "object" && req.content !== null) {
+  if (typeof req?.content === "object" && req?.content !== null) {
     isJsonInput = true;
     rawString = JSON.stringify(req.content, null, 2);
-  } else if (typeof req.content === "string") {
+  } else if (typeof req?.content === "string") {
     rawString = req.content;
   } else {
     return {
@@ -192,7 +193,10 @@ export function compressContext(req: ContextCompressorRequest): ContextCompresso
     // Restore chronological narrative order
     selected.sort((a, b) => a.originalIndex - b.originalIndex);
 
-    if (outputFormat === "facts") {
+    if (selected.length === 0 && rawString.trim().length > 0) {
+      const cap = Math.max(20, targetChars - 16);
+      resultOutput = rawString.trim().slice(0, cap) + "...[truncated]";
+    } else if (outputFormat === "facts") {
       resultOutput = selected.map((s) => `• ${s.sentence}`).join("\n");
     } else {
       resultOutput = selected.map((s) => s.sentence).join(" ");

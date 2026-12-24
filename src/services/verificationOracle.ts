@@ -43,6 +43,22 @@ function safeTimingHashEqual(computed: string, expected: string): boolean {
 
 export function attestVerification(req: VerificationOracleRequest): VerificationOracleResult {
   const requestId = `req_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
+  if (!req || typeof req !== "object" || !("data" in req) || req.data === undefined) {
+    return {
+      success: false,
+      utility: "verification-oracle",
+      request_id: requestId,
+      error: "Missing required 'data' field in payload.",
+    };
+  }
+  if (req.algorithm !== undefined && typeof req.algorithm !== "string") {
+    return {
+      success: false,
+      utility: "verification-oracle",
+      request_id: requestId,
+      error: "Invalid 'algorithm' field: expected a string.",
+    };
+  }
   const rawAlgo = (req.algorithm || "sha256").toLowerCase().trim();
 
   if (!SUPPORTED_ALGORITHMS.has(rawAlgo)) {
@@ -56,9 +72,12 @@ export function attestVerification(req: VerificationOracleRequest): Verification
 
   try {
     const data = req.data;
-    const dataString = typeof data === "object" && data !== null ? JSON.stringify(data) : String(data ?? "");
+    const dataString = typeof data === "object" && data !== null ? JSON.stringify(data) : String(data);
     const computedHash = crypto.createHash(rawAlgo).update(dataString).digest("hex");
-    const matches = req.expected_hash ? safeTimingHashEqual(computedHash, req.expected_hash) : null;
+    const matches =
+      typeof req.expected_hash === "string" && req.expected_hash
+        ? safeTimingHashEqual(computedHash, req.expected_hash)
+        : null;
 
     return {
       success: true,

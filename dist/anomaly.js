@@ -26,7 +26,7 @@ const callers = new Map();
 function state(key) {
     let s = callers.get(key);
     if (!s) {
-        s = { requests: [], errors: [], level: 0, until: 0 };
+        s = { requests: [], errors: [], level: 0, until: 0, lastActiveAt: Date.now() };
         callers.set(key, s);
     }
     return s;
@@ -42,9 +42,11 @@ function prune(list, windowMs, now) {
 /** Quarantine a caller for an escalating duration and return the new status. */
 function quarantine(key, reason) {
     const s = state(key);
+    const now = Date.now();
     const duration = Math.min(QUARANTINE_BASE_MS * Math.pow(2, s.level), QUARANTINE_CAP_MS);
     s.level += 1;
-    s.until = Date.now() + duration;
+    s.until = now + duration;
+    s.lastActiveAt = now;
     s.reason = reason;
     // Reset counters so a fresh start follows the quarantine.
     s.requests = [];
@@ -53,15 +55,20 @@ function quarantine(key, reason) {
     return { quarantined: true, remainingSec: Math.round(duration / 1000), reason };
 }
 /**
- * Check whether a caller is currently quarantined (and clean up expired ones).
+ * Check whether a caller is currently quarantined (preserving sliding-window
+ * history and escalation level when not actively quarantined).
  */
 export function quarantineStatus(key) {
+    if (!key)
+        return { quarantined: false };
     const s = callers.get(key);
-    if (!s)
+    if (!s || s.until === 0)
         return { quarantined: false };
     const now = Date.now();
     if (s.until <= now) {
-        callers.delete(key);
+        s.until = 0;
+        s.reason = undefined;
+        s.lastActiveAt = now;
         return { quarantined: false };
     }
     return { quarantined: true, remainingSec: Math.ceil((s.until - now) / 1000), reason: s.reason };
@@ -71,8 +78,11 @@ export function quarantineStatus(key) {
  * request rate exceeds the burst threshold.
  */
 export function recordRequest(key) {
+    if (!key)
+        return { quarantined: false };
     const s = state(key);
     const now = Date.now();
+    s.lastActiveAt = now;
     prune(s.requests, BURST_WINDOW_MS, now);
     s.requests.push(now);
     if (s.requests.length >= BURST_MAX) {
@@ -85,8 +95,11 @@ export function recordRequest(key) {
  * error-storm quarantine if the error rate exceeds the threshold.
  */
 export function recordError(key) {
+    if (!key)
+        return { quarantined: false };
     const s = state(key);
     const now = Date.now();
+    s.lastActiveAt = now;
     prune(s.errors, ERROR_WINDOW_MS, now);
     s.errors.push(now);
     if (s.errors.length >= ERROR_MAX) {
@@ -99,11 +112,15 @@ export function startAnomalyCleanup(intervalMs = 60_000) {
     const timer = setInterval(() => {
         const now = Date.now();
         for (const [key, s] of callers) {
-            const idle = now - (s.requests[s.requests.length - 1] ?? 0) > 10 * 60_000;
-            if (idle || (s.until > 0 && s.until <= now))
+            if (s.until > now)
+                continue;
+            const idle = now - s.lastActiveAt > 10 * 60_000;
+            if (idle)
                 callers.delete(key);
         }
     }, intervalMs);
+    if (timer.unref)
+        timer.unref();
     return () => clearInterval(timer);
 }
 //# sourceMappingURL=anomaly.js.map

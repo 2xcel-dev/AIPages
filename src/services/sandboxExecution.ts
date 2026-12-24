@@ -44,7 +44,7 @@ const ESCAPE_VECTORS = [
 ];
 
 export function executeInSandbox(req: SandboxExecutionRequest): SandboxExecutionResult {
-  const code = req.code;
+  const code = req?.code;
   const requestId = `req_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
 
   // Fail-closed security lockdown: Node.js `vm` is not a security boundary against

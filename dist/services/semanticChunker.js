@@ -28,7 +28,11 @@ function splitIntoSentences(text) {
 export async function chunkSemanticText(req) {
     const startTime = Date.now();
     const requestId = `req_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
-    const rawText = (req?.text || "").trim();
+    const rawText = typeof req?.text === "string" ? req.text.trim() : "";
+    const rawMax = Number(req?.max_tokens);
+    const resolvedMax = Number.isFinite(rawMax) && req?.max_tokens !== undefined ? rawMax : 500;
+    const rawOverlap = Number(req?.overlap_tokens);
+    const resolvedOverlap = Number.isFinite(rawOverlap) && req?.overlap_tokens !== undefined ? rawOverlap : 50;
     if (!rawText) {
         return {
             success: false,
@@ -37,16 +41,16 @@ export async function chunkSemanticText(req) {
             total_chunks: 0,
             total_tokens: 0,
             total_chars: 0,
-            max_tokens_per_chunk: req?.max_tokens || 500,
-            overlap_tokens: req?.overlap_tokens || 50,
+            max_tokens_per_chunk: resolvedMax,
+            overlap_tokens: resolvedOverlap,
             chunks: [],
             execution_time_ms: Date.now() - startTime,
             chunked_at: new Date().toISOString(),
             error: "Missing required 'text' parameter in payload.",
         };
     }
-    const maxTokens = Math.max(50, Math.min(req?.max_tokens || 500, 4000));
-    const overlapTokens = Math.max(0, Math.min(req?.overlap_tokens || 50, Math.floor(maxTokens / 2)));
+    const maxTokens = Math.max(50, Math.min(resolvedMax, 4000));
+    const overlapTokens = Math.max(0, Math.min(resolvedOverlap, Math.floor(maxTokens / 2)));
     const preserveSentences = req?.preserve_sentences !== false;
     const customMeta = req?.metadata || {};
     const chunks = [];

@@ -32,6 +32,7 @@ async function sendTelegramMessage(text: string): Promise<boolean> {
         text,
         disable_notification: false,
       }),
+      signal: AbortSignal.timeout(8_000),
     });
 
   if (!resp.ok) {

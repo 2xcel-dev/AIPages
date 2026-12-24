@@ -11,28 +11,48 @@
 const TRANSACTIONAL_TRIGGERS = ["buy", "order", "purchase", "discount", "price", "pricing", "cheap", "deal", "coupon", "checkout"];
 const COMMERCIAL_TRIGGERS = ["best", "review", "comparison", "vs", "top", "alternative", "specs", "guide", "pricing plan"];
 const NAVIGATIONAL_TRIGGERS = ["login", "portal", "website", "account", "dashboard", "homepage", "docs", "app"];
+function hasTriggerTerm(text, trigger) {
+    const escaped = trigger.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    return new RegExp(`\\b${escaped}\\b`, "i").test(text);
+}
 /**
  * Analyze search intent and extract entities from query strings.
  */
 export function analyzeSearchIntent(req) {
-    const query = (req.query || "").trim();
+    const query = typeof req?.query === "string" ? req.query.trim() : "";
+    const locale = typeof req?.locale === "string" && req.locale.trim() ? req.locale.trim() : "en-US";
+    if (!query) {
+        return {
+            success: false,
+            statusCode: 400,
+            error: "Missing or empty 'query' string.",
+            query: "",
+            primaryIntent: "informational",
+            intentDistribution: { transactional: 0, commercial: 0, navigational: 0, informational: 0 },
+            confidence: 0,
+            entities: [],
+            keyQuestions: [],
+            semanticTopics: [],
+            locale,
+            analyzedAt: new Date().toISOString(),
+        };
+    }
     const lower = query.toLowerCase();
-    const locale = req.locale || "en-US";
     const words = lower.split(/\s+/).filter(Boolean);
     let transScore = 0;
     let commScore = 0;
     let navScore = 0;
     let infoScore = 0.3; // Default baseline for search
     for (const trigger of TRANSACTIONAL_TRIGGERS) {
-        if (lower.includes(trigger))
+        if (hasTriggerTerm(lower, trigger))
             transScore += 0.4;
     }
     for (const trigger of COMMERCIAL_TRIGGERS) {
-        if (lower.includes(trigger))
+        if (hasTriggerTerm(lower, trigger))
             commScore += 0.35;
     }
     for (const trigger of NAVIGATIONAL_TRIGGERS) {
-        if (lower.includes(trigger))
+        if (hasTriggerTerm(lower, trigger))
             navScore += 0.45;
     }
     // Question words indicate informational intent

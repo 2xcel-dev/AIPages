@@ -69,9 +69,10 @@ export declare class MongoRateStore implements RateLimitStore {
      * read without race conditions.
      */
     increment(key: string, windowMs: number): Promise<number>;
+    private sumActiveWindowCounts;
     /**
      * Get the current request count for `key` within the sliding window.
-     * Counts all active window-bucket documents for this key.
+     * Sums counts across all active window-bucket documents for this key.
      */
     get(key: string, windowMs: number): Promise<number>;
     /**

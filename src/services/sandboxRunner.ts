@@ -49,8 +49,27 @@ const FORBIDDEN_PATTERNS = [
  * Fail-closed until isolated micro-VM container runtime (Firecracker/gVisor) is deployed.
  */
 export async function runInSandbox(req: SandboxRunnerRequest): Promise<SandboxRunnerResult> {
-  const code = req.code || "";
-  const runtime = req.runtime || "typescript";
+  const runtime: SupportedRuntime =
+    req?.runtime === "python" || req?.runtime === "javascript" || req?.runtime === "typescript"
+      ? req.runtime
+      : "typescript";
+  if (!req || typeof req !== "object" || typeof req.code !== "string") {
+    return {
+      success: false,
+      statusCode: 400,
+      status: "error",
+      exitCode: 1,
+      stdout: "",
+      stderr: "Missing or invalid 'code' string in payload.",
+      executionTimeMs: 0,
+      memoryUsedMb: 0,
+      runtime,
+      securityChecksPassed: false,
+      executedAt: new Date().toISOString(),
+      error: "Missing or invalid 'code' string in payload.",
+    };
+  }
+  const code = req.code;
 
   // 1. Static security filter
   for (const pattern of FORBIDDEN_PATTERNS) {

@@ -12,7 +12,7 @@ import { getUnmetSearches, getUnmetSearchByTicket, recordUnmetSearch, updateUnme
 import { tokenBucket } from "../rate-limit.js";
 const router = new Hono();
 export const BASE_ADDRESS_REGEX = /^0x[a-fA-F0-9]{40}$/;
-const PRIVATE_IP_REGEX = /^(127\.|10\.|192\.168\.|169\.254\.|0\.0\.0\.0|localhost|\[::1\])/i;
+const PRIVATE_IP_REGEX = /^(127\.|10\.|192\.168\.|169\.254\.|0\.|localhost$|\[::1\]$|\[::\]$|\[::ffff:|\[fc[0-9a-f]{2}:|\[fd[0-9a-f]{2}:|\[fe[89ab][0-9a-f]:)/i;
 export function isValidCallbackUrl(urlStr) {
     if (typeof urlStr !== "string")
         return false;
@@ -23,11 +23,16 @@ export function isValidCallbackUrl(urlStr) {
         const parsed = new URL(trimmed);
         if (parsed.protocol !== "https:")
             return false;
+        if (parsed.username || parsed.password)
+            return false;
         const hostname = parsed.hostname.toLowerCase();
         if (PRIVATE_IP_REGEX.test(hostname))
             return false;
         // Check 172.16.0.0 – 172.31.255.255 range
         if (/^172\.(1[6-9]|2[0-9]|3[0-1])\./.test(hostname))
+            return false;
+        // Check 100.64.0.0 – 100.127.255.255 (CGNAT)
+        if (/^100\.(6[4-9]|[7-9][0-9]|1[0-1][0-9]|12[0-7])\./.test(hostname))
             return false;
         return true;
     }
@@ -87,7 +92,11 @@ router.post("/demand", async (c) => {
     }
     let body = {};
     try {
-        body = await c.req.json();
+        const raw = await c.req.json();
+        if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+            return c.json({ error: "Invalid JSON payload" }, 400);
+        }
+        body = raw;
     }
     catch {
         return c.json({ error: "Invalid JSON payload" }, 400);
@@ -142,7 +151,11 @@ router.post("/:ticketId/bounty", async (c) => {
     }
     let body = {};
     try {
-        body = await c.req.json();
+        const raw = await c.req.json();
+        if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+            return c.json({ error: "Invalid JSON payload" }, 400);
+        }
+        body = raw;
     }
     catch {
         return c.json({ error: "Invalid JSON payload" }, 400);
@@ -175,7 +188,9 @@ router.post("/:ticketId/bounty", async (c) => {
     if (callbackUrl && !callbacks.includes(callbackUrl)) {
         callbacks.push(callbackUrl);
     }
-    const newStatus = updatedBounty >= 5.0 ? "synthesizing" : ticket.status;
+    const newStatus = updatedBounty >= 5.0 && (ticket.status === "collecting_demand" || !ticket.status)
+        ? "synthesizing"
+        : ticket.status;
     const updated = updateUnmetSearch(ticketId, {
         bountyUsdc: updatedBounty,
         bountyPledgers: pledgers,

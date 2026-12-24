@@ -201,7 +201,8 @@ export async function handleGetTools(c: any, store: ToolStore) {
     }
   }
 
-  const limit = Math.min(Math.max(1, Number(limitParam ?? 20)), 100);
+  const parsedLimit = Number(limitParam);
+  const limit = Math.min(Math.max(1, Number.isFinite(parsedLimit) && limitParam !== undefined && limitParam !== "" ? Math.floor(parsedLimit) : 20), 100);
 
   // Compute pagination offsets
   let page = 1;

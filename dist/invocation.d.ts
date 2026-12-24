@@ -29,6 +29,7 @@ interface InvokeVariables {
     "invoke.agentId": string;
     "invoke.bodyBytes": Uint8Array;
     "invoke.bodyJson": unknown;
+    "invoke.invalidJson": boolean;
     "invoke.contentType": string;
     "invoke.promotedBy": string | null;
 }

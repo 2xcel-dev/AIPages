@@ -84,6 +84,10 @@ export interface ToolStore {
   close(): Promise<void>;
 }
 
+function escapeMongoRegex(raw: string): string {
+  return raw.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
 // ──────────────────── MongoDB Atlas Store ────────────────────
 
 export class MongoToolStore implements ToolStore {
@@ -157,7 +161,7 @@ export class MongoToolStore implements ToolStore {
       query["pricing.model"] = filter.pricingModel;
     }
     if (filter?.capability && filter.capability.trim() && filter.capability !== "all") {
-      const capRegex = { $regex: filter.capability.trim(), $options: "i" };
+      const capRegex = { $regex: escapeMongoRegex(filter.capability.trim()), $options: "i" };
       query.$or = [
         { capabilities: capRegex },
         { name: capRegex },
@@ -166,7 +170,7 @@ export class MongoToolStore implements ToolStore {
       ];
     }
     if (filter?.q && filter.q.trim()) {
-      const regex = { $regex: filter.q.trim(), $options: "i" };
+      const regex = { $regex: escapeMongoRegex(filter.q.trim()), $options: "i" };
       if (query.$or) {
         query.$and = [
           { $or: query.$or },
@@ -236,7 +240,7 @@ export class MongoToolStore implements ToolStore {
     if (filter?.healthStatus) query.healthStatus = filter.healthStatus;
     if (filter?.pricingModel) query["pricing.model"] = filter.pricingModel;
     if (filter?.capability && filter.capability.trim() && filter.capability !== "all") {
-      const capRegex = { $regex: filter.capability.trim(), $options: "i" };
+      const capRegex = { $regex: escapeMongoRegex(filter.capability.trim()), $options: "i" };
       query.$or = [
         { capabilities: capRegex },
         { name: capRegex },
@@ -245,7 +249,7 @@ export class MongoToolStore implements ToolStore {
       ];
     }
     if (filter?.q && filter.q.trim()) {
-      const regex = { $regex: filter.q.trim(), $options: "i" };
+      const regex = { $regex: escapeMongoRegex(filter.q.trim()), $options: "i" };
       if (query.$or) {
         query.$and = [
           { $or: query.$or },
@@ -290,6 +294,9 @@ export class MongoToolStore implements ToolStore {
           connectionType: 1,
           endpointUrl: 1,
           healthStatus: 1,
+          lastChecked: 1,
+          lastCheckedAt: 1,
+          failureReason: 1,
           updatedAt: 1,
           score: { $meta: "vectorSearchScore" },
         },
@@ -389,7 +396,7 @@ export class InMemoryToolStore implements ToolStore {
 
   async upsertMany(tools: Tool[]): Promise<number> {
     for (const tool of tools) {
-      this.tools.set(tool.namespace, tool);
+      await this.upsert(tool);
     }
     return tools.length;
   }
@@ -535,14 +542,16 @@ export class InMemoryToolStore implements ToolStore {
 }
 
 function cosineSimilarity(a: number[], b: number[]): number {
+  const len = Math.min(a.length, b.length);
+  if (len === 0) return 0;
   let dot = 0, normA = 0, normB = 0;
-  for (let i = 0; i < a.length; i++) {
+  for (let i = 0; i < len; i++) {
     dot += a[i] * b[i];
-    normA += a[i] * a[i];
-    normB += b[i] * b[i];
   }
+  for (let i = 0; i < a.length; i++) normA += a[i] * a[i];
+  for (let i = 0; i < b.length; i++) normB += b[i] * b[i];
   const denom = Math.sqrt(normA) * Math.sqrt(normB);
-  return denom === 0 ? 0 : dot / denom;
+  return !Number.isFinite(denom) || denom === 0 ? 0 : dot / denom;
 }
 
 // ──────────────────── Factory ────────────────────

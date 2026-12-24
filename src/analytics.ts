@@ -90,23 +90,28 @@ export function recordUnmetSearch(
       if (!records[normQuery].synthesisThreshold) {
         records[normQuery].synthesisThreshold = 10;
       }
-      if (agentId && !records[normQuery].agentIds.includes(agentId)) {
-        records[normQuery].agentIds.push(agentId);
+      if (cleanAgentId && !records[normQuery].agentIds.includes(cleanAgentId)) {
+        records[normQuery].agentIds.push(cleanAgentId);
         if (records[normQuery].agentIds.length > 20) {
           records[normQuery].agentIds.shift();
         }
       }
       if (callbackUrl) {
+        const cleanCallback = callbackUrl.slice(0, 256);
         records[normQuery].callbackUrls = records[normQuery].callbackUrls || [];
-        if (!records[normQuery].callbackUrls.includes(callbackUrl)) {
-          records[normQuery].callbackUrls.push(callbackUrl);
+        if (!records[normQuery].callbackUrls.includes(cleanCallback)) {
+          records[normQuery].callbackUrls.push(cleanCallback);
         }
       }
-      if (bountyPledge) {
-        records[normQuery].bountyUsdc = (records[normQuery].bountyUsdc || 0) + bountyPledge.amountUsdc;
+      if (bountyPledge && safeBounty > 0) {
+        records[normQuery].bountyUsdc = Math.min(
+          Math.round(((records[normQuery].bountyUsdc || 0) + safeBounty) * 100) / 100,
+          10_000,
+        );
         records[normQuery].bountyPledgers = records[normQuery].bountyPledgers || [];
-        if (!records[normQuery].bountyPledgers.includes(bountyPledge.pledgerAddress)) {
-          records[normQuery].bountyPledgers.push(bountyPledge.pledgerAddress);
+        const cleanPledger = bountyPledge.pledgerAddress.slice(0, 42);
+        if (!records[normQuery].bountyPledgers.includes(cleanPledger)) {
+          records[normQuery].bountyPledgers.push(cleanPledger);
         }
       }
       record = records[normQuery];

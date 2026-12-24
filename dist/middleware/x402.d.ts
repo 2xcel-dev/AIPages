@@ -62,6 +62,23 @@ export declare function getReplayStore(): ReplayStore;
 export declare function resetReplayCache(): Promise<void>;
 type ReceiptGetter = (hash: `0x${string}`) => Promise<any>;
 export declare function setReceiptGetterForTesting(getter: ReceiptGetter | null): void;
+export interface X402FacilitatorVerifyResult {
+    isValid: boolean;
+    invalidReason?: string;
+    payer?: string;
+}
+export interface X402FacilitatorSettleResult {
+    success: boolean;
+    transaction?: string;
+    network?: string;
+    payer?: string;
+    errorReason?: string;
+}
+export interface X402FacilitatorClient {
+    verify(paymentPayload: Record<string, unknown>, paymentRequirements: Record<string, unknown>): Promise<X402FacilitatorVerifyResult>;
+    settle(paymentPayload: Record<string, unknown>, paymentRequirements: Record<string, unknown>): Promise<X402FacilitatorSettleResult>;
+}
+export declare function setFacilitatorClientForTesting(client: X402FacilitatorClient | null): void;
 export declare const x402PaymentMiddleware: MiddlewareHandler;
 export declare const x402Middleware: MiddlewareHandler;
 export {};

@@ -8,8 +8,10 @@ function isValidCoordinate(coord) {
     if (!coord || typeof coord !== "object")
         return false;
     const c = coord;
-    const lat = Number(c.lat);
-    const lng = Number(c.lng);
+    if (typeof c.lat !== "number" || typeof c.lng !== "number")
+        return false;
+    const lat = c.lat;
+    const lng = c.lng;
     return (Number.isFinite(lat) &&
         Number.isFinite(lng) &&
         lat >= -90 &&
@@ -60,7 +62,7 @@ export function verifyGeospatial(req) {
         calculation: {
             distance_km: distanceKm,
             distance_miles: Number((distanceKm * 0.621371).toFixed(3)),
-            geofence_threshold_km: max_radius_km || null,
+            geofence_threshold_km: max_radius_km ?? null,
             within_geofence: withinGeofence,
         },
     };

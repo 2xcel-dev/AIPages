@@ -77,6 +77,9 @@ export async function recoverInvokeSigner(opts: {
   if (!/^0x[0-9a-fA-F]{130}$/.test(signature)) {
     return { ok: false, error: "Invalid X-EIP712-Signature encoding" };
   }
+  if (!Number.isFinite(timestampSec) || timestampSec < 0) {
+    return { ok: false, error: "Invalid timestamp" };
+  }
 
   const bodyHash = await keccak256(bodyBytes); // 0x-prefixed bytes32
 

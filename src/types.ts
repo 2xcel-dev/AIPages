@@ -90,12 +90,13 @@ export function deriveReliability(tool: Partial<Tool>): {
   reliability: ReliabilityIndicator;
 } {
   const lastCheckedDate = tool.lastChecked ?? tool.lastCheckedAt;
-  const lastCheckedIso = lastCheckedDate ? new Date(lastCheckedDate).toISOString() : null;
+  const parsedChecked = lastCheckedDate ? new Date(lastCheckedDate) : null;
+  const checkedMs = parsedChecked ? parsedChecked.getTime() : Number.NaN;
   const healthStatus: HealthStatus = tool.healthStatus ?? "unknown";
   const failureReason = tool.failureReason ?? null;
 
-  // Unchecked / no stored result exists
-  if (!lastCheckedDate || healthStatus === "unknown") {
+  // Unchecked / no valid stored result exists
+  if (!parsedChecked || Number.isNaN(checkedMs) || healthStatus === "unknown") {
     return {
       healthStatus,
       lastCheckedIso: null,
@@ -103,6 +104,8 @@ export function deriveReliability(tool: Partial<Tool>): {
       reliability: "unchecked",
     };
   }
+
+  const lastCheckedIso = parsedChecked.toISOString();
 
   // Failing endpoint
   if (healthStatus === "inactive") {
@@ -115,7 +118,7 @@ export function deriveReliability(tool: Partial<Tool>): {
   }
 
   // Active endpoint: evaluate freshness
-  const ageMs = Date.now() - new Date(lastCheckedDate).getTime();
+  const ageMs = Date.now() - checkedMs;
   const TWENTY_FOUR_HOURS_MS = 24 * 60 * 60 * 1000;
 
   if (ageMs > TWENTY_FOUR_HOURS_MS) {

@@ -28,10 +28,10 @@ export function sanitizeDashes(text) {
 function extractGitHubRepo(url, subfolder) {
     if (!url || !url.includes("github.com/"))
         return {};
-    const match = url.match(/github\.com\/([^\/]+\/[^\/\.]+)/);
+    const match = url.match(/github\.com\/([^\/?#]+\/[^\/?#]+)/);
     if (!match || !match[1])
         return {};
-    const repo = match[1].replace(/\.git$/, "");
+    const repo = match[1].replace(/\.git$/i, "").replace(/\/+$/, "");
     const path = subfolder ? `${subfolder.replace(/^\/+|\/+$/g, "")}/mcp.json` : undefined;
     return { repo, path };
 }

@@ -55,7 +55,7 @@ export async function scrapeGitHub(maxResults = 20) {
             break;
         const url = `https://api.github.com/search/code?q=${encodeURIComponent(q)}&per_page=${Math.min(maxResults, 30)}`;
         try {
-            const res = await fetch(url, { headers });
+            const res = await fetch(url, { headers, signal: AbortSignal.timeout(10_000) });
             if (!res.ok) {
                 console.warn(`[scrape] GitHub search failed (${res.status}) for "${q}"`);
                 continue;
@@ -97,7 +97,7 @@ export async function searchGitHubRepos(query, maxResults = 20) {
         headers["Authorization"] = `Bearer ${config.githubToken}`;
     const url = `https://api.github.com/search/repositories?q=${encodeURIComponent(query)}&per_page=${Math.min(maxResults, 30)}&sort=stars`;
     try {
-        const res = await fetch(url, { headers });
+        const res = await fetch(url, { headers, signal: AbortSignal.timeout(10_000) });
         if (!res.ok) {
             console.warn(`[scrape] repo search failed (${res.status}) for "${query}"`);
             return [];
@@ -128,7 +128,7 @@ export async function fetchRepoInfo(repo) {
         headers["Authorization"] = `Bearer ${config.githubToken}`;
     const url = `https://api.github.com/repos/${repo}`;
     try {
-        const res = await fetch(url, { headers });
+        const res = await fetch(url, { headers, signal: AbortSignal.timeout(10_000) });
         if (!res.ok)
             return null;
         const data = await res.json();
@@ -152,13 +152,13 @@ export async function fetchRepoInfo(repo) {
 export async function scrapeNpm(maxResults = 20) {
     const url = `https://registry.npmjs.org/-/v1/search?text=keywords:mcp+ai-agent-tool&size=${maxResults}`;
     try {
-        const res = await fetch(url);
+        const res = await fetch(url, { signal: AbortSignal.timeout(10_000) });
         if (!res.ok) {
             console.warn(`[scrape] npm search failed (${res.status})`);
             return { objects: [] };
         }
-        const data = await res.json();
-        return data;
+        const data = (await res.json());
+        return { objects: Array.isArray(data?.objects) ? data.objects : [] };
     }
     catch (err) {
         console.warn("[scrape] npm error:", err);

@@ -22,7 +22,16 @@ class FreeTierManager {
     try {
       if (fs.existsSync(STORAGE_FILE)) {
         const raw = JSON.parse(fs.readFileSync(STORAGE_FILE, "utf-8"));
-        this.counts = new Map(Object.entries(raw));
+        if (raw && typeof raw === "object" && !Array.isArray(raw)) {
+          const cleanMap = new Map<string, number>();
+          for (const [k, v] of Object.entries(raw)) {
+            const num = Number(v);
+            if (Number.isFinite(num) && num >= 0) {
+              cleanMap.set(k.toLowerCase().trim(), Math.floor(num));
+            }
+          }
+          this.counts = cleanMap;
+        }
       }
     } catch (e) {
       console.warn("[free-tier] Could not load usage file:", e);

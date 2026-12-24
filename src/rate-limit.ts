@@ -179,32 +179,41 @@ export class MongoRateStore implements RateLimitStore {
       },
     );
 
-    const doc = result?.value as WithId<Document> | null;
+    const rawDoc =
+      result && typeof result === "object" && "value" in result
+        ? (result as any).value
+        : result;
+    const doc = rawDoc as WithId<Document> | null;
     if (!doc) {
       // Fallback — shouldn't happen with upsert, but handle gracefully
       return 1;
     }
 
-    // Now count all active window buckets for this key
+    // Sum `count` across all active window buckets for this key
     const windowStartMs = now - windowMs;
-    const total = await this.coll.countDocuments({
-      key,
-      windowStart: { $gte: windowStartMs },
-    });
-
-    return total;
+    return this.sumActiveWindowCounts(key, windowStartMs);
   }
 
-  /**
-   * Get the current request count for `key` within the sliding window.
-   * Counts all active window-bucket documents for this key.
-   */
-  async get(key: string, windowMs: number): Promise<number> {
-    const windowStartMs = Date.now() - windowMs;
+  private async sumActiveWindowCounts(key: string, windowStartMs: number): Promise<number> {
+    if (typeof (this.coll as any).find === "function") {
+      const docs = await this.coll
+        .find({ key, windowStart: { $gte: windowStartMs } })
+        .toArray();
+      return docs.reduce((acc, d: any) => acc + (Number(d?.count) || 0), 0);
+    }
     return this.coll.countDocuments({
       key,
       windowStart: { $gte: windowStartMs },
     });
+  }
+
+  /**
+   * Get the current request count for `key` within the sliding window.
+   * Sums counts across all active window-bucket documents for this key.
+   */
+  async get(key: string, windowMs: number): Promise<number> {
+    const windowStartMs = Date.now() - windowMs;
+    return this.sumActiveWindowCounts(key, windowStartMs);
   }
 
   /**

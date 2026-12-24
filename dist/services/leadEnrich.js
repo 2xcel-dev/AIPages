@@ -83,6 +83,21 @@ export async function enrichCompanyLead(req) {
             error: fetched.error,
         };
     }
+    if (fetched.status >= 400) {
+        return {
+            success: false,
+            statusCode: fetched.status === 404 ? 404 : 502,
+            domain,
+            name: req?.companyName || domain,
+            description: "",
+            httpStatus: fetched.status,
+            dataSource: "live_http_inspection",
+            technologiesDetected: [],
+            serverHeaders: {},
+            enrichedAt,
+            error: `Upstream domain '${domain}' returned HTTP ${fetched.status}.`,
+        };
+    }
     const $ = cheerio.load(fetched.body);
     const ogSiteName = ($('meta[property="og:site_name"]').attr("content") || "").trim();
     const title = ($("title").first().text() || "").replace(/\s+/g, " ").trim();
