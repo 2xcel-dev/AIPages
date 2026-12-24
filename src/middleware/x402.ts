@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import { createPrivateKey, randomBytes, sign as cryptoSign } from "node:crypto";
 import { Context, Next, MiddlewareHandler } from "hono";
 import type { Collection, Document } from "mongodb";
 import {
@@ -243,14 +244,50 @@ export function setFacilitatorClientForTesting(client: X402FacilitatorClient | n
   customFacilitatorClient = client;
 }
 
-function getFacilitatorHeaders(): Record<string, string> {
+// Coinbase CDP authenticates each request with a short-lived EdDSA JWT signed by the
+// Ed25519 key. The CDP secret is base64 (64 bytes: 32-byte seed + 32-byte public key).
+export function buildCdpJwt(
+  keyId: string,
+  secretBase64: string,
+  method: string,
+  url: URL,
+  nowSeconds: number = Math.floor(Date.now() / 1000),
+): string {
+  const seed = Buffer.from(secretBase64, "base64").subarray(0, 32);
+  if (seed.length !== 32) throw new Error("CDP_API_KEY_SECRET must be a base64 Ed25519 key");
+  const privateKey = createPrivateKey({
+    key: Buffer.concat([Buffer.from("302e020100300506032b657004220420", "hex"), seed]),
+    format: "der",
+    type: "pkcs8",
+  });
+  const b64url = (v: Buffer | string) => Buffer.from(v).toString("base64url");
+  const header = { alg: "EdDSA", kid: keyId, typ: "JWT", nonce: randomBytes(16).toString("hex") };
+  const claims = {
+    sub: keyId,
+    iss: "cdp",
+    aud: ["cdp_service"],
+    nbf: nowSeconds,
+    exp: nowSeconds + 120,
+    uris: `${method.toUpperCase()} ${url.host}${url.pathname}`,
+  };
+  const signingInput = `${b64url(JSON.stringify(header))}.${b64url(JSON.stringify(claims))}`;
+  const signature = cryptoSign(null, Buffer.from(signingInput), privateKey);
+  return `${signingInput}.${b64url(signature)}`;
+}
+
+function getFacilitatorHeaders(method: string, url: URL): Record<string, string> {
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
     "User-Agent": "AIPages-x402-Gateway/2.0",
   };
-  const apiKey = process.env.X402_FACILITATOR_API_KEY || process.env.CDP_API_KEY_SECRET;
-  if (apiKey) {
-    headers["Authorization"] = `Bearer ${apiKey}`;
+  const legacyKey = process.env.X402_FACILITATOR_API_KEY;
+  const cdpSecret = process.env.CDP_API_KEY_SECRET;
+  if (legacyKey) {
+    headers["Authorization"] = `Bearer ${legacyKey}`;
+  } else if (cdpSecret) {
+    const keyId = process.env.CDP_API_KEY_ID;
+    if (!keyId) throw new Error("CDP_API_KEY_ID is required when CDP_API_KEY_SECRET is set");
+    headers["Authorization"] = `Bearer ${buildCdpJwt(keyId, cdpSecret, method, url)}`;
   }
   return headers;
 }
@@ -262,10 +299,11 @@ async function callFacilitatorVerify(
   if (customFacilitatorClient) {
     return customFacilitatorClient.verify(paymentPayload, paymentRequirements);
   }
-  const base = (process.env.X402_FACILITATOR_URL || config.x402FacilitatorUrl || "https://x402.org/facilitator").replace(/\/+$/, "");
-  const res = await fetch(`${base}/verify`, {
+  const base = (process.env.X402_FACILITATOR_URL || config.x402FacilitatorUrl || "https://api.cdp.coinbase.com/platform/v2/x402").replace(/\/+$/, "");
+  const verifyUrl = new URL(`${base}/verify`);
+  const res = await fetch(verifyUrl, {
     method: "POST",
-    headers: getFacilitatorHeaders(),
+    headers: getFacilitatorHeaders("POST", verifyUrl),
     body: JSON.stringify({
       x402Version: Number(paymentPayload.x402Version ?? 2),
       paymentPayload,
@@ -287,10 +325,11 @@ async function callFacilitatorSettle(
   if (customFacilitatorClient) {
     return customFacilitatorClient.settle(paymentPayload, paymentRequirements);
   }
-  const base = (process.env.X402_FACILITATOR_URL || config.x402FacilitatorUrl || "https://x402.org/facilitator").replace(/\/+$/, "");
-  const res = await fetch(`${base}/settle`, {
+  const base = (process.env.X402_FACILITATOR_URL || config.x402FacilitatorUrl || "https://api.cdp.coinbase.com/platform/v2/x402").replace(/\/+$/, "");
+  const settleUrl = new URL(`${base}/settle`);
+  const res = await fetch(settleUrl, {
     method: "POST",
-    headers: getFacilitatorHeaders(),
+    headers: getFacilitatorHeaders("POST", settleUrl),
     body: JSON.stringify({
       x402Version: Number(paymentPayload.x402Version ?? 2),
       paymentPayload,
