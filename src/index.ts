@@ -27,6 +27,7 @@ import { cors } from "hono/cors";
 import { compress } from "hono/compress";
 import { serve } from "@hono/node-server";
 import { config } from "./config.js";
+import { startHealthCheckSchedule } from "./health-check-job.js";
 import { createStore, isHidden, type ToolStore, type RawToolManifest } from "./db.js";
 import { embed } from "./embedding.js";
 import { ingestManifests, scrapeGitHub, scrapeNpm, type GitHubSearchItem, type NpmSearchObject } from "./scraper.js";
@@ -68,7 +69,6 @@ import { CANONICAL_AUS_TOOLS, normalizeScrapedTool, type RawScrapedTool } from "
 import { assertValidFirstPartyTools, validateToolRecord } from "./validation/toolValidator.js";
 import { handleGetTools, formatToolRecord } from "./api/tools.js";
 import { handleSyndicationFeed } from "./api/syndication.js";
-import { startHealthCheckSchedule } from "./health-check-job.js";
 export { formatToolRecord };
 export const app = new Hono();
 
