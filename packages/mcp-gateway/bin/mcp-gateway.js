@@ -32,12 +32,7 @@ const CANONICAL_TOOLS_FALLBACK = [
   { namespace: "net.2xcel.aus.serp-intent", name: "serp_intent", description: "Search intent classification and query entity extraction", pricing: "$0.08 USDC", endpoint: `${AIPAGES_BASE_URL}/tool/net.2xcel.aus.serp-intent` },
   { namespace: "net.2xcel.aus.geospatial-verifier", name: "geospatial_verifier", description: "Haversine distance calculation and geofence boundary checks", pricing: "$0.10 USDC", endpoint: `${AIPAGES_BASE_URL}/tool/net.2xcel.aus.geospatial-verifier` },
   { namespace: "net.2xcel.aus.github-summarizer", name: "github_summarizer", description: "Live GitHub REST API repo/PR analysis and unified diff parser", pricing: "$0.10 USDC", endpoint: `${AIPAGES_BASE_URL}/tool/net.2xcel.aus.github-summarizer` },
-  { namespace: "net.2xcel.aus.lead-enrich", name: "lead_enrich", description: "Live HTTPS domain inspection for metadata and tech stack detection", pricing: "$0.10 USDC", endpoint: `${AIPAGES_BASE_URL}/tool/net.2xcel.aus.lead-enrich` },
-  { namespace: "net.2xcel.aus.browser-stealth", name: "browser_stealth", description: "Live public web extraction to Markdown, HTML, or JSON", pricing: "$0.15 USDC", endpoint: `${AIPAGES_BASE_URL}/tool/net.2xcel.aus.browser-stealth` },
-  { namespace: "net.2xcel.aus.media-transcoder", name: "media_transcoder", description: "Base64 payload verification, size audit, and SHA-256 hashing", pricing: "$0.15 USDC", endpoint: `${AIPAGES_BASE_URL}/tool/net.2xcel.aus.media-transcoder` },
   { namespace: "net.2xcel.aus.secret-scan", name: "secret_scan", description: "Credential, API key, and private key leak scanner", pricing: "$0.20 USDC", endpoint: `${AIPAGES_BASE_URL}/tool/net.2xcel.aus.secret-scan` },
-  { namespace: "net.2xcel.aus.financial-audit", name: "financial_audit", description: "Batch transaction volume reconciliation and threshold flagging", pricing: "$0.25 USDC", endpoint: `${AIPAGES_BASE_URL}/tool/net.2xcel.aus.financial-audit` },
-  { namespace: "net.2xcel.aus.rugcheck", name: "rugcheck", description: "Live Base Mainnet RPC bytecode, EIP-1967 proxy, and GoPlus audit", pricing: "$0.25 USDC", endpoint: `${AIPAGES_BASE_URL}/tool/net.2xcel.aus.rugcheck` },
   { namespace: "net.2xcel.aus.agentic-audit", name: "agentic_audit", description: "Autonomous workflow trace auditing, loop detection, and spend check", pricing: "$0.35 USDC", endpoint: `${AIPAGES_BASE_URL}/tool/net.2xcel.aus.agentic-audit` },
 ];
 
@@ -70,7 +65,7 @@ const TOOLS_MANIFEST = [
       properties: {
         namespace: {
           type: "string",
-          description: "Tool namespace or slug (e.g. 'net.2xcel.aus.browser-stealth' or 'browser-stealth').",
+          description: "Tool namespace or slug (e.g. 'net.2xcel.aus.json-repair' or 'json-repair').",
         },
         parameters: {
           type: "object",

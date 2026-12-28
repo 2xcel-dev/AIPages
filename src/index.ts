@@ -1493,7 +1493,7 @@ async function handleA2ARpc(c: any) {
 
     if (skill === "list_directory_tools") {
       const activeStore = await getActiveStore();
-      const all = await activeStore.list();
+      const all = await activeStore.list({ status: "active" });
       return c.json({
         jsonrpc: "2.0",
         id,

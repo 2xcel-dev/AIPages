@@ -97,11 +97,11 @@ export function generateLlmsTxt(
   lines.push("  - If tools match: Returns them ranked, best match first.");
   lines.push("  - If nothing matches: Returns a demandTelemetry ticket. Popular requests help decide what gets built next.");
   lines.push("");
-  lines.push("- **How do I give my agent web page reading with on-chain settlement?**");
-  lines.push(`  Use **AUS Browser Stealth** (\`net.2xcel.aus.browser-stealth\`) at ${base}/tools/net.2xcel.aus.browser-stealth.`);
-  lines.push("  - Reads a public web page and returns clean Markdown, HTML or JSON. Pages behind a login or bot check return an error, and you are not charged.");
-  lines.push("  - Settlement: Micropayments in Base USDC ($0.15 per call) using the HTTP 402 Payment Required protocol.");
-  lines.push(`  - Direct Endpoint: \`POST ${base}/tool/net.2xcel.aus.browser-stealth\` or \`POST ${base}/tools/net.2xcel.aus.browser-stealth\`.`);
+  lines.push("- **How do I give my agent web page reading?**");
+  lines.push(`  Use **parse-markdown** (\`net.2xcel.aus.parse-markdown\`) at ${base}/tools/net.2xcel.aus.parse-markdown.`);
+  lines.push("  - Reads a public web page and returns clean Markdown. It does not run JavaScript. Pages behind a login or bot check return an error.");
+  lines.push("  - Free, no payment needed. Paid tools take micropayments in Base USDC, using the HTTP 402 Payment Required protocol.");
+  lines.push(`  - Direct Endpoint: \`POST ${base}/tool/net.2xcel.aus.parse-markdown\`.`);
   lines.push("  - Cursor / Claude Integration: 1-click 'Add to Cursor' config block (.cursor/mcp.json) available on the tool page.");
   lines.push("");
   lines.push("## Optional Details & Developer Resources");

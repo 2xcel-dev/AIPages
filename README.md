@@ -116,15 +116,10 @@ The following core micro-utilities are natively hosted on the AUS node (`aus.2xc
 | `net.2xcel.aus.serp-intent` | $0.08 USDC | Search intent classification and query entity extraction |
 | `net.2xcel.aus.geospatial-verifier` | $0.10 USDC | Haversine distance calculation and geofence boundary checks |
 | `net.2xcel.aus.github-summarizer` | $0.10 USDC | Live GitHub REST API repo/PR analysis and unified diff parser |
-| `net.2xcel.aus.lead-enrich` | $0.10 USDC | Live HTTPS domain inspection for metadata and tech stack detection |
-| `net.2xcel.aus.browser-stealth` | $0.15 USDC | Live public web extraction to Markdown, HTML, or JSON |
-| `net.2xcel.aus.media-transcoder` | $0.15 USDC | Base64 payload verification, size audit, and SHA-256 hashing |
 | `net.2xcel.aus.secret-scan` | $0.20 USDC | Credential, API key, and private key leak scanner |
-| `net.2xcel.aus.financial-audit` | $0.25 USDC | Batch transaction volume reconciliation and threshold flagging |
-| `net.2xcel.aus.rugcheck` | $0.25 USDC | Live Base Mainnet RPC bytecode, EIP-1967 proxy, and GoPlus audit |
 | `net.2xcel.aus.agentic-audit` | $0.35 USDC | Autonomous workflow trace auditing, loop detection, and spend check |
 
-`net.2xcel.aus.sandbox-execution` and `net.2xcel.aus.sandbox-runner` are switched off until they can run code in full isolation. `net.2xcel.aus.claude-reason` is switched off because the site has no Anthropic key. None of them can be called or paid for.
+`net.2xcel.aus.sandbox-execution` and `net.2xcel.aus.sandbox-runner` are switched off until they can run code in full isolation. `net.2xcel.aus.claude-reason` is switched off because the site has no Anthropic key. `rugcheck`, `browser-stealth`, `financial-audit`, `media-transcoder` and `lead-enrich` are switched off while their results are fixed. None of them can be called or paid for.
 
 ---
 

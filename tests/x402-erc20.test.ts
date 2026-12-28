@@ -561,25 +561,25 @@ describe("Strict x402 Base ERC-20 Payment Middleware", () => {
     }));
 
     try {
-      const res1 = await mainApp.request("http://localhost/api/invoke/net.2xcel.aus.rugcheck", {
+      const res1 = await mainApp.request("http://localhost/api/invoke/net.2xcel.aus.secret-scan", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
           "X-Payment": txHash,
           "X-Agent-ID": "test-paying-agent",
         },
-        body: JSON.stringify({ contractAddress: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913" }),
+        body: JSON.stringify({ content: "nothing secret here" }),
       });
       assert.equal(res1.status, 200, "First valid paid request must succeed without Hono middleware self-collision");
 
-      const res2 = await mainApp.request("http://localhost/api/invoke/net.2xcel.aus.rugcheck", {
+      const res2 = await mainApp.request("http://localhost/api/invoke/net.2xcel.aus.secret-scan", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
           "X-Payment": txHash,
           "X-Agent-ID": "test-paying-agent",
         },
-        body: JSON.stringify({ contractAddress: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913" }),
+        body: JSON.stringify({ content: "nothing secret here" }),
       });
       assert.equal(res2.status, 402, "Second submission of the same txHash must be blocked by replay protection");
     } finally {

@@ -31,15 +31,15 @@ export async function runRevenueGateVerification(): Promise<{
   const hasPrometheus = metricsText.includes("aipages_tools_total") || metricsText.includes("http_requests_total");
   console.log(`[metrics] Prometheus telemetry line format: ${hasPrometheus ? "ACTIVE" : "INACTIVE"}`);
 
-  // 3. Paid Tool x402 Challenge Probe (net.2xcel.aus.browser-stealth)
-  console.log(`[x402] Probing paid engine: net.2xcel.aus.browser-stealth ($0.15 USDC)...`);
-  const paidRes = await app.request("http://localhost/tool/net.2xcel.aus.browser-stealth", {
+  // 3. Paid Tool x402 Challenge Probe (net.2xcel.aus.json-repair)
+  console.log(`[x402] Probing paid engine: net.2xcel.aus.json-repair ($0.10 USDC)...`);
+  const paidRes = await app.request("http://localhost/tool/net.2xcel.aus.json-repair", {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
       "x-agent-id": "agent-verification-alpha",
     },
-    body: JSON.stringify({ url: "https://example.com" }),
+    body: JSON.stringify({ json_string: "{a:1}" }),
   });
 
   const paidChallenge = paidRes.status === 402;

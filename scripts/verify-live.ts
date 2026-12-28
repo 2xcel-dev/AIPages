@@ -537,8 +537,8 @@ export async function runLiveSmokeTests(
   );
 
   for (const paidTool of [
-    { slug: "net.2xcel.aus.browser-stealth", body: { url: "https://example.com", extractMode: "markdown" } },
-    { slug: "net.2xcel.aus.rugcheck", body: { contractAddress: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913" } },
+    { slug: "net.2xcel.aus.json-repair", body: { json_string: "{a:1}" } },
+    { slug: "net.2xcel.aus.secret-scan", body: { content: "nothing secret here" } },
   ]) {
     results.push(
       await (async (): Promise<LiveCheckResult> => {

@@ -127,29 +127,23 @@ describe("Observability & Operational Recommendations", () => {
       assert.equal(body.result.data.secret_key, "********");
     });
 
-    it("routes POST /tools/financial-audit directly for legacy client compatibility", async () => {
-      const res = await app.request("/tools/financial-audit", {
+    it("routes POST /tools/schema-sanitizer directly for legacy client compatibility", async () => {
+      const res = await app.request("/tools/schema-sanitizer", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
           "X-Agent-ID": "direct-agent",
         },
         body: JSON.stringify({
-          transactions: [
-            { id: "tx_101", amount: 2500 },
-            { id: "tx_102", amount: 15000 },
-          ],
-          threshold: 10000,
+          data: { a: 1 },
         }),
       });
 
       assert.equal(res.status, 200);
       const body = (await res.json()) as any;
       assert.equal(body.status, "success");
-      assert.equal(body.toolNamespace, "net.2xcel.aus.financial-audit");
+      assert.equal(body.toolNamespace, "net.2xcel.aus.schema-sanitizer");
       assert.ok(body.result);
-      assert.equal(body.result.audit_summary.total_volume, 17500);
-      assert.equal(body.result.audit_summary.flagged_transactions, 1);
     });
 
     it("returns 404 for non-existent tool slug", async () => {

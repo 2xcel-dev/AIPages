@@ -10,6 +10,11 @@ const DISABLED = new Set([
   "net.2xcel.aus.sandbox-execution",
   "net.2xcel.aus.sandbox-runner",
   "net.2xcel.aus.claude-reason",
+  "net.2xcel.aus.financial-audit",
+  "net.2xcel.aus.media-transcoder",
+  "net.2xcel.aus.rugcheck",
+  "net.2xcel.aus.lead-enrich",
+  "net.2xcel.aus.browser-stealth",
 ]);
 const TREASURY = "0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b";
 const USDC = "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913";

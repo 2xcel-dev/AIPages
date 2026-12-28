@@ -186,5 +186,15 @@ test("x402 Ecosystem Discovery & Facilitator Distribution Endpoints", async (t) 
     assert.equal(taskJson.jsonrpc, "2.0");
     assert.equal(taskJson.result.status, "COMPLETED");
     assert.ok(taskJson.result.output.matches.length > 0);
+
+    // 4. tasks.send (list_directory_tools) leaves out switched-off tools
+    const listRes = await app.request("/api/a2a", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ jsonrpc: "2.0", id: "4", method: "tasks.send", params: { skill: "list_directory_tools" } }),
+    });
+    const names = (await listRes.json()).result.output.tools.map((t: any) => t.namespace);
+    assert.ok(names.includes("net.2xcel.aus.json-repair"));
+    assert.ok(!names.includes("net.2xcel.aus.rugcheck"));
   });
 });

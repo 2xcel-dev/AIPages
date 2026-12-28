@@ -144,7 +144,7 @@ describe("Unified MCP Proxy Gateway (@aipages/mcp-gateway)", () => {
     const server = createServer((_req, res) => {
       res.setHeader("Content-Type", "application/json");
       res.end(JSON.stringify({ results: [
-        { namespace: "net.2xcel.aus.rugcheck", name: "rugcheck" },
+        { namespace: "net.2xcel.aus.secret-scan", name: "secret_scan" },
         { namespace: "net.2xcel.aus.gas-optimizer", name: "gas_optimizer" },
         { namespace: "example.unknown", name: "unknown" },
       ] }));
@@ -156,7 +156,7 @@ describe("Unified MCP Proxy Gateway (@aipages/mcp-gateway)", () => {
         { AIPAGES_BASE_URL: `http://127.0.0.1:${(server.address() as AddressInfo).port}` },
       );
       const prices = JSON.parse(res.result.content[0].text).tools.map((t: any) => t.pricing);
-      assert.equal(prices[0], "$0.25 USDC");
+      assert.equal(prices[0], "$0.20 USDC");
       assert.equal(prices[1], "Free ($0.00)");
       assert.match(prices[2], /^Not listed/);
     } finally {

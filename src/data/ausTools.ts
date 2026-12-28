@@ -64,7 +64,7 @@ export const CANONICAL_AUS_TOOLS: Omit<Tool, "embedding" | "updatedAt">[] = [
     namespace: "net.2xcel.aus.financial-audit",
     name: "financial_audit",
     description:
-      "Agent Utility Service (AUS) Financial Audit: Batch transaction ledger reconciliation, volume computation, risk scoring, and anomaly detection for autonomous agent cashflows.",
+      "[NON-FUNCTIONAL, disabled, not payable] Agent Utility Service (AUS) Financial Audit: Batch transaction ledger reconciliation, volume computation, risk scoring, and anomaly detection for autonomous agent cashflows.",
     schema: {
       type: "object",
       properties: {
@@ -95,7 +95,7 @@ export const CANONICAL_AUS_TOOLS: Omit<Tool, "embedding" | "updatedAt">[] = [
     healthStatus: "unknown",
     lastChecked: undefined,
     failureReason: null,
-    status: "active",
+    status: "inactive",
     isFirstParty: true,
     capabilities: ["financial-audit", "ledger-verification", "compliance"],
     pricing: {
@@ -286,7 +286,7 @@ export const CANONICAL_AUS_TOOLS: Omit<Tool, "embedding" | "updatedAt">[] = [
     namespace: "net.2xcel.aus.media-transcoder",
     name: "media_transcoder",
     description:
-      "Agent Utility Service (AUS) Media Transcoder: MIME format analysis, byte size verification, payload hashing, and base64/URI media inspection.",
+      "[NON-FUNCTIONAL, disabled, not payable] Agent Utility Service (AUS) Media Transcoder: MIME format analysis, byte size verification, payload hashing, and base64/URI media inspection.",
     schema: {
       type: "object",
       properties: {
@@ -302,7 +302,7 @@ export const CANONICAL_AUS_TOOLS: Omit<Tool, "embedding" | "updatedAt">[] = [
     healthStatus: "unknown",
     lastChecked: undefined,
     failureReason: null,
-    status: "active",
+    status: "inactive",
     isFirstParty: true,
     capabilities: ["media-transcoder", "format-conversion", "asset-optimization"],
     pricing: {
@@ -450,7 +450,7 @@ export const CANONICAL_AUS_TOOLS: Omit<Tool, "embedding" | "updatedAt">[] = [
     namespace: "net.2xcel.aus.rugcheck",
     name: "rugcheck",
     description:
-      "Agent Utility Service (AUS) EVM Smart Contract Risk Auditor: Scans EVM contract bytecode and interfaces for honeypots, hidden mint privileges, malicious proxies, and liquidity locks on Base.",
+      "[NON-FUNCTIONAL, disabled, not payable] Agent Utility Service (AUS) EVM Smart Contract Risk Auditor: Scans EVM contract bytecode and interfaces for honeypots, hidden mint privileges, malicious proxies, and liquidity locks on Base.",
     schema: {
       type: "object",
       properties: {
@@ -465,7 +465,7 @@ export const CANONICAL_AUS_TOOLS: Omit<Tool, "embedding" | "updatedAt">[] = [
     healthStatus: "unknown",
     lastChecked: undefined,
     failureReason: null,
-    status: "active",
+    status: "inactive",
     isFirstParty: true,
     capabilities: ["smart-contract", "security-audit", "base-network", "risk-scoring"],
     pricing: {
@@ -652,7 +652,7 @@ export const CANONICAL_AUS_TOOLS: Omit<Tool, "embedding" | "updatedAt">[] = [
     namespace: "net.2xcel.aus.lead-enrich",
     name: "lead_enrich",
     description:
-      "Agent Utility Service (AUS) Firmographic Lead Profiler: Extracts company size, revenue tier, tech stack telemetry, headquarters location, and decision-maker profiles from domains.",
+      "[NON-FUNCTIONAL, disabled, not payable] Agent Utility Service (AUS) Firmographic Lead Profiler: Extracts company size, revenue tier, tech stack telemetry, headquarters location, and decision-maker profiles from domains.",
     schema: {
       type: "object",
       properties: {
@@ -682,7 +682,7 @@ export const CANONICAL_AUS_TOOLS: Omit<Tool, "embedding" | "updatedAt">[] = [
     healthStatus: "unknown",
     lastChecked: undefined,
     failureReason: null,
-    status: "active",
+    status: "inactive",
     isFirstParty: true,
     capabilities: ["lead-enrichment", "firmographics", "crm-automation", "contact-intelligence"],
     pricing: {
@@ -704,7 +704,7 @@ export const CANONICAL_AUS_TOOLS: Omit<Tool, "embedding" | "updatedAt">[] = [
     namespace: "net.2xcel.aus.browser-stealth",
     name: "browser_stealth",
     description:
-      "Agent Utility Service (AUS) Browser Stealth: Headless anti-bot cloud extraction for autonomous agents. Bypasses Cloudflare, DataDome, and CAPTCHA browser fingerprints, extracts clean DOM/Markdown, and returns structured data.",
+      "[NON-FUNCTIONAL, disabled, not payable] Agent Utility Service (AUS) Browser Stealth: Headless anti-bot cloud extraction for autonomous agents. Bypasses Cloudflare, DataDome, and CAPTCHA browser fingerprints, extracts clean DOM/Markdown, and returns structured data.",
     schema: {
       type: "object",
       properties: {
@@ -736,7 +736,7 @@ export const CANONICAL_AUS_TOOLS: Omit<Tool, "embedding" | "updatedAt">[] = [
     healthStatus: "unknown",
     lastChecked: undefined,
     failureReason: null,
-    status: "active",
+    status: "inactive",
     isFirstParty: true,
     capabilities: ["stealth-scraping", "anti-bot-bypass", "headless-extraction", "web-scraping"],
     pricing: {

@@ -100,7 +100,7 @@ describe("Outbound Autonomous Prospecting Loop (scripts/mcp-outreach.ts)", () =>
       assert.ok(snippet.body.includes("Base L2 USDC micro-payments"), "Must mention Base L2 micro-payments");
       assert.ok(snippet.body.includes("x402 standard"), "Must reference x402 standard");
       assert.ok(snippet.body.includes(snippet.referralCode), "Must embed referral code");
-      assert.ok(snippet.body.includes("Browser Stealth Cloud"), "Must list canonical upstream tools");
+      assert.ok(snippet.body.includes("JSON Repair"), "Must list canonical upstream tools");
       assert.ok(snippet.body.includes("claude_desktop_config.json"), "Must provide Claude Desktop integration");
     });
 

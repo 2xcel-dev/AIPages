@@ -66,8 +66,8 @@ describe("Interactive Tool Sandbox Playground (/playground)", () => {
     assert.ok(freeHtml.includes("eth_getTransactionReceipt"), "Must poll for block confirmation before executing");
     assert.match(freeHtml, /id="btn-wallet-pay"[^>]*style="display: none;"/, "Wallet pay button must be hidden on free tools");
 
-    const paidRes = await app.request("/playground?tool=net.2xcel.aus.rugcheck");
+    const paidRes = await app.request("/playground?tool=net.2xcel.aus.secret-scan");
     const paidHtml = await paidRes.text();
-    assert.ok(paidHtml.includes("($0.25 USDC)"), "Wallet pay button must display selected paid tool's exact price");
+    assert.ok(paidHtml.includes("($0.20 USDC)"), "Wallet pay button must display selected paid tool's exact price");
   });
 });

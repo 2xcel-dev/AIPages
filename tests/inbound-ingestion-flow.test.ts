@@ -17,30 +17,30 @@ describe("Inbound Ingestion & Autonomous Agent Workflow Loop", () => {
   });
 
   describe("Stage 1: LLM Discovery via llms.txt & Automated Syndication", () => {
-    it("GET /llms.txt surfaces web page reading with on-chain Base USDC settlement", async () => {
+    it("GET /llms.txt surfaces web page reading", async () => {
       const res = await app.request("http://localhost/llms.txt");
       assert.equal(res.status, 200);
       assert.ok(res.headers.get("content-type")?.includes("text/markdown"));
 
       const text = await res.text();
-      assert.ok(text.includes("net.2xcel.aus.browser-stealth"));
-      assert.ok(text.includes("web page reading with on-chain settlement"));
+      assert.ok(text.includes("net.2xcel.aus.parse-markdown"));
+      assert.ok(text.includes("web page reading?"));
       for (const claim of ["@aipages/worker", "Agent Forge", "0-Friction"]) assert.ok(!text.includes(claim), claim);
-      assert.ok(text.includes("https://aipages.tech/tools/net.2xcel.aus.browser-stealth"));
+      assert.ok(text.includes("https://aipages.tech/tools/net.2xcel.aus.parse-markdown"));
       assert.ok(text.includes("Base USDC"));
       assert.ok(text.includes(".cursor/mcp.json"));
     });
   });
 
-  describe("Stage 2: User Lands on Tool Landing Page (/tools/net.2xcel.aus.browser-stealth)", () => {
+  describe("Stage 2: User Lands on Tool Landing Page (/tools/net.2xcel.aus.json-repair)", () => {
     it("renders tool detail page with app setup and an honest test console", async () => {
-      const res = await app.request("http://localhost/tools/net.2xcel.aus.browser-stealth");
+      const res = await app.request("http://localhost/tools/net.2xcel.aus.json-repair");
       assert.equal(res.status, 200);
       assert.ok(res.headers.get("content-type")?.includes("text/html"));
 
       const html = await res.text();
       // Setup pop-up with a copy button for each AI app
-      assert.ok(html.includes("browser_stealth") || html.includes("browser-stealth"));
+      assert.ok(html.includes("json_repair"));
       assert.ok(html.includes("Add to your AI app"));
       assert.ok(html.includes("copyAgentModalSnippet('claude', this)"));
       assert.ok(html.includes("copyAgentModalSnippet('cursor', this)"));
@@ -68,8 +68,8 @@ describe("Inbound Ingestion & Autonomous Agent Workflow Loop", () => {
       assert.ok(html.includes("@aipages/mcp"));
     });
 
-    it("GET /tool/net.2xcel.aus.browser-stealth alias also serves full responsive page", async () => {
-      const res = await app.request("http://localhost/tool/net.2xcel.aus.browser-stealth");
+    it("GET /tool/net.2xcel.aus.json-repair alias also serves full responsive page", async () => {
+      const res = await app.request("http://localhost/tool/net.2xcel.aus.json-repair");
       assert.equal(res.status, 200);
       const html = await res.text();
       assert.ok(html.includes("Add to your AI app"));
@@ -97,14 +97,14 @@ describe("Inbound Ingestion & Autonomous Agent Workflow Loop", () => {
       assert.ok(freeData.fee.note.includes("Playground test execution"));
 
       // Paid tools must NOT be bypassed for free via x-playground-test: true
-      const paidRes = await app.request("http://localhost/tool/net.2xcel.aus.browser-stealth", {
+      const paidRes = await app.request("http://localhost/tool/net.2xcel.aus.json-repair", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
           "x-playground-test": "true",
           "x-agent-id": "browser-playground",
         },
-        body: JSON.stringify({ url: "https://news.ycombinator.com" }),
+        body: JSON.stringify({ json_string: "{a:1}" }),
       });
       assert.equal(paidRes.status, 402);
     });
@@ -112,13 +112,9 @@ describe("Inbound Ingestion & Autonomous Agent Workflow Loop", () => {
 
   describe("Stage 4: Production Base USDC Settlement Gate (x402)", () => {
     it("returns 402 Payment Required when executing in production mode without payment header", async () => {
-      const payload = {
-        url: "https://news.ycombinator.com",
-        renderJs: true,
-        extractMode: "markdown",
-      };
+      const payload = { json_string: "{a:1}" };
 
-      const res = await app.request("http://localhost/tool/net.2xcel.aus.browser-stealth", {
+      const res = await app.request("http://localhost/tool/net.2xcel.aus.json-repair", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

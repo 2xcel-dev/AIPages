@@ -135,10 +135,8 @@ Building and operating standalone MCP servers often requires managing complex in
              ▼
 ┌────────────────────────────────────────────────────────┐
 │ AIPages Upstream Execution Engine (https://aipages.tech)│
-│  ├─ Browser Stealth Cloud (Headless Anti-Bot)          │
-│  ├─ Schema Sanitizer (AST & Prototype Defense)         │
-│  ├─ Financial Audit Oracle (Cryptographic Validation)  │
-│  └─ Multimodal Media Transcoder (Fast Compression)     │
+│  ├─ JSON Repair (Fixes Broken or Cut-Off JSON)         │
+│  └─ Schema Sanitizer (AST & Prototype Defense)         │
 └────────────────────────────┬───────────────────────────┘
                              │ Base L2 USDC Settlement
                              ▼
@@ -216,10 +214,8 @@ Before adding to production, test live payloads directly in your browser. Every 
 
 | Canonical Upstream Engine | Live Playground Console | Settlement | Execution Capability |
 |---|---|---|---|
-| Browser Stealth Cloud | [Test in Browser](https://aipages.tech/tools/net.2xcel.aus.browser-stealth?ref=${encodeURIComponent(referralCode)}#test-console) | $0.15 USDC | Headless anti-bot extraction & clean markdown rendering |
+| JSON Repair | [Test in Browser](https://aipages.tech/tools/net.2xcel.aus.json-repair?ref=${encodeURIComponent(referralCode)}#test-console) | $0.10 USDC | Repairs broken or cut-off JSON |
 | Schema Sanitizer | [Test in Browser](https://aipages.tech/tools/net.2xcel.aus.schema-sanitizer?ref=${encodeURIComponent(referralCode)}#test-console) | Free / $0.002 | XSS, AST injection & prototype pollution neutralization |
-| Financial Audit Oracle | [Test in Browser](https://aipages.tech/tools/net.2xcel.aus.financial-audit?ref=${encodeURIComponent(referralCode)}#test-console) | $0.25 USDC | Cryptographic ledger validation & balance checks |
-| Media Transcoder | [Test in Browser](https://aipages.tech/tools/net.2xcel.aus.media-transcoder?ref=${encodeURIComponent(referralCode)}#test-console) | $0.10 USDC | Multimodal audio/image compression & base64 ops |
 
 ---
 
