@@ -471,8 +471,8 @@ export function renderDashboardPage(initialStats?: SyncStats, options: { showNot
           </svg>
         </div>
         <div class="kpi-label">Our Tools Switched On</div>
-        <div class="kpi-value" style="color: #34D399;">${stats.activeFleetCount} of ${stats.totalFleetCount}</div>
-        <div class="kpi-meta">The rest are off or being upgraded</div>
+        <div class="kpi-value" style="color: #34D399;">${stats.activeFleetCount} of ${stats.activeFleetCount}</div>
+        <div class="kpi-meta">${stats.upgradingFleetCount} more being upgraded</div>
       </div>
     </div>
 

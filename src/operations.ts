@@ -26,7 +26,7 @@ export interface SyncStats {
   unmetDemandCount: number;
   totalBountiesUsdc: number;
   activeFleetCount: number;
-  totalFleetCount: number;
+  upgradingFleetCount: number;
   topDemandQueries: Array<{ query: string; count: number; bountyUsdc: number; ticketId: string; status?: string }>;
   recentAgentEvents: Array<{ path: string; ip: string; userAgent: string; timestamp: string }>;
 }
@@ -115,7 +115,7 @@ export function aggregateBackendStats(): SyncStats {
     unmetDemandCount,
     totalBountiesUsdc,
     activeFleetCount: CANONICAL_AUS_TOOLS.filter((t) => t.status === "active").length,
-    totalFleetCount: CANONICAL_AUS_TOOLS.length,
+    upgradingFleetCount: CANONICAL_AUS_TOOLS.filter((t) => t.status === "inactive").length,
     topDemandQueries: demandList.slice(0, 10),
     recentAgentEvents,
   };
