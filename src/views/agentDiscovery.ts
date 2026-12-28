@@ -1139,6 +1139,7 @@ export function generateRobotsTxt(
     `# LLM Summary Manifest: ${base}/llms.txt`,
     `# LLM Full Reference & Schemas: ${base}/llms-full.txt`,
     `# MCP Server Manifest: ${base}/mcp.json`,
+    `# Connect over MCP (streamable HTTP, nothing to install): ${base}/mcp`,
     `# x402 & Coinbase Bazaar Manifest: ${base}/.well-known/x402.json`,
     `# A2A Agent Card Manifest: ${base}/.well-known/agent.json`,
     `# WebMCP Actions Inventory: ${base}/mcp-actions.json`,
