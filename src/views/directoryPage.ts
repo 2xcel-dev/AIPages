@@ -351,7 +351,7 @@ function renderHome(ours: Tool[], total: number, searchForm: string, rows: (list
   const shown = ours.slice(0, 9);
   const example = ours.find((t) => !isFree(t));
   return `<div class="wrap hero" id="top">
-      <h1>Find the <em>right tool.</em><br>Pay only if it <em>works.</em></h1>
+      <h1>Find the <em>right tool.</em><br>Know it <em>works.</em></h1>
       <div class="hero-low">
         <div>
           ${searchForm}
