@@ -63,7 +63,7 @@ export function formatToolRecord(tool: Tool) {
     schemaSource: tool.schemaSource ?? null,
     isFirstParty,
     capabilities: tool.capabilities ?? [],
-    rateLimit: tool.rateLimit ?? (isFirstParty ? "100 requests per 60 seconds per IP" : null),
+    rateLimit: tool.rateLimit ?? (isFirstParty ? "60 requests per 60 seconds per caller" : null),
     authentication: tool.authentication ?? (isFirstParty ? "x402 payment protocol" : null),
     protocolDetails: tool.protocolDetails ?? null,
   };

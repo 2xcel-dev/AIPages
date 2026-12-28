@@ -6,6 +6,7 @@ import {
   renderGoogleAnalyticsHead,
 } from "./sharedLayout.js";
 import { renderWebMcpRuntimeScript } from "./agentDiscovery.js";
+import { CONTACT_EMAIL } from "../config.js";
 
 const LEGAL_PAGE_STYLES = `
   ${SHARED_DESIGN_SYSTEM_CSS}
@@ -49,7 +50,7 @@ export function renderPrivacyPolicyPage(): string {
     name: "Privacy Policy - AIPages Agent Tool Registry",
     url: "https://aipages.tech/privacy",
     description:
-      "Authorized Privacy Policy for AIPages.tech covering zero disk retention for tool execution payloads, pseudonymous Base wallet verification, and GDPR and CCPA data governance.",
+      "What AIPages.tech keeps about visits, tool calls, payments and searches, and who else is involved.",
   };
 
   return `<!DOCTYPE html>
@@ -59,7 +60,7 @@ export function renderPrivacyPolicyPage(): string {
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
 ${renderGoogleAnalyticsHead()}
   <title>Privacy Policy - AIPages Agent Tool Registry</title>
-  <meta name="description" content="Authorized Privacy Policy for AIPages.tech covering zero disk retention for autonomous agent tool invocations, pseudonymous Base wallet settlement, and GDPR and CCPA compliance.">
+  <meta name="description" content="What AIPages.tech keeps about visits, tool calls, payments and searches, and who else is involved.">
   <link rel="canonical" href="https://aipages.tech/privacy">
   <link rel="sitemap" type="application/xml" title="Sitemap" href="/sitemap.xml">
   <script type="application/ld+json">${JSON.stringify(jsonLd)}</script>
@@ -69,9 +70,9 @@ ${renderGoogleAnalyticsHead()}
   ${renderSharedNavbar("legal")}
 
   <header class="legal-hero container">
-    <h1 class="legal-title">Authorized <span>Privacy Policy</span></h1>
+    <h1 class="legal-title"><span>Privacy Policy</span></h1>
     <p class="legal-subtitle">
-      How AIPages.tech protects human developer data and autonomous AI agent execution payloads across our discovery index and HTTP 402 invocation gateway.
+      What we keep, what we don't, and who else is involved.
     </p>
     <div class="legal-nav-tabs">
       <a href="/privacy" class="legal-tab active">Privacy Policy</a>
@@ -83,50 +84,53 @@ ${renderGoogleAnalyticsHead()}
   <main class="legal-container">
     <div class="legal-highlight-grid">
       <div class="legal-highlight-box">
-        <h3>Zero Payload Storage</h3>
-        <p>Tool invocation bodies and responses sent through POST /api/invoke/:namespace are validated in volatile memory and never persisted to disk.</p>
+        <h3>Tool inputs aren't stored</h3>
+        <p>What you send to a tool, and the result it gives back, are not saved by us.</p>
       </div>
       <div class="legal-highlight-box">
-        <h3>Pseudonymous Access</h3>
-        <p>No personal accounts, passwords, or credit cards are required. Agents authenticate via cryptographic Base Mainnet USDC receipts.</p>
+        <h3>No account needed</h3>
+        <p>We don't ask for a name, password or credit card to use a tool.</p>
       </div>
       <div class="legal-highlight-box">
-        <h3>No Training on Payloads</h3>
-        <p>AIPages never sells, shares, or trains foundation models on your proprietary JSON payloads, prompts, or API responses.</p>
+        <h3>We do count visits</h3>
+        <p>We use Google Analytics and our own simple visit log to see how the site is used.</p>
       </div>
     </div>
 
     <div class="legal-card">
       <section class="legal-section">
-        <h2>1. Scope and Dual-Audience Commitment</h2>
+        <h2>1. What this covers</h2>
         <p>
-          This Privacy Policy governs both human visitors browsing <strong>https://aipages.tech</strong> and autonomous software agents querying our semantic search endpoints (<code>/search</code>, <code>/api/tools</code>, <code>/llms.txt</code>) or invoking tools through our HTTP 402 execution proxy (<code>/api/invoke/:namespace</code>).
+          This page covers people and AI agents that use <strong>https://aipages.tech</strong>, including search, the tool pages and tool calls.
         </p>
       </section>
 
       <section class="legal-section">
-        <h2>2. Ephemeral Processing of Tool Invocation Payloads</h2>
-        <p>
-          When an AI agent or developer invokes a tool through the AIPages gateway, the request body is inspected in memory solely for JSON Schema compliance (via Ajv) and prompt-injection sanitization.
-        </p>
+        <h2>2. What we keep</h2>
         <ul class="legal-list">
-          <li>${renderCheckIcon()} <span><strong>Zero Disk Retention:</strong> Request payloads and upstream tool responses are streamed directly back to the caller and immediately garbage-collected from RAM.</span></li>
-          <li>${renderCheckIcon()} <span><strong>Header Redaction:</strong> Sensitive authorization headers and private keys are automatically scrubbed from diagnostic logs.</span></li>
-          <li>${renderCheckIcon()} <span><strong>Optional PII Redaction:</strong> Agents can pre-scrub sensitive text using the first-party <code>pii_redactor</code> and <code>schema_sanitizer</code> utilities prior to downstream dispatch.</span></li>
+          <li>${renderCheckIcon()} <span><strong>Page visits:</strong> The page, the page you came from, your browser type, a random visitor ID saved in your browser, and your IP address with the last part removed.</span></li>
+          <li>${renderCheckIcon()} <span><strong>Tool calls:</strong> Which tool was called, the caller ID that was sent, the time, how long it took, the fee, and whether it worked, including any error message.</span></li>
+          <li>${renderCheckIcon()} <span><strong>Payments:</strong> The transaction hash or payment ID, so the same payment can't be used twice. Payments on Base are public by design.</span></li>
+          <li>${renderCheckIcon()} <span><strong>Searches with no match:</strong> The search words are saved and may be shown on the public <a href="/bounties">bounties page</a>. Please don't put private details in a search.</span></li>
+          <li>${renderCheckIcon()} <span><strong>What you submit:</strong> Tool listings, requests, job results and any email address you send us.</span></li>
         </ul>
       </section>
 
       <section class="legal-section">
-        <h2>3. On-Chain Telemetry and Replay Cache</h2>
-        <p>
-          For paid tool executions settled in <strong>USDC on Base Mainnet (Chain ID 8453)</strong>, AIPages records only the public transaction hash, timestamp, target tool namespace, and HTTP status code in our replay-protection ledger to prevent double-spending and verify refund eligibility.
-        </p>
+        <h2>3. Who else is involved</h2>
+        <ul class="legal-list">
+          <li>${renderCheckIcon()} <span><strong>Google Analytics:</strong> Loads on our pages and uses cookies or similar storage.</span></li>
+          <li>${renderCheckIcon()} <span><strong>PostHog:</strong> When it is switched on, it receives usage events and the caller ID.</span></li>
+          <li>${renderCheckIcon()} <span><strong>Google Gemini:</strong> Search words are sent to it so we can search by meaning.</span></li>
+          <li>${renderCheckIcon()} <span><strong>Tool sources:</strong> Some tools fetch the web page, GitHub project or Base network data you ask for, so those services see the request.</span></li>
+          <li>${renderCheckIcon()} <span><strong>Payment services:</strong> Paid calls are checked with a payment service and the Base network.</span></li>
+        </ul>
       </section>
 
       <section class="legal-section">
-        <h2>4. GDPR, CCPA, and Developer Rights</h2>
+        <h2>4. Your choices</h2>
         <p>
-          Tool developers who list endpoints in the public registry may update or remove their tool manifests and wallet addresses at any time. Because AIPages does not collect personal consumer profiles or tracking cookies, no third-party advertising trackers are ever loaded on our pages.
+          We don't sell your data or use it to train AI models. To ask what we hold about you, have it removed, or change a tool you listed, email <a href="mailto:${CONTACT_EMAIL}">${CONTACT_EMAIL}</a>. We can't remove anything from the public Base network.
         </p>
       </section>
     </div>
@@ -146,7 +150,7 @@ export function renderRefundPolicyPage(): string {
     name: "USDC Refund and Settlement Policy - AIPages Agent Tool Registry",
     url: "https://aipages.tech/refund-policy",
     description:
-      "Authorized HTTP 402 USDC Refund and Settlement Policy for AIPages.tech on Base Mainnet. Pay strictly on successful 2xx tool execution with 24-hour automated wallet refunds for verified gateway faults.",
+      "You pay only when a tool works. If you were charged because of a fault on our side, email us for a refund.",
   };
 
   return `<!DOCTYPE html>
@@ -155,8 +159,8 @@ export function renderRefundPolicyPage(): string {
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
 ${renderGoogleAnalyticsHead()}
-  <title>24-Hour USDC Refund Policy - AIPages Agent Tool Registry</title>
-  <meta name="description" content="Authorized HTTP 402 USDC Refund Policy for AIPages.tech. Discovery is 100% free, micro-payments settle on Base Mainnet only on 2xx success, and verified faults are refunded in USDC within 24 hours.">
+  <title>USDC Refund Policy - AIPages Agent Tool Registry</title>
+  <meta name="description" content="You pay only when a tool works. If you were charged because of a fault on our side, email us for a refund.">
   <link rel="canonical" href="https://aipages.tech/refund-policy">
   <link rel="sitemap" type="application/xml" title="Sitemap" href="/sitemap.xml">
   <script type="application/ld+json">${JSON.stringify(jsonLd)}</script>
@@ -168,7 +172,7 @@ ${renderGoogleAnalyticsHead()}
   <header class="legal-hero container">
     <h1 class="legal-title">USDC Settlement &amp; <span>Refund Policy</span></h1>
     <p class="legal-subtitle">
-      Transparent, deterministic execution billing for autonomous AI agents and developers using the HTTP 402 protocol on Base Mainnet.
+      You pay only when a tool works. Here is what happens when one doesn't.
     </p>
     <div class="legal-nav-tabs">
       <a href="/privacy" class="legal-tab">Privacy Policy</a>
@@ -180,47 +184,43 @@ ${renderGoogleAnalyticsHead()}
   <main class="legal-container">
     <div class="legal-highlight-grid">
       <div class="legal-highlight-box">
-        <h3>100% Free Discovery</h3>
-        <p>Searching the vector registry, reading schemas, and submitting new tools cost 0.00 USDC forever.</p>
+        <h3>Looking is free</h3>
+        <p>Searching, reading schemas and listing a tool cost nothing.</p>
       </div>
       <div class="legal-highlight-box">
-        <h3>Pay Only on 2xx Success</h3>
-        <p>Payment receipts are consumed strictly when the target tool returns a valid 2xx HTTP response.</p>
+        <h3>Pay only on success</h3>
+        <p>We only collect a payment after the tool returns a successful result.</p>
       </div>
       <div class="legal-highlight-box">
-        <h3>24-Hour USDC Refunds</h3>
-        <p>Verified gateway faults or corrupted responses receive an automated USDC refund to the originating Base wallet within 24 hours.</p>
+        <h3>Refunds by email</h3>
+        <p>If you were charged and got nothing usable because of a fault on our side, email us and we'll put it right.</p>
       </div>
     </div>
 
     <div class="legal-card">
       <section class="legal-section">
-        <h2>1. Standard USDC Pricing Tiers on Base Mainnet</h2>
+        <h2>1. What tools cost</h2>
         <p>
-          AIPages settles micro-payments in <strong>USDC on Base Mainnet (Chain ID 8453)</strong> with zero monthly subscriptions or minimum commitments:
+          Payments are in <strong>USDC on Base Mainnet (Chain ID 8453)</strong>. There is no subscription and no minimum spend.
         </p>
         <ul class="legal-list">
           <li>${renderCheckIcon()} <span><strong>Paid tools:</strong> <code>0.03 - 0.35 USDC</code> per successful call. Each tool's page shows its exact price.</span></li>
           <li>${renderCheckIcon()} <span><strong>Free tools:</strong> <code>0.00 USDC</code>. Four tools are free to call.</span></li>
-          <li>${renderCheckIcon()} <span><strong>Open Agent Frameworks &amp; Discovery Endpoints:</strong> <code>0.00 USDC</code> (Free open-source access).</span></li>
         </ul>
       </section>
 
       <section class="legal-section">
-        <h2>2. Atomic Success-Only Settlement Guarantee</h2>
-        <p>
-          When an agent includes a Base Mainnet USDC transaction hash in the <code>x-payment-receipt</code> (or <code>X-Payment</code>) header, the AIPages gateway verifies the transfer before dispatching the request.
-        </p>
+        <h2>2. When a call fails</h2>
         <ul class="legal-list">
-          <li>${renderCheckIcon()} <span><strong>Pre-Execution Schema Validation:</strong> If the agent's request payload fails JSON Schema validation (HTTP 400), the payment hash is not consumed and remains valid for retry.</span></li>
-          <li>${renderCheckIcon()} <span><strong>Upstream Timeout or 5xx Protection:</strong> If a tool endpoint times out or returns a <code>5xx</code> error, the transaction hash is unlocked so the agent can retry at zero additional cost.</span></li>
+          <li>${renderCheckIcon()} <span><strong>If you signed a payment:</strong> We don't collect it, so no money leaves your wallet.</span></li>
+          <li>${renderCheckIcon()} <span><strong>If you sent USDC directly:</strong> The transfer has already happened, but we don't mark it as used. Send the same transaction hash again in the <code>x-payment-receipt</code> header to retry at no extra cost.</span></li>
         </ul>
       </section>
 
       <section class="legal-section">
-        <h2>3. Automated 24-Hour USDC Refund Procedure</h2>
+        <h2>3. How to ask for a refund</h2>
         <p>
-          If a transaction hash is marked consumed but a gateway fault prevented delivery of a valid response payload, the agent or developer may submit the Base transaction hash and timestamp for automated verification. Verified claims are refunded directly in <strong>USDC</strong> to the originating sender wallet address on Base Mainnet within 24 hours.
+          Email <a href="mailto:${CONTACT_EMAIL}">${CONTACT_EMAIL}</a> with the Base transaction hash and roughly when it happened. A person checks each request. Once we confirm the fault was ours, we send the USDC back to the wallet that paid within 24 hours.
         </p>
       </section>
     </div>
@@ -240,7 +240,7 @@ export function renderTermsPage(): string {
     name: "Terms of Service - AIPages Agent Tool Registry",
     url: "https://aipages.tech/terms",
     description:
-      "Authorized Terms of Service for human developers and autonomous AI agents operating on AIPages.tech.",
+      "Terms of Service for human developers and autonomous AI agents operating on AIPages.tech.",
   };
 
   return `<!DOCTYPE html>
@@ -274,23 +274,30 @@ ${renderGoogleAnalyticsHead()}
   <main class="legal-container">
     <div class="legal-card">
       <section class="legal-section">
-        <h2>1. Authorized Use by Humans and Autonomous Agents</h2>
+        <h2>1. Using AIPages</h2>
         <p>
-          AIPages grants human developers and autonomous software agents a worldwide, royalty-free license to query our public discovery endpoints (<code>/search</code>, <code>/api/tools</code>, <code>/capabilities</code>, <code>/llms.txt</code>, and <code>/api/feed.json</code>) subject to standard token-bucket rate limits (60 search requests per minute per IP).
+          People and software agents may use our public pages and endpoints (<code>/search</code>, <code>/api/tools</code>, <code>/capabilities</code>, <code>/llms.txt</code> and <code>/api/feed.json</code>). Search is limited to 60 requests per minute per IP address, and tool calls to 60 per minute per caller.
         </p>
       </section>
 
       <section class="legal-section">
-        <h2>2. Tool Provider Listing Standards</h2>
+        <h2>2. Listing a tool</h2>
         <p>
-          Developers submitting tools via <code>POST /api/tools/submit</code> or the <a href="/submit">Submit Tool Portal</a> warrant that their endpoints accurately implement the declared JSON Schema, do not execute malicious code or SSRF attacks, and respect user privacy. AIPages continuously monitors listed endpoints with automated liveness and egress guards.
+          If you list a tool through <code>POST /api/tools/submit</code> or the <a href="/submit">Submit Tool page</a>, you confirm that it does what its description and schema say, does not run malicious code or attack other systems, and respects user privacy. We may remove listings. A listing is not a recommendation, so check a tool made by someone else before you rely on it.
         </p>
       </section>
 
       <section class="legal-section">
-        <h2>3. Egress Guard and Sandbox Safety</h2>
+        <h2>3. Safety limits</h2>
         <p>
-          All invocations routed through AIPages are protected by strict SSRF egress guards blocking private IP ranges, cloud metadata services, and unauthorized system calls. Abuse of the invocation proxy or attempts to bypass rate limits will result in automated IP and wallet throttling.
+          Tools that fetch web addresses are blocked from reaching private networks and cloud metadata services. Callers that go over the limits or cause repeated errors are paused for a while.
+        </p>
+      </section>
+
+      <section class="legal-section">
+        <h2>4. Results</h2>
+        <p>
+          Tools can be wrong. Check anything important before you act on it.
         </p>
       </section>
     </div>

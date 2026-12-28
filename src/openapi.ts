@@ -143,7 +143,7 @@ export const openapi = {
       get: {
         summary: "Autonomous AI agent & crawler permissions policy",
         description:
-          "Machine-readable policy specifying allowed AI crawlers, rate limits, sandbox test headers, and Base Mainnet x402 settlement rules.",
+          "Machine-readable policy specifying allowed AI crawlers, rate limits, and Base Mainnet x402 settlement rules.",
         responses: {
           "200": {
             description: "Agent permissions policy JSON",
@@ -177,7 +177,7 @@ export const openapi = {
       get: {
         summary: "Complete Markdown catalog with full JSON Schemas and cURL examples",
         description:
-          "Single-request comprehensive Markdown specification of every registered tool, its input JSON Schema, and HTTP 402 / sandbox invocation examples.",
+          "Single-request comprehensive Markdown specification of every registered tool, its input JSON Schema, and HTTP 402 invocation examples.",
         responses: {
           "200": {
             description: "Full Markdown catalog",

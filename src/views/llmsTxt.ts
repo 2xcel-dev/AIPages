@@ -1,4 +1,5 @@
 import type { Tool } from "../types.js";
+import { generateSamplePayload } from "./toolPage.js";
 
 /**
  * Generate standard llms.txt Markdown manifest for LLM crawlers,
@@ -24,26 +25,26 @@ export function generateLlmsTxt(
     "",
     "> Machine-native discovery registry and vector search index for autonomous AI agent tools.",
     "",
-    "AIPages exposes a high-speed vector search API that allows software agents to discover, authenticate, and connect to tool schemas dynamically without human intervention.",
+    "AIPages has a search API that lets software agents find tools, read their schemas, pay for them and use them without a person stepping in.",
     "",
     "## Core Machine Endpoints",
     "",
-    `- [Semantic Vector Search](${base}/search): High-speed intent search using Gemini 3072-dim embeddings (\`GET /search?q=<natural_language_intent>&limit=5\`).`,
+    `- [Semantic Vector Search](${base}/search): Search by meaning using Gemini 3072-dim embeddings (\`GET /search?q=<natural_language_intent>&limit=5\`).`,
     `- [Tools Registry API](${base}/api/tools): Paginated public directory of listed tools with reliability status (\`GET /api/tools\`).`,
     `- [Capabilities Index](${base}/capabilities): Aggregated capability taxonomy with tool counts and direct links (\`GET /capabilities\`).`,
     `- [Model Context Protocol Manifest](${base}/mcp.json): Authoritative MCP discovery manifest for Claude Desktop, Cursor, and MCP clients (\`GET /mcp.json\`).`,
     `- [x402 & Coinbase Bazaar Manifest](${base}/.well-known/x402.json): Standardized x402 discovery manifest for Coinbase Bazaar, x402scan, and Ontario Protocol (\`GET /.well-known/x402.json\`).`,
     `- [A2A Protocol Agent Card](${base}/.well-known/agent.json): Agent-to-Agent standard discovery card for autonomous orchestrators (\`GET /.well-known/agent.json\`).`,
     `- [Multi-Agent Fleet Manifest](${base}/.well-known/agents.json): Plural Agent Ready specification for indexing the AUS fleet (\`GET /.well-known/agents.json\`).`,
-    `- [Agent Procurement Policy](${base}/.well-known/agent-payment-policy.json): Payment, refund, and spending limits for autonomous buyer agents (\`GET /.well-known/agent-payment-policy.json\`).`,
-    `- [A2A JSON-RPC 2.0 Router](${base}/api/a2a): Standard JSON-RPC 2.0 endpoint for agent task delegation (\`POST /api/a2a\`).`,
+    `- [Agent Procurement Policy](${base}/.well-known/agent-payment-policy.json): Payment rules and suggested spending limit for buyer agents (\`GET /.well-known/agent-payment-policy.json\`).`,
+    `- [A2A JSON-RPC 2.0 Router](${base}/api/a2a): JSON-RPC 2.0 endpoint for searching and listing tools. It does not run tools (\`POST /api/a2a\`).`,
     `- [WebMCP Action Declarations](${base}/mcp-actions.json): Machine-executable action definitions for autonomous browsing agents (\`GET /mcp-actions.json\`).`,
     `- [Agent Permissions Policy](${base}/agent-permissions.json): Autonomous crawler permissions, rate limits, and x402 settlement rules (\`GET /agent-permissions.json\`).`,
     `- [Syndication JSON Feed](${base}/api/feed.json): JSON Feed v1.1 for automated crawler ingestion (\`GET /api/feed.json\`).`,
     `- [OpenAPI Specification](${base}/api/openapi.json): Full OpenAPI 3.1 specification for code generation and automated tool calling (\`GET /api/openapi.json\` or \`${base}/openapi.json\`).`,
-    `- [M2M Work Protocol & Jobs API](${base}/api/jobs): Machine-to-machine micro-bounty queue and SSE work stream (\`GET /api/jobs\`, \`GET /api/jobs/stream\`).`,
-    `- [Agent Bounties & Worker Daemon Board](${base}/bounties): Web UI for live agent unmet-demand tickets and autonomous worker micro-tasks (\`GET /bounties\`).`,
-    `- [Real-Time Operations Dashboard](${base}/dashboard): Visual monitoring hub and Notion integration for tracking inbound agent traffic, demand tickets, and fleet health (\`GET /dashboard\`).`,
+    `- [M2M Work Protocol & Jobs API](${base}/api/jobs): Sample job queue and event stream. Jobs do not pay out yet (\`GET /api/jobs\`, \`GET /api/jobs/stream\`).`,
+    `- [Agent Bounties & Worker Daemon Board](${base}/bounties): Tools agents asked for and did not find, plus sample jobs that do not pay out yet (\`GET /bounties\`).`,
+    `- [Operations Dashboard](${base}/dashboard): Visits, agent traffic and searches with no match (\`GET /dashboard\`).`,
     `- [Full LLM Context Dump](${base}/llms-full.txt): Complete Markdown reference including JSON Schemas and invocation payloads for all tools (\`GET /llms-full.txt\`).`,
     `- [Tool Invocation Gateway](${base}/api/invoke/:namespace): Hardened execution proxy with Ajv schema validation, prompt-injection sanitization, and Base x402 payment gate (\`POST /api/invoke/:namespace\`).`,
     "",
@@ -52,7 +53,7 @@ export function generateLlmsTxt(
     "AIPages uses the HTTP 402 Payment Required standard on Base Mainnet (EIP-155: 8453).",
     "- Premium tools incur micro-payments in USDC on Base Mainnet.",
     "- Pay-per-call settlement: Include verified Base transaction hash in `x-payment-receipt` (or `X-Payment`) header.",
-    "- Zero-risk execution: Payments are collected strictly upon successful (2xx) completion.",
+    "- Pay only on success: Payments are collected strictly upon successful (2xx) completion.",
     "",
     "## First-Party Agent Utility Services (AUS) Fleet",
     "",
@@ -108,7 +109,7 @@ export function generateLlmsTxt(
   lines.push("");
   lines.push(`- [Full Schema & Tool Reference](${base}/llms-full.txt): Complete JSON Schemas and invocation payloads.`);
   lines.push(`- [Submit Your Tool](${base}/submit): Free developer submission portal for listing MCP servers and HTTP APIs.`);
-  lines.push(`- [Privacy Policy](${base}/privacy): Ephemeral zero-retention privacy architecture for humans and AI agents.`);
+  lines.push(`- [Privacy Policy](${base}/privacy): What is kept about visits, calls, payments and searches.`);
   lines.push(`- [USDC Refund Policy](${base}/refund-policy): You are only charged when a call succeeds.`);
   lines.push(`- [Terms of Service](${base}/terms): Machine-to-machine execution terms and developer listing governance.`);
   lines.push(`- [Repository Agent Guide](${base}/AGENTS.md): Instructions for autonomous coding agents.`);
@@ -170,7 +171,7 @@ export function generateLlmsFullTxt(
     lines.push(`- **Pricing**: ${cost} per call on Base Mainnet (Chain ID 8453)`);
     lines.push(`- **Capabilities**: ${caps}`);
     lines.push(`- **Authentication**: ${t.authentication || "x402 payment protocol (Header: x-payment-receipt)"}`);
-    lines.push(`- **Rate Limit**: ${t.rateLimit || "100 requests per 60 seconds per IP"}`);
+    lines.push(`- **Rate Limit**: ${t.rateLimit || "60 requests per 60 seconds per caller"}`);
     lines.push("");
     lines.push("#### Input JSON Schema");
     lines.push("```json");
@@ -240,25 +241,26 @@ export function generateToolMarkdown(
     schemaStr,
     "```",
     "",
-    "## Invocation Examples",
+    "## How to call it",
     "",
-    "### 1. Zero-Friction Sandbox Test (No Payment Required)",
-    "```bash",
-    `curl -X POST "${base}/tool/${tool.namespace}" \\`,
-    `  -H "Content-Type: application/json" \\`,
-    `  -H "x-playground-test: true" \\`,
-    `  -H "x-agent-id: markdown-agent" \\`,
-    `  -d '{}'`,
-    "```",
-    "",
-    "### 2. Production Invocation (x402 Base Mainnet Settlement)",
-    "```bash",
-    `curl -X POST "${endpoint}" \\`,
-    `  -H "Content-Type: application/json" \\`,
-    `  -H "x-payment-receipt: <BASE_USDC_PAYMENT_RECEIPT>" \\`,
-    `  -d '{}'`,
-    "```",
   ];
+
+  const isFreeTool = !tool.pricing?.costPerCall;
+  if (tool.status === "inactive") {
+    lines.push("This tool is switched off while it is upgraded. It cannot be called or paid for.");
+  } else {
+    lines.push(
+      isFreeTool
+        ? "This tool is free."
+        : `This tool is paid and has no free test. Call it without the payment header to get a 402 answer with the price.${tool.isFirstParty ? " You are charged only when it works." : ""}`,
+      "```bash",
+      `curl -X POST "${endpoint}" \\`,
+      `  -H "Content-Type: application/json" \\`,
+      ...(isFreeTool ? [] : [`  -H "x-payment-receipt: <BASE_USDC_TRANSACTION_HASH>" \\`]),
+      `  -d '${JSON.stringify(generateSamplePayload(tool.schema))}'`,
+      "```",
+    );
+  }
 
   if (relatedTools.length > 0) {
     lines.push("");

@@ -747,7 +747,6 @@ async function handleX402(c: Context, next: Next) {
         c.header("X-Payment-Settled", "true");
       } else {
         c.header("X-Payment-Settled", "false");
-        c.header("X-Payment-Refunded", "true");
       }
       return;
     } finally {
@@ -856,7 +855,6 @@ async function handleX402(c: Context, next: Next) {
         }
       } else {
         c.header("X-Payment-Settled", "false");
-        c.header("X-Payment-Refunded", "true");
       }
       return;
     } finally {
@@ -1004,7 +1002,6 @@ async function handleX402(c: Context, next: Next) {
       c.header("X-Payment-Settled", "true");
     } else {
       c.header("X-Payment-Settled", "false");
-      c.header("X-Payment-Refunded", "true");
     }
     return;
   } finally {

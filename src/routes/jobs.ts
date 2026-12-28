@@ -387,9 +387,9 @@ router.post("/:id/complete", async (c) => {
   return c.json({
     status: "completed",
     jobId: result.job!.jobId,
-    payoutStatus: result.job!.payoutStatus ?? "pending_settlement",
+    payoutStatus: result.job!.payoutStatus ?? "unpaid_sample",
     payoutTxHash: result.payoutTxHash ?? null,
-    message: "Output verified against acceptance criteria. On-chain USDC payout is pending settlement (automated escrow not yet enabled).",
+    message: "Output verified against acceptance criteria. This is an unpaid sample: jobs do not pay out yet, so no USDC will be sent.",
   });
 });
 

@@ -10,7 +10,7 @@ import type { Tool, ConnectionType } from "../types.js";
 
 export const AUS_DEVELOPER_ADDRESS = "0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b";
 export const AUS_BASE_URL = "https://aipages.tech";
-export const AUS_STANDARD_RATE_LIMIT = "100 requests per 60 seconds per IP";
+export const AUS_STANDARD_RATE_LIMIT = "60 requests per 60 seconds per caller";
 export const AUS_AUTH_SPEC =
   "x402 payment protocol (Header: x-payment-receipt; Token: USDC on Base Mainnet; Recipient: 0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b)";
 export const AUS_PROTOCOL_DETAILS =
@@ -26,7 +26,7 @@ export const CANONICAL_AUS_TOOLS: Omit<Tool, "embedding" | "updatedAt">[] = [
     namespace: "net.2xcel.aus.schema-sanitizer",
     name: "schema_sanitizer",
     description:
-      "Agent Utility Service (AUS) Schema Sanitizer: Enterprise-grade input sanitization, XSS/HTML tag stripping, key normalization, and sensitive field masking for structured JSON data.",
+      "Agent Utility Service (AUS) Schema Sanitizer: Cleans a JSON object. Removes HTML tags from text, rewrites field names as lowercase_with_underscores, masks the fields you list, and drops unsafe keys such as __proto__. Text between removed tags is kept.",
     schema: {
       type: "object",
       properties: {
@@ -69,7 +69,7 @@ export const CANONICAL_AUS_TOOLS: Omit<Tool, "embedding" | "updatedAt">[] = [
     namespace: "net.2xcel.aus.financial-audit",
     name: "financial_audit",
     description:
-      "[UPGRADING, disabled, not payable] Agent Utility Service (AUS) Financial Audit: Batch transaction ledger reconciliation, volume computation, risk scoring, and anomaly detection for autonomous agent cashflows.",
+      "[UPGRADING, disabled, not payable] Agent Utility Service (AUS) Financial Audit: Being rebuilt. Meant to total a batch of transactions and flag unusual ones.",
     schema: {
       type: "object",
       properties: {
@@ -122,11 +122,11 @@ export const CANONICAL_AUS_TOOLS: Omit<Tool, "embedding" | "updatedAt">[] = [
     namespace: "net.2xcel.aus.verification-oracle",
     name: "verification_oracle",
     description:
-      "Agent Utility Service (AUS) Verification Oracle: Deterministic SHA-256 state attestation, integrity hashing, and cryptographic signature/hash matching.",
+      "Agent Utility Service (AUS) Verification Oracle: Returns the SHA-256, SHA-384 or SHA-512 hash of your data and can compare it with a hash you expect. Keep JSON fields in the same order, because a different order gives a different hash.",
     schema: {
       type: "object",
       properties: {
-        data: { description: "String or object payload to cryptographically attest" },
+        data: { description: "Text or JSON object to hash" },
         expected_hash: { type: "string", description: "Optional expected hex hash to compare against" },
         algorithm: { type: "string", default: "sha256", description: "Cryptographic hash algorithm (default: sha256)" },
       },
@@ -139,7 +139,7 @@ export const CANONICAL_AUS_TOOLS: Omit<Tool, "embedding" | "updatedAt">[] = [
     failureReason: null,
     status: "active",
     isFirstParty: true,
-    capabilities: ["verification-oracle", "fact-check", "state-proof"],
+    capabilities: ["verification-oracle", "integrity-hashing"],
     pricing: {
       model: "paid",
       costPerCall: 0.05,
@@ -159,7 +159,7 @@ export const CANONICAL_AUS_TOOLS: Omit<Tool, "embedding" | "updatedAt">[] = [
     namespace: "net.2xcel.aus.geospatial-verifier",
     name: "geospatial_verifier",
     description:
-      "Agent Utility Service (AUS) Geospatial Verifier: Haversine distance calculation, geofencing boundary verification, and coordinates proximity validation.",
+      "Agent Utility Service (AUS) Geospatial Verifier: Haversine distance calculation between two coordinates, in kilometers and miles, with an optional check that they are within a set radius (geofence) of each other.",
     schema: {
       type: "object",
       properties: {
@@ -329,7 +329,7 @@ export const CANONICAL_AUS_TOOLS: Omit<Tool, "embedding" | "updatedAt">[] = [
     namespace: "net.2xcel.aus.agentic-audit",
     name: "agentic_audit",
     description:
-      "Agent Utility Service (AUS) Agentic Audit: Autonomous agent workflow trace auditing, execution step health scoring, circular action loop detection, and budget limit enforcement.",
+      "Agent Utility Service (AUS) Agentic Audit: Reads the list of agent steps you send. Counts steps marked FAILED or carrying an error, actions repeated more than twice, and total cost against a budget, then gives a simple health score. It reports problems and does not stop the agent.",
     schema: {
       type: "object",
       properties: {
@@ -380,7 +380,7 @@ export const CANONICAL_AUS_TOOLS: Omit<Tool, "embedding" | "updatedAt">[] = [
     namespace: "net.2xcel.aus.parse-markdown",
     name: "parse_markdown",
     description:
-      "Agent Utility Service (AUS) Web Extraction: Accepts any URL, strips out ads, cookie banners, and DOM bloat, and returns clean, token-optimized Markdown.",
+      "Agent Utility Service (AUS) Web Extraction: Reads a public web page and returns it as Markdown. Removes scripts, menus, headers, footers and common ad and cookie blocks. Does not run JavaScript and cannot read pages behind a login.",
     schema: {
       type: "object",
       properties: {
@@ -418,7 +418,7 @@ export const CANONICAL_AUS_TOOLS: Omit<Tool, "embedding" | "updatedAt">[] = [
     namespace: "net.2xcel.aus.serp-intent",
     name: "serp_intent",
     description:
-      "Agent Utility Service (AUS) Structured Search Intent API: Classifies search intent (informational, commercial, navigational, transactional), aggregates entity graphs, and normalizes SERP payloads.",
+      "Agent Utility Service (AUS) Search Intent: Sorts a search query into informational, commercial, navigational or transactional by matching keywords, and returns the main words in it. Does not fetch live search results.",
     schema: {
       type: "object",
       properties: {
@@ -435,7 +435,7 @@ export const CANONICAL_AUS_TOOLS: Omit<Tool, "embedding" | "updatedAt">[] = [
     failureReason: null,
     status: "active",
     isFirstParty: true,
-    capabilities: ["search-engine", "intent-extraction", "json-payload", "entity-aggregation"],
+    capabilities: ["intent-extraction", "keyword-extraction"],
     pricing: {
       model: "paid",
       costPerCall: 0.08,
@@ -455,7 +455,7 @@ export const CANONICAL_AUS_TOOLS: Omit<Tool, "embedding" | "updatedAt">[] = [
     namespace: "net.2xcel.aus.rugcheck",
     name: "rugcheck",
     description:
-      "[UPGRADING, disabled, not payable] Agent Utility Service (AUS) EVM Smart Contract Risk Auditor: Scans EVM contract bytecode and interfaces for honeypots, hidden mint privileges, malicious proxies, and liquidity locks on Base.",
+      "[UPGRADING, disabled, not payable] Agent Utility Service (AUS) EVM Smart Contract Risk Auditor: Being rebuilt. Meant to look for warning signs in a token contract on Base.",
     schema: {
       type: "object",
       properties: {
@@ -492,7 +492,7 @@ export const CANONICAL_AUS_TOOLS: Omit<Tool, "embedding" | "updatedAt">[] = [
     namespace: "net.2xcel.aus.gas-optimizer",
     name: "gas_optimizer",
     description:
-      "Agent Utility Service (AUS) Predictive Base Gas Routing: Telemetry analytics, congestion monitoring, and EIP-1559 priority fee prediction for autonomous agent transactions on Base.",
+      "Agent Utility Service (AUS) Base Gas Fees: Reads the latest Base block and returns current EIP-1559 fees at three speeds, with an estimated cost in ETH and US dollars. The L1 data fee is not included, and wait times are rough guides.",
     schema: {
       type: "object",
       properties: {
@@ -510,7 +510,7 @@ export const CANONICAL_AUS_TOOLS: Omit<Tool, "embedding" | "updatedAt">[] = [
         includeL1DataFee: {
           type: "boolean",
           default: true,
-          description: "Include L1 rollup blob fee in total cost calculation",
+          description: "Has no effect yet: the L1 data fee is not included in the estimate",
         },
       },
       required: [],
@@ -606,7 +606,7 @@ export const CANONICAL_AUS_TOOLS: Omit<Tool, "embedding" | "updatedAt">[] = [
     namespace: "net.2xcel.aus.github-summarizer",
     name: "github_summarizer",
     description:
-      "Agent Utility Service (AUS) Repo Health & Diff Analyzer: Analyzes GitHub PR diff patches, repository structural changes, maintenance health scores, and executive summaries for code review agents.",
+      "Agent Utility Service (AUS) GitHub Summarizer: Looks up a GitHub repository or pull request and returns stars, open issues, license, last push and changed files, or counts the changes in a diff you paste. Flags files whose names suggest API, schema or migration changes.",
     schema: {
       type: "object",
       properties: {
@@ -625,7 +625,7 @@ export const CANONICAL_AUS_TOOLS: Omit<Tool, "embedding" | "updatedAt">[] = [
         includeHealthMetrics: {
           type: "boolean",
           default: true,
-          description: "Calculate maintenance and CI health scores",
+          description: "Include stars, open issues, license and last push date",
         },
       },
       required: ["repoUrl"],
@@ -709,7 +709,7 @@ export const CANONICAL_AUS_TOOLS: Omit<Tool, "embedding" | "updatedAt">[] = [
     namespace: "net.2xcel.aus.browser-stealth",
     name: "browser_stealth",
     description:
-      "[UPGRADING, disabled, not payable] Agent Utility Service (AUS) Browser Stealth: Headless anti-bot cloud extraction for autonomous agents. Bypasses Cloudflare, DataDome, and CAPTCHA browser fingerprints, extracts clean DOM/Markdown, and returns structured data.",
+      "[UPGRADING, disabled, not payable] Agent Utility Service (AUS) Browser Stealth: Being rebuilt. Meant to read web pages that need a full browser to load.",
     schema: {
       type: "object",
       properties: {
@@ -743,7 +743,7 @@ export const CANONICAL_AUS_TOOLS: Omit<Tool, "embedding" | "updatedAt">[] = [
     failureReason: null,
     status: "inactive",
     isFirstParty: true,
-    capabilities: ["stealth-scraping", "anti-bot-bypass", "headless-extraction", "web-scraping"],
+    capabilities: ["headless-extraction", "web-scraping"],
     pricing: {
       model: "paid",
       costPerCall: 0.15,
@@ -763,7 +763,7 @@ export const CANONICAL_AUS_TOOLS: Omit<Tool, "embedding" | "updatedAt">[] = [
     namespace: "net.2xcel.aus.context-compressor",
     name: "context_compressor",
     description:
-      "Agent Utility Service (AUS) Context Compressor: High-performance semantic token compressor and budget optimizer. Reduces oversized context payloads down to a strict token budget without losing critical entities, code symbols, key-value pairs, or operational facts.",
+      "Agent Utility Service (AUS) Context Compressor: Shortens long text to about the token count you ask for by keeping the sentences most likely to hold facts, such as numbers, names and links. Everything else is dropped, so details can be lost. Token counts are estimates. JSON output trims the data and may exceed the target.",
     schema: {
       type: "object",
       properties: {
@@ -816,7 +816,7 @@ export const CANONICAL_AUS_TOOLS: Omit<Tool, "embedding" | "updatedAt">[] = [
     namespace: "net.2xcel.aus.semantic-chunker",
     name: "semantic_chunker",
     description:
-      "Agent Utility Service (AUS) Semantic Chunker: Token-budgeted text and markdown chunking engine for AI agents and RAG pipelines, preserving sentence boundaries and metadata.",
+      "Agent Utility Service (AUS) Semantic Chunker: Splits long text into chunks of about the token count you set, breaking between sentences, with optional overlap. Token counts are estimates. Abbreviations such as Dr. and decimals such as 3.5 can be mistaken for the end of a sentence.",
     schema: {
       type: "object",
       properties: {
@@ -871,7 +871,7 @@ export const CANONICAL_AUS_TOOLS: Omit<Tool, "embedding" | "updatedAt">[] = [
     namespace: "net.2xcel.aus.json-repair",
     name: "json_repair",
     description:
-      "Agent Utility Service (AUS) Malformed JSON Repair Engine: Recovers, repairs, and auto-corrects truncated, malformed, or syntax-broken JSON payloads generated by LLMs.",
+      "Agent Utility Service (AUS) JSON Repair: Fixes cut-off or malformed JSON, such as missing brackets, trailing commas, unquoted keys and code fences around it. Returns an error, with no charge, when it cannot fix the input.",
     schema: {
       type: "object",
       properties: {
@@ -906,7 +906,7 @@ export const CANONICAL_AUS_TOOLS: Omit<Tool, "embedding" | "updatedAt">[] = [
     namespace: "net.2xcel.aus.markdown-distill",
     name: "markdown_distill",
     description:
-      "Agent Utility Service (AUS) Markdown Distiller & Cleaner: Strips web clutter, ad artifacts, and navigation chrome into token-minimal clean markdown for LLM context windows.",
+      "Agent Utility Service (AUS) Markdown Distiller: Shortens Markdown by removing HTML comments, scripts, styles, extra blank lines and common cookie, newsletter and sharing lines. Menu links and other HTML tags are left in.",
     schema: {
       type: "object",
       properties: {
@@ -941,7 +941,7 @@ export const CANONICAL_AUS_TOOLS: Omit<Tool, "embedding" | "updatedAt">[] = [
     namespace: "net.2xcel.aus.secret-scan",
     name: "secret_scan",
     description:
-      "Agent Utility Service (AUS) Secret & Credential Scanner: Deep entropy analysis, API key leak detection, private key pattern matching, and credential exposure prevention.",
+      "Agent Utility Service (AUS) Secret Scanner: Finds known key formats in text: AWS, GitHub, live Stripe, Anthropic, OpenAI project and Google API keys, PEM private keys and Ethereum private keys. Does not find passwords or other kinds of secret.",
     schema: {
       type: "object",
       properties: {

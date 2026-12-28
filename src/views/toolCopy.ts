@@ -19,7 +19,7 @@ const COPY: Record<string, { job: ToolJob; summary: string; helps: string; title
   "parse-markdown": {
     job: "Web",
     summary: "Turns a web page into clean text.",
-    helps: "Your agent gets the words from a page without the ads and page code, so it has less to read.",
+    helps: "Your agent gets the words from a page without most of the ads and page code, so it has less to read.",
     title: "Web Extraction",
   },
   "claude-reason": {
@@ -29,8 +29,8 @@ const COPY: Record<string, { job: ToolJob; summary: string; helps: string; title
   },
   "secret-scan": {
     job: "Security",
-    summary: "Finds leaked keys and credentials.",
-    helps: "Helps catch passwords and keys before your agent shares or publishes some code.",
+    summary: "Finds leaked API keys and private keys.",
+    helps: "Helps catch known kinds of API key and private key before your agent shares some code. It doesn't look for passwords.",
   },
   "financial-audit": {
     job: "Finance",
@@ -45,18 +45,18 @@ const COPY: Record<string, { job: ToolJob; summary: string; helps: string; title
   "gas-optimizer": {
     job: "Finance",
     summary: "Checks Base network fees and congestion.",
-    helps: "Shows what it costs to send a payment on Base right now, so your agent can choose when to send it.",
+    helps: "Shows the current network fee on Base, so your agent can choose when to send a payment.",
   },
   "github-summarizer": {
     job: "Reasoning",
-    summary: "Reviews a repo or a pull request.",
-    helps: "Gives your agent the gist of a project or a code change without reading every file.",
+    summary: "Looks up a repo or a pull request.",
+    helps: "Gives your agent the key facts about a project, or a list of what a code change touches.",
     title: "GitHub Summarizer",
   },
   "geospatial-verifier": {
     job: "Data",
-    summary: "Measures distances and checks boundaries.",
-    helps: "Works out how far apart two places are, or if a spot is inside an area. AI models often get that maths wrong.",
+    summary: "Measures the distance between two places.",
+    helps: "Works out how far apart two places are, or if they're within a set distance. AI models often get that maths wrong.",
   },
   "agentic-audit": {
     job: "Reasoning",
@@ -66,7 +66,7 @@ const COPY: Record<string, { job: ToolJob; summary: string; helps: string; title
   "schema-sanitizer": {
     job: "Data",
     summary: "Cleans unsafe or messy input.",
-    helps: "Cleans data before your agent uses it, removing stray web code and hiding sensitive fields.",
+    helps: "Cleans data before your agent uses it, removing web tags and hiding the fields you name.",
   },
   "verification-oracle": {
     job: "Security",
@@ -80,7 +80,7 @@ const COPY: Record<string, { job: ToolJob; summary: string; helps: string; title
   },
   "serp-intent": {
     job: "Web",
-    summary: "Works out what a search is really for.",
+    summary: "Sorts a search by what it's for.",
     helps: "Works out if a searcher wants to learn, buy or find a site, so your agent can answer the right way.",
     title: "Search Intent",
   },
@@ -92,17 +92,17 @@ const COPY: Record<string, { job: ToolJob; summary: string; helps: string; title
   "context-compressor": {
     job: "Data",
     summary: "Shrinks text to save tokens.",
-    helps: "Cuts long text down to a size you choose, so it fits in the AI's memory and costs less to process.",
+    helps: "Cuts long text down to about the size you choose by keeping the most factual sentences. Some detail is lost.",
   },
   "semantic-chunker": {
     job: "Data",
     summary: "Splits long text into useful pieces.",
-    helps: "Splits a long document without cutting sentences in half, ready for search or storage.",
+    helps: "Splits a long document between sentences, ready for search or storage. Abbreviations like Dr. can trip it up.",
   },
   "markdown-distill": {
     job: "Web",
     summary: "Strips clutter out of Markdown.",
-    helps: "Removes menus and clutter from text, so your agent only reads the useful part.",
+    helps: "Removes hidden code, comments and cookie or newsletter lines from text, so your agent has less to read.",
   },
 };
 

@@ -26,7 +26,7 @@ const START: Question[] = [
   },
   {
     q: "How do tools help an agent do a better job?",
-    a: "AI models are good with words, but they can't see live web pages, check today's fees or reliably spot a leaked password by themselves. A tool does that one job and hands back an answer the agent can use, so it guesses less.",
+    a: "AI models are good with words, but they can't see live web pages, check today's fees or reliably measure a distance by themselves. A tool does that one job and hands back an answer the agent can use, so it guesses less.",
   },
   {
     q: "Do I need to know how to code?",
@@ -110,13 +110,13 @@ const WALLETS = [
   {
     name: "Coinbase Wallet MCP",
     best: "Best for most people",
-    text: "Connects to Claude, ChatGPT, Claude Code and other AI apps. You can approve each payment yourself or, where it's available, give the agent its own wallet with a daily limit.",
+    text: "Connects to Claude, ChatGPT, Cursor and other AI apps. You can approve each payment yourself or, where it's available, give the agent its own wallet with a daily limit.",
     href: "https://docs.cdp.coinbase.com/agentic-wallet/mcp/welcome",
   },
   {
     name: "MetaMask Agent Wallet",
     best: "Best if you're comfortable with a command line",
-    text: "You hold the keys, and the agent works inside limits you set. It's installed from a terminal.",
+    text: "Installed from a terminal. Keys are kept on secure servers unless you bring your own wallet, and the limits depend on the mode you pick.",
     href: "https://docs.metamask.io/agent-wallet/",
   },
 ];
@@ -294,7 +294,7 @@ export function renderFaqPage(tools: Tool[]): string {
     <h2 class="sub" id="paying">Paying</h2>
     ${renderQuestions(PAYING)}
     <h2 class="sub" id="wallets">Where to get an agent wallet</h2>
-    <p class="lead">The free tools don't need one. For paid tools, pick a wallet that can make x402 payments with USDC on Base.</p>
+    <p class="lead">The free tools don't need one. For paid tools, pick a wallet that can make x402 payments with USDC on Base. We haven't tested these two with AIPages yet, so start with a small amount.</p>
     <div class="split" style="margin-top:0">${WALLETS.map(
       (w, i) =>
         `<div class="pane${i ? "" : " lite"}"><h3 style="font-size:30px">${w.name}</h3><p><b>${w.best}</b></p><p style="margin:12px 0 20px">${w.text}</p><a class="btn${i ? " alt" : ""}" href="${w.href}" target="_blank" rel="noopener">Open their setup guide</a></div>`,

@@ -3,7 +3,7 @@
  */
 
 export type JobStatus = "open" | "leased" | "completed" | "expired" | "cancelled";
-export type PayoutStatus = "pending" | "pending_settlement" | "escrowed" | "settled" | "rejected";
+export type PayoutStatus = "unpaid_sample" | "escrowed" | "settled" | "rejected";
 
 export interface JobAcceptanceCriteria {
   type: "json-schema" | "regex" | "keys" | "custom";

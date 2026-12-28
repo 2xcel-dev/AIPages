@@ -3,7 +3,7 @@
  * Produces crisp, accessible, shields.io-compatible SVGs for tool authors.
  *
  * Usage:
- *   [![AIPages Verified](https://aipages.tech/badge/:slug.svg)](https://aipages.tech/tools/:slug)
+ *   [![Listed on AIPages](https://aipages.tech/badge/:slug.svg)](https://aipages.tech/tools/:slug)
  */
 
 import type { Tool } from "../types.js";
@@ -25,7 +25,7 @@ function getTextWidth(text: string, fontSize: number = 11): number {
 }
 
 /**
- * Generate standard SVG markup for verification badge
+ * Generate standard SVG markup for a listing badge
  */
 export function generateBadgeSvg(toolOrSlug: Tool | string | null, options?: BadgeOptions): string {
   let label = options?.label || "AIPages";
@@ -36,29 +36,29 @@ export function generateBadgeSvg(toolOrSlug: Tool | string | null, options?: Bad
     const tool = toolOrSlug;
     if (!status) {
       if (tool.pricing?.model === "free") {
-        status = "Verified Free";
+        status = "Listed, free";
         color = color || "#06b6d4"; // cyan
       } else if (tool.isFirstParty || tool.namespace.startsWith("net.2xcel.aus.")) {
-        status = "Verified x402";
+        status = "Listed, x402";
         color = color || "#10b981"; // emerald
       } else {
-        status = "Verified Tool";
+        status = "Listed";
         color = color || "#3b82f6"; // blue
       }
     }
   } else if (typeof toolOrSlug === "string") {
     if (!status) {
       if (toolOrSlug.includes("aus.") || toolOrSlug.includes("stealth") || toolOrSlug.includes("sanitizer")) {
-        status = "Verified x402";
+        status = "Listed, x402";
         color = color || "#10b981";
       } else {
-        status = "Verified Tool";
+        status = "Listed";
         color = color || "#3b82f6";
       }
     }
   }
 
-  if (!status) status = "Verified";
+  if (!status) status = "Listed";
   if (!color || !/^#[0-9a-fA-F]{3,8}$|^[a-zA-Z]{3,20}$/.test(color)) {
     color = "#10b981";
   }

@@ -105,19 +105,19 @@ The following core micro-utilities are natively hosted on the AUS node (`aus.2xc
 
 | Tool | Price per call | What it does |
 | :--- | :--- | :--- |
-| `net.2xcel.aus.schema-sanitizer` | Free | XSS, AST injection & prototype pollution neutralization |
-| `net.2xcel.aus.parse-markdown` | Free | Fetches target URL, strips DOM bloat, returns clean Markdown |
-| `net.2xcel.aus.gas-optimizer` | Free | Live Base RPC EIP-1559 gas routing and priority fee estimation |
-| `net.2xcel.aus.markdown-distill` | Free | Strips web clutter and navigation chrome into minimal Markdown |
-| `net.2xcel.aus.json-repair` | $0.10 USDC | Recovers and repairs truncated or syntax-broken JSON payloads |
-| `net.2xcel.aus.context-compressor` | $0.03 USDC | Token-budget compression and entity preservation |
-| `net.2xcel.aus.semantic-chunker` | $0.03 USDC | Sentence-aware RAG text chunking with token budgets |
-| `net.2xcel.aus.verification-oracle` | $0.05 USDC | SHA-256/384/512 state attestation and constant-time hash comparison |
-| `net.2xcel.aus.serp-intent` | $0.08 USDC | Search intent classification and query entity extraction |
-| `net.2xcel.aus.geospatial-verifier` | $0.10 USDC | Haversine distance calculation and geofence boundary checks |
-| `net.2xcel.aus.github-summarizer` | $0.10 USDC | Live GitHub REST API repo/PR analysis and unified diff parser |
-| `net.2xcel.aus.secret-scan` | $0.20 USDC | Credential, API key, and private key leak scanner |
-| `net.2xcel.aus.agentic-audit` | $0.35 USDC | Autonomous workflow trace auditing, loop detection, and spend check |
+| `net.2xcel.aus.schema-sanitizer` | Free | Removes HTML tags and unsafe keys from JSON and masks fields you list |
+| `net.2xcel.aus.parse-markdown` | Free | Reads a public web page and returns it as Markdown |
+| `net.2xcel.aus.gas-optimizer` | Free | Current Base network fees at three speeds, without the L1 data fee |
+| `net.2xcel.aus.markdown-distill` | Free | Removes comments, scripts and cookie or newsletter lines from Markdown |
+| `net.2xcel.aus.json-repair` | $0.10 USDC | Fixes cut-off or malformed JSON |
+| `net.2xcel.aus.context-compressor` | $0.03 USDC | Shortens text to about a token count, keeping the most factual sentences |
+| `net.2xcel.aus.semantic-chunker` | $0.03 USDC | Splits long text into chunks between sentences |
+| `net.2xcel.aus.verification-oracle` | $0.05 USDC | SHA-256, SHA-384 or SHA-512 hash of your data, with an optional comparison |
+| `net.2xcel.aus.serp-intent` | $0.08 USDC | Sorts a search query by intent and returns its main words |
+| `net.2xcel.aus.geospatial-verifier` | $0.10 USDC | Distance between two coordinates, with an optional radius check |
+| `net.2xcel.aus.github-summarizer` | $0.10 USDC | Facts about a GitHub repository or pull request, or a count of changes in a diff |
+| `net.2xcel.aus.secret-scan` | $0.20 USDC | Finds known API key and private key formats, but not passwords |
+| `net.2xcel.aus.agentic-audit` | $0.35 USDC | Counts failed steps, repeated actions and spend in an agent's log |
 
 `rugcheck`, `browser-stealth` and `financial-audit` are switched off while we upgrade them. They cannot be called or paid for.
 

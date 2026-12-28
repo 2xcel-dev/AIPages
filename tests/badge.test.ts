@@ -10,7 +10,7 @@ describe("Viral GitHub Verification Badge System", () => {
       assert.ok(svg.startsWith("<svg"));
       assert.ok(svg.endsWith("</svg>"));
       assert.ok(svg.includes("AIPages"));
-      assert.ok(svg.includes("Verified x402"));
+      assert.ok(svg.includes("Listed, x402"));
       assert.ok(svg.includes("width="));
       assert.ok(svg.includes("height=\"20\""));
     });

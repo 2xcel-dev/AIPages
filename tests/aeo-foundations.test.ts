@@ -149,7 +149,7 @@ describe("AEO Foundations Audit & Infrastructure Verification Suite", () => {
       const mdText = await resMdExt.text();
       assert.ok(mdText.startsWith("# schema_sanitizer (`net.2xcel.aus.schema-sanitizer`)"));
       assert.ok(mdText.includes("## Input Parameters (JSON Schema Draft-07)"));
-      assert.ok(mdText.includes("x-playground-test: true"));
+      assert.ok(mdText.includes("This tool is free."));
 
       const resAcceptMd = await app.request("http://localhost/tool/net.2xcel.aus.financial-audit", {
         headers: { Accept: "text/markdown" },

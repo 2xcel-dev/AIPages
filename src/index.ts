@@ -26,7 +26,7 @@ import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { compress } from "hono/compress";
 import { serve } from "@hono/node-server";
-import { config } from "./config.js";
+import { CONTACT_EMAIL, config } from "./config.js";
 import { createStore, isHidden, type ToolStore, type RawToolManifest } from "./db.js";
 import { embed } from "./embedding.js";
 import { ingestManifests, scrapeGitHub, scrapeNpm, type GitHubSearchItem, type NpmSearchObject } from "./scraper.js";
@@ -1574,16 +1574,15 @@ export const AGENT_PERMISSIONS_MANIFEST = {
     sitemap: "https://aipages.tech/sitemap.xml",
   },
   authentication: {
-    discovery: "none (100% free and ungated)",
-    sandboxTest: "Include header 'x-playground-test: true' and 'x-agent-id: browser-playground' for zero-cost test execution",
+    discovery: "none (free)",
+    sandboxTest: "4 tools are free to call. Paid tools have no free test and always answer 402 first.",
     productionInvoke:
       "HTTP 402 (x402 protocol) on Base Mainnet (Chain ID 8453, eip155:8453) in USDC via 'x-payment-receipt' or 'X-Payment' header",
   },
   rateLimits: {
     "/search": "60 requests per 60 seconds per IP",
-    "/api/tools": "100 requests per 60 seconds per IP",
     "/api/tools/submit": "15 requests per 60 seconds per IP",
-    "/api/invoke/:namespace": "100 requests per 60 seconds per IP",
+    "/api/invoke/:namespace": "60 requests per 60 seconds per caller",
   },
 };
 
@@ -1618,7 +1617,7 @@ export const MCP_ACTIONS_MANIFEST = {
         query: { type: "string", required: true, description: "Natural-language specification of the tool or API needed" },
         bountyUsdc: { type: "number", required: false, description: "Amount in USDC you would pay for this tool. It records interest only." },
         callerAddress: { type: "string", required: false, description: "Base wallet address of the calling agent" },
-        callbackUrl: { type: "string", required: false, description: "Webhook callback URL notified when deployed" },
+        callbackUrl: { type: "string", required: false, description: "Webhook URL. It is saved with your request, but notifications are not sent yet." },
       },
     },
     {
@@ -1685,14 +1684,14 @@ export const MCP_ACTIONS_MANIFEST = {
       id: "invoke-tool",
       name: "Invoke Autonomous Agent Tool",
       description:
-        "Execute a registered tool via the hardened AIPages gateway. Supports 0-friction sandbox testing ('x-playground-test: true') and Base Mainnet x402 USDC settlement ('x-payment-receipt').",
+        "Run a tool. 4 tools are free. Paid tools answer 402 with a price and take x402 payments in USDC on Base.",
       method: "POST",
       endpoint: "https://aipages.tech/tool/{namespace}",
       selector: 'form[data-mcp-action="invoke-tool"]',
-      authentication: "x402 or sandbox header",
+      authentication: "none for free tools, x402 for paid tools",
       headers: {
         "Content-Type": "application/json",
-        "x-playground-test": "Optional: set to 'true' for free 0-friction sandbox execution",
+        "x-playground-test": "Optional, for the 4 free tools only",
         "x-payment-receipt": "Required for production paid tools: settled Base USDC tx hash",
       },
     },
@@ -1773,7 +1772,7 @@ app.get("/privacy", (c) => {
     return c.json({
       policy: "Privacy Policy",
       effectiveDate: "2026-11-10",
-      dataRetention: "ephemeral-zero-retention",
+      dataRetention: "tool inputs and results are not stored; call records are kept",
       payloadStorage: false,
       walletCustody: "non-custodial",
       url: "https://aipages.tech/privacy",
@@ -1786,12 +1785,13 @@ app.get("/refund-policy", (c) => {
   const accept = c.req.header("Accept") ?? "";
   if (c.req.query("format") === "json" || (accept.includes("application/json") && !accept.includes("text/html"))) {
     return c.json({
-      policy: "24-Hour USDC Refund Policy",
+      policy: "USDC Refund Policy",
       effectiveDate: "2026-11-10",
       settlementCurrency: "USDC",
       network: "Base Mainnet (Chain ID 8453)",
       chargeOnFailure: false,
       refundWindowHours: 24,
+      refundProcess: `Email ${CONTACT_EMAIL} with the Base transaction hash. A person checks each request.`,
       url: "https://aipages.tech/refund-policy",
     });
   }

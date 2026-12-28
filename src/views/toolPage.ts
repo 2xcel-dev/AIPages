@@ -646,7 +646,9 @@ export function renderToolPage(tool: Tool, relatedTools: Tool[] = []): string {
             name: `Can I test ${tool.name} without paying on-chain fees first?`,
             acceptedAnswer: {
               "@type": "Answer",
-              text: `Yes. Send POST /tool/${tool.namespace} with header 'x-playground-test: true' and 'x-agent-id: browser-playground' to execute a 0-friction test, or fetch GET /tool/${tool.namespace}.md for the clean Markdown specification.`,
+              text: requestExample.isX402
+                ? `No. This is a paid tool. You can read GET /tool/${tool.namespace}.md for free, and you are only charged when the tool works.`
+                : `Yes. This tool is free. Send POST /tool/${tool.namespace} with a JSON body, or read GET /tool/${tool.namespace}.md for the Markdown specification.`,
             },
           },
         ],
@@ -1166,7 +1168,7 @@ ${x402JsonScript}
           isUnchecked
             ? `
         <div style="background: var(--card-surface); border: 1px dashed var(--border); padding: 12px 14px; border-radius: var(--radius-sm); margin-top: 14px; font-size: 1.08rem; color: var(--text-muted);">
-          <strong>Health Monitoring:</strong> This tool has not yet been probed by the automated outreach worker. Probes evaluate HTTP endpoint reachability with bounded timeouts.
+          <strong>Health Monitoring:</strong> We have no recent automatic check on record for this tool. A check only shows that the tool answers, not that its results are correct.
         </div>
         `
             : ""
@@ -1203,7 +1205,7 @@ ${x402JsonScript}
           </div>
           <div class="meta-row">
             <span class="meta-label">Rate Limit</span>
-            <span class="meta-value">${escapeHtml(tool.rateLimit || "100 requests per 60 seconds per IP")}</span>
+            <span class="meta-value">${escapeHtml(tool.rateLimit || "60 requests per 60 seconds per caller")}</span>
           </div>
           `
               : ""
@@ -1684,7 +1686,7 @@ Content-Type: application/json</code></pre>
     }
 
     function copyBadgeSnippet(slug, btn) {
-      var snippet = '[![AIPages Verified](https://aipages.tech/badge/' + encodeURIComponent(slug) + '.svg)](https://aipages.tech/tools/' + encodeURIComponent(slug) + ')';
+      var snippet = '[![Listed on AIPages](https://aipages.tech/badge/' + encodeURIComponent(slug) + '.svg)](https://aipages.tech/tools/' + encodeURIComponent(slug) + ')';
       var span = btn.querySelector('.btn-text') || btn.querySelector('span:last-child') || btn;
       var origText = span.textContent;
       var updateUi = function() {

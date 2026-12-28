@@ -1,5 +1,5 @@
 import { getUnmetSearches } from "../analytics.js";
-import { listJobs } from "../storage/jobsStore.js";
+import { initJobsStore } from "../storage/jobsStore.js";
 import { escapeHtml } from "./utils.js";
 import {
   SHARED_DESIGN_SYSTEM_CSS,
@@ -32,7 +32,8 @@ export function renderBountiesPage(): string {
     .filter((s) => /^[\p{L}\p{N} .,'&/+_-]{4,90}$/u.test(s.query))
     .sort((a, b) => b.lastSearchedAt.localeCompare(a.lastSearchedAt))
     .slice(0, 20);
-  const jobs = listJobs({ status: "open", limit: 6 });
+  // Anyone can post a test job, so show only our own samples, even while one is being tried.
+  const jobs = [...initJobsStore().values()].filter((j) => j.isSeeded);
 
   const searchRows = searches
     .map(

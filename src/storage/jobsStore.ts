@@ -4,7 +4,7 @@
  * Implements:
  * - Atomic lease management with lease timeout reclamation
  * - Rigorous two-phase output verification (structural, required keys, JSON Schema, regex)
- * - Seeded micro-liquidity tasks ($0.05 - $0.25 USDC) for immediate worker discovery
+ * - Three unpaid sample jobs that show what the board will look like
  * - Event bus for SSE job streaming
  * - Persistence to .data/jobs.json with in-memory caching
  */
@@ -37,11 +37,11 @@ const claimLocks = new Set<string>();
 // Cached jobs dictionary
 let inMemoryJobs: Map<string, JobRecord> | null = null;
 
-// Initial seeded micro-jobs to provide immediate liquidity
+// Samples only: nothing pays workers yet
 const SEEDED_MICRO_JOBS: CreateJobInput[] = [
   {
-    title: "JSON Schema Sanitization & Dead Property Removal",
-    task: "Sanitize an untrusted JSON schema, stripping XSS vectors, circular prototype mutations, and extraneous meta keys.",
+    title: "Clean up a signup form's data rules",
+    task: "My agent got this JSON schema from another website. Take out any unsafe field names and send back a clean version.",
     capabilities: ["schema-cleanup", "json-sanitize"],
     requester: "0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b",
     bountyUsdc: 0.10,
@@ -53,7 +53,7 @@ const SEEDED_MICRO_JOBS: CreateJobInput[] = [
         properties: {
           username: { type: "string" },
           "<script>alert(1)</script>": { type: "string" },
-          __proto__: { admin: true },
+          email: { type: "string" },
         },
       },
     },
@@ -63,15 +63,15 @@ const SEEDED_MICRO_JOBS: CreateJobInput[] = [
     },
   },
   {
-    title: "Autonomous Lead Domain & Company Extraction",
-    task: "Parse unstructured company text and email signatures to extract the canonical root domain, formal company name, and score.",
+    title: "Find the company in an email signature",
+    task: "Read this signature and send back the company's name, its website and how sure you are.",
     capabilities: ["lead-enrichment", "text-extraction"],
     requester: "0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b",
     bountyUsdc: 0.15,
     timeoutSeconds: 60,
     isSeeded: true,
     inputPayload: {
-      rawText: "Contact: Alex Chen at CloudScale AI Systems (alex@cloudscale-infra.io). Enterprise vector infrastructure.",
+      rawText: "Thanks, Alex. Operations Manager, Example Freight Ltd. alex@example.com",
     },
     acceptanceCriteria: {
       type: "keys",
@@ -79,15 +79,15 @@ const SEEDED_MICRO_JOBS: CreateJobInput[] = [
     },
   },
   {
-    title: "Synthesized Tool Code Security & AST Audit",
-    task: "Analyze candidate tool source code for dangerous global executions, child_process spawns, or file system access.",
+    title: "Check a small script before it runs",
+    task: "Look through this code for anything risky, such as running other programs or changing files, and list what you find.",
     capabilities: ["code-audit", "security-scan"],
     requester: "0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b",
     bountyUsdc: 0.20,
     timeoutSeconds: 60,
     isSeeded: true,
     inputPayload: {
-      codeSnippet: "export async function executeTool(input: { text: string }) { return { reversed: input.text.split('').reverse().join('') }; }",
+      codeSnippet: "import { execSync } from 'node:child_process'; export const listFolder = (name) => execSync('ls ' + name).toString();",
     },
     acceptanceCriteria: {
       type: "keys",
@@ -135,7 +135,8 @@ export function initJobsStore(forceReload = false): Map<string, JobRecord> {
       const parsed = JSON.parse(content) as Record<string, JobRecord>;
       if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
         for (const [id, rec] of Object.entries(parsed)) {
-          if (rec && typeof rec === "object") {
+          // Samples are always loaded fresh from the code below.
+          if (rec && typeof rec === "object" && !rec.isSeeded) {
             map.set(id, rec);
           }
         }
@@ -145,41 +146,36 @@ export function initJobsStore(forceReload = false): Map<string, JobRecord> {
     }
   }
 
-  // Seed default liquidity if catalog is empty
-  if (map.size === 0) {
-    const now = Date.now();
-    for (let i = 0; i < SEEDED_MICRO_JOBS.length; i++) {
-      const seed = SEEDED_MICRO_JOBS[i];
-      const jobId = `job_seed_${i + 1}_${seed.capabilities[0]}`;
-      const record: JobRecord = {
-        jobId,
-        title: seed.title,
-        task: seed.task,
-        capabilities: [...seed.capabilities],
-        requester: seed.requester,
-        bountyUsdc: seed.bountyUsdc,
-        timeoutSeconds: seed.timeoutSeconds || 60,
-        acceptanceCriteria: seed.acceptanceCriteria,
-        inputPayload: seed.inputPayload,
-        status: "open",
-        leasedTo: null,
-        claimedAt: null,
-        leaseExpiresAt: null,
-        completedAt: null,
-        output: null,
-        payoutStatus: "pending",
-        payoutTxHash: null,
-        isSeeded: true,
-        createdAt: now - (SEEDED_MICRO_JOBS.length - i) * 60_000,
-        updatedAt: now,
-      };
-      map.set(jobId, record);
-    }
-    inMemoryJobs = map;
-    persistJobsToDisk();
-  } else {
-    inMemoryJobs = map;
+  const now = Date.now();
+  for (let i = 0; i < SEEDED_MICRO_JOBS.length; i++) {
+    const seed = SEEDED_MICRO_JOBS[i];
+    const jobId = `job_seed_${i + 1}_${seed.capabilities[0]}`;
+    const record: JobRecord = {
+      jobId,
+      title: seed.title,
+      task: seed.task,
+      capabilities: [...seed.capabilities],
+      requester: seed.requester,
+      bountyUsdc: seed.bountyUsdc,
+      timeoutSeconds: seed.timeoutSeconds || 60,
+      acceptanceCriteria: seed.acceptanceCriteria,
+      inputPayload: seed.inputPayload,
+      status: "open",
+      leasedTo: null,
+      claimedAt: null,
+      leaseExpiresAt: null,
+      completedAt: null,
+      output: null,
+      payoutStatus: "unpaid_sample",
+      payoutTxHash: null,
+      isSeeded: true,
+      createdAt: now - (SEEDED_MICRO_JOBS.length - i) * 60_000,
+      updatedAt: now,
+    };
+    map.set(jobId, record);
   }
+  inMemoryJobs = map;
+  persistJobsToDisk();
 
   reclaimExpiredLeasesInternal(inMemoryJobs);
   return inMemoryJobs;
@@ -396,7 +392,7 @@ export function createJob(input: CreateJobInput): JobRecord {
     leaseExpiresAt: null,
     completedAt: null,
     output: null,
-    payoutStatus: "pending",
+    payoutStatus: "unpaid_sample",
     payoutTxHash: null,
     isSeeded: input.isSeeded || false,
     createdAt: now,
@@ -571,7 +567,7 @@ export async function completeJob(
     job.status = "completed";
     job.output = output;
     job.completedAt = now;
-    job.payoutStatus = "pending_settlement";
+    job.payoutStatus = "unpaid_sample";
     job.payoutTxHash = null;
     job.updatedAt = now;
 
@@ -582,7 +578,7 @@ export async function completeJob(
       jobId,
       job: {
         status: "completed",
-        payoutStatus: "pending_settlement",
+        payoutStatus: "unpaid_sample",
         payoutTxHash: null,
       },
       timestamp: now,

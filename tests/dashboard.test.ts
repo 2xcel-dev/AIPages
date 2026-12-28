@@ -20,7 +20,7 @@ describe("AIPages Real-Time Operations Dashboard (/dashboard)", () => {
     assert.match(html, /Total Telemetry Events/);
     assert.match(html, /Inbound Agent Queries/);
     assert.match(html, /Unmet Capability Demand/);
-    assert.match(html, /First-Party Fleet Health/);
+    assert.match(html, /Our Tools Switched On/);
 
     // Verify privacy protection on public view
     assert.equal(html.includes("Open Notion Hub"), false, "Public view must not show Open Notion Hub button");
@@ -70,7 +70,8 @@ describe("AIPages Real-Time Operations Dashboard (/dashboard)", () => {
     assert.ok(typeof stats.humanEvents === "number");
     assert.ok(typeof stats.unmetDemandCount === "number");
     assert.ok(typeof stats.totalBountiesUsdc === "number");
-    assert.equal(stats.activeFleetCount, CANONICAL_AUS_TOOLS.length);
+    assert.equal(stats.totalFleetCount, CANONICAL_AUS_TOOLS.length);
+    assert.equal(stats.activeFleetCount, CANONICAL_AUS_TOOLS.filter((t) => t.status === "active").length);
     assert.ok(Array.isArray(stats.topDemandQueries));
     assert.ok(Array.isArray(stats.recentAgentEvents));
   });

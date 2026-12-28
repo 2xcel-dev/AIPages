@@ -34,7 +34,7 @@ export const DISCOVERED_GEMINI_TOOLS: Omit<Tool, "embedding" | "updatedAt">[] = 
       "costPerCall": 0.02
     },
     "authentication": "x402 payment protocol (Header: x-payment-receipt; Token: USDC on Base Mainnet; Recipient: 0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b)",
-    "rateLimit": "100 requests per 60 seconds per IP",
+    "rateLimit": "60 requests per 60 seconds per caller",
     "protocolDetails": "HTTP POST, 2MB JSON body limit, express-rate-limit, in-memory anti-replay receipt caching",
     "developer": {
       "address": "0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b",
@@ -77,7 +77,7 @@ export const DISCOVERED_GEMINI_TOOLS: Omit<Tool, "embedding" | "updatedAt">[] = 
       "costPerCall": 0.15
     },
     "authentication": "x402 payment protocol (Header: x-payment-receipt; Token: USDC on Base Mainnet; Recipient: 0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b)",
-    "rateLimit": "100 requests per 60 seconds per IP",
+    "rateLimit": "60 requests per 60 seconds per caller",
     "protocolDetails": "HTTP POST, 2MB JSON body limit, express-rate-limit, in-memory anti-replay receipt caching",
     "developer": {
       "address": "0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b",
@@ -120,7 +120,7 @@ export const DISCOVERED_GEMINI_TOOLS: Omit<Tool, "embedding" | "updatedAt">[] = 
       "costPerCall": 0.05
     },
     "authentication": "x402 payment protocol (Header: x-payment-receipt; Token: USDC on Base Mainnet; Recipient: 0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b)",
-    "rateLimit": "100 requests per 60 seconds per IP",
+    "rateLimit": "60 requests per 60 seconds per caller",
     "protocolDetails": "HTTP POST, 2MB JSON body limit, express-rate-limit, in-memory anti-replay receipt caching",
     "developer": {
       "address": "0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b",
@@ -163,7 +163,7 @@ export const DISCOVERED_GEMINI_TOOLS: Omit<Tool, "embedding" | "updatedAt">[] = 
       "costPerCall": 0.02
     },
     "authentication": "x402 payment protocol (Header: x-payment-receipt; Token: USDC on Base Mainnet; Recipient: 0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b)",
-    "rateLimit": "100 requests per 60 seconds per IP",
+    "rateLimit": "60 requests per 60 seconds per caller",
     "protocolDetails": "HTTP POST, 2MB JSON body limit, express-rate-limit, in-memory anti-replay receipt caching",
     "developer": {
       "address": "0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b",
@@ -206,7 +206,7 @@ export const DISCOVERED_GEMINI_TOOLS: Omit<Tool, "embedding" | "updatedAt">[] = 
       "costPerCall": 0.15
     },
     "authentication": "x402 payment protocol (Header: x-payment-receipt; Token: USDC on Base Mainnet; Recipient: 0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b)",
-    "rateLimit": "100 requests per 60 seconds per IP",
+    "rateLimit": "60 requests per 60 seconds per caller",
     "protocolDetails": "HTTP POST, 2MB JSON body limit, express-rate-limit, in-memory anti-replay receipt caching",
     "developer": {
       "address": "0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b",
@@ -249,7 +249,7 @@ export const DISCOVERED_GEMINI_TOOLS: Omit<Tool, "embedding" | "updatedAt">[] = 
       "costPerCall": 0.05
     },
     "authentication": "x402 payment protocol (Header: x-payment-receipt; Token: USDC on Base Mainnet; Recipient: 0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b)",
-    "rateLimit": "100 requests per 60 seconds per IP",
+    "rateLimit": "60 requests per 60 seconds per caller",
     "protocolDetails": "HTTP POST, 2MB JSON body limit, express-rate-limit, in-memory anti-replay receipt caching",
     "developer": {
       "address": "0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b",
@@ -292,7 +292,7 @@ export const DISCOVERED_GEMINI_TOOLS: Omit<Tool, "embedding" | "updatedAt">[] = 
       "costPerCall": 0.02
     },
     "authentication": "x402 payment protocol (Header: x-payment-receipt; Token: USDC on Base Mainnet; Recipient: 0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b)",
-    "rateLimit": "100 requests per 60 seconds per IP",
+    "rateLimit": "60 requests per 60 seconds per caller",
     "protocolDetails": "HTTP POST, 2MB JSON body limit, express-rate-limit, in-memory anti-replay receipt caching",
     "developer": {
       "address": "0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b",
@@ -335,7 +335,7 @@ export const DISCOVERED_GEMINI_TOOLS: Omit<Tool, "embedding" | "updatedAt">[] = 
       "costPerCall": 0.05
     },
     "authentication": "x402 payment protocol (Header: x-payment-receipt; Token: USDC on Base Mainnet; Recipient: 0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b)",
-    "rateLimit": "100 requests per 60 seconds per IP",
+    "rateLimit": "60 requests per 60 seconds per caller",
     "protocolDetails": "HTTP POST, 2MB JSON body limit, express-rate-limit, in-memory anti-replay receipt caching",
     "developer": {
       "address": "0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b",
@@ -378,7 +378,7 @@ export const DISCOVERED_GEMINI_TOOLS: Omit<Tool, "embedding" | "updatedAt">[] = 
       "costPerCall": 0.02
     },
     "authentication": "x402 payment protocol (Header: x-payment-receipt; Token: USDC on Base Mainnet; Recipient: 0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b)",
-    "rateLimit": "100 requests per 60 seconds per IP",
+    "rateLimit": "60 requests per 60 seconds per caller",
     "protocolDetails": "HTTP POST, 2MB JSON body limit, express-rate-limit, in-memory anti-replay receipt caching",
     "developer": {
       "address": "0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b",
@@ -421,7 +421,7 @@ export const DISCOVERED_GEMINI_TOOLS: Omit<Tool, "embedding" | "updatedAt">[] = 
       "costPerCall": 0.15
     },
     "authentication": "x402 payment protocol (Header: x-payment-receipt; Token: USDC on Base Mainnet; Recipient: 0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b)",
-    "rateLimit": "100 requests per 60 seconds per IP",
+    "rateLimit": "60 requests per 60 seconds per caller",
     "protocolDetails": "HTTP POST, 2MB JSON body limit, express-rate-limit, in-memory anti-replay receipt caching",
     "developer": {
       "address": "0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b",
@@ -464,7 +464,7 @@ export const DISCOVERED_GEMINI_TOOLS: Omit<Tool, "embedding" | "updatedAt">[] = 
       "costPerCall": 0.05
     },
     "authentication": "x402 payment protocol (Header: x-payment-receipt; Token: USDC on Base Mainnet; Recipient: 0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b)",
-    "rateLimit": "100 requests per 60 seconds per IP",
+    "rateLimit": "60 requests per 60 seconds per caller",
     "protocolDetails": "HTTP POST, 2MB JSON body limit, express-rate-limit, in-memory anti-replay receipt caching",
     "developer": {
       "address": "0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b",
@@ -507,7 +507,7 @@ export const DISCOVERED_GEMINI_TOOLS: Omit<Tool, "embedding" | "updatedAt">[] = 
       "costPerCall": 0.02
     },
     "authentication": "x402 payment protocol (Header: x-payment-receipt; Token: USDC on Base Mainnet; Recipient: 0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b)",
-    "rateLimit": "100 requests per 60 seconds per IP",
+    "rateLimit": "60 requests per 60 seconds per caller",
     "protocolDetails": "HTTP POST, 2MB JSON body limit, express-rate-limit, in-memory anti-replay receipt caching",
     "developer": {
       "address": "0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b",
@@ -550,7 +550,7 @@ export const DISCOVERED_GEMINI_TOOLS: Omit<Tool, "embedding" | "updatedAt">[] = 
       "costPerCall": 0.05
     },
     "authentication": "x402 payment protocol (Header: x-payment-receipt; Token: USDC on Base Mainnet; Recipient: 0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b)",
-    "rateLimit": "100 requests per 60 seconds per IP",
+    "rateLimit": "60 requests per 60 seconds per caller",
     "protocolDetails": "HTTP POST, 2MB JSON body limit, express-rate-limit, in-memory anti-replay receipt caching",
     "developer": {
       "address": "0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b",
@@ -593,7 +593,7 @@ export const DISCOVERED_GEMINI_TOOLS: Omit<Tool, "embedding" | "updatedAt">[] = 
       "costPerCall": 0.02
     },
     "authentication": "x402 payment protocol (Header: x-payment-receipt; Token: USDC on Base Mainnet; Recipient: 0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b)",
-    "rateLimit": "100 requests per 60 seconds per IP",
+    "rateLimit": "60 requests per 60 seconds per caller",
     "protocolDetails": "HTTP POST, 2MB JSON body limit, express-rate-limit, in-memory anti-replay receipt caching",
     "developer": {
       "address": "0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b",
@@ -636,7 +636,7 @@ export const DISCOVERED_GEMINI_TOOLS: Omit<Tool, "embedding" | "updatedAt">[] = 
       "costPerCall": 0.15
     },
     "authentication": "x402 payment protocol (Header: x-payment-receipt; Token: USDC on Base Mainnet; Recipient: 0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b)",
-    "rateLimit": "100 requests per 60 seconds per IP",
+    "rateLimit": "60 requests per 60 seconds per caller",
     "protocolDetails": "HTTP POST, 2MB JSON body limit, express-rate-limit, in-memory anti-replay receipt caching",
     "developer": {
       "address": "0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b",
@@ -679,7 +679,7 @@ export const DISCOVERED_GEMINI_TOOLS: Omit<Tool, "embedding" | "updatedAt">[] = 
       "costPerCall": 0.05
     },
     "authentication": "x402 payment protocol (Header: x-payment-receipt; Token: USDC on Base Mainnet; Recipient: 0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b)",
-    "rateLimit": "100 requests per 60 seconds per IP",
+    "rateLimit": "60 requests per 60 seconds per caller",
     "protocolDetails": "HTTP POST, 2MB JSON body limit, express-rate-limit, in-memory anti-replay receipt caching",
     "developer": {
       "address": "0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b",
@@ -722,7 +722,7 @@ export const DISCOVERED_GEMINI_TOOLS: Omit<Tool, "embedding" | "updatedAt">[] = 
       "costPerCall": 0.02
     },
     "authentication": "x402 payment protocol (Header: x-payment-receipt; Token: USDC on Base Mainnet; Recipient: 0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b)",
-    "rateLimit": "100 requests per 60 seconds per IP",
+    "rateLimit": "60 requests per 60 seconds per caller",
     "protocolDetails": "HTTP POST, 2MB JSON body limit, express-rate-limit, in-memory anti-replay receipt caching",
     "developer": {
       "address": "0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b",
@@ -765,7 +765,7 @@ export const DISCOVERED_GEMINI_TOOLS: Omit<Tool, "embedding" | "updatedAt">[] = 
       "costPerCall": 0.05
     },
     "authentication": "x402 payment protocol (Header: x-payment-receipt; Token: USDC on Base Mainnet; Recipient: 0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b)",
-    "rateLimit": "100 requests per 60 seconds per IP",
+    "rateLimit": "60 requests per 60 seconds per caller",
     "protocolDetails": "HTTP POST, 2MB JSON body limit, express-rate-limit, in-memory anti-replay receipt caching",
     "developer": {
       "address": "0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b",
@@ -808,7 +808,7 @@ export const DISCOVERED_GEMINI_TOOLS: Omit<Tool, "embedding" | "updatedAt">[] = 
       "costPerCall": 0.02
     },
     "authentication": "x402 payment protocol (Header: x-payment-receipt; Token: USDC on Base Mainnet; Recipient: 0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b)",
-    "rateLimit": "100 requests per 60 seconds per IP",
+    "rateLimit": "60 requests per 60 seconds per caller",
     "protocolDetails": "HTTP POST, 2MB JSON body limit, express-rate-limit, in-memory anti-replay receipt caching",
     "developer": {
       "address": "0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b",
@@ -851,7 +851,7 @@ export const DISCOVERED_GEMINI_TOOLS: Omit<Tool, "embedding" | "updatedAt">[] = 
       "costPerCall": 0.15
     },
     "authentication": "x402 payment protocol (Header: x-payment-receipt; Token: USDC on Base Mainnet; Recipient: 0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b)",
-    "rateLimit": "100 requests per 60 seconds per IP",
+    "rateLimit": "60 requests per 60 seconds per caller",
     "protocolDetails": "HTTP POST, 2MB JSON body limit, express-rate-limit, in-memory anti-replay receipt caching",
     "developer": {
       "address": "0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b",
@@ -894,7 +894,7 @@ export const DISCOVERED_GEMINI_TOOLS: Omit<Tool, "embedding" | "updatedAt">[] = 
       "costPerCall": 0.05
     },
     "authentication": "x402 payment protocol (Header: x-payment-receipt; Token: USDC on Base Mainnet; Recipient: 0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b)",
-    "rateLimit": "100 requests per 60 seconds per IP",
+    "rateLimit": "60 requests per 60 seconds per caller",
     "protocolDetails": "HTTP POST, 2MB JSON body limit, express-rate-limit, in-memory anti-replay receipt caching",
     "developer": {
       "address": "0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b",
@@ -937,7 +937,7 @@ export const DISCOVERED_GEMINI_TOOLS: Omit<Tool, "embedding" | "updatedAt">[] = 
       "costPerCall": 0.02
     },
     "authentication": "x402 payment protocol (Header: x-payment-receipt; Token: USDC on Base Mainnet; Recipient: 0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b)",
-    "rateLimit": "100 requests per 60 seconds per IP",
+    "rateLimit": "60 requests per 60 seconds per caller",
     "protocolDetails": "HTTP POST, 2MB JSON body limit, express-rate-limit, in-memory anti-replay receipt caching",
     "developer": {
       "address": "0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b",
@@ -980,7 +980,7 @@ export const DISCOVERED_GEMINI_TOOLS: Omit<Tool, "embedding" | "updatedAt">[] = 
       "costPerCall": 0.05
     },
     "authentication": "x402 payment protocol (Header: x-payment-receipt; Token: USDC on Base Mainnet; Recipient: 0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b)",
-    "rateLimit": "100 requests per 60 seconds per IP",
+    "rateLimit": "60 requests per 60 seconds per caller",
     "protocolDetails": "HTTP POST, 2MB JSON body limit, express-rate-limit, in-memory anti-replay receipt caching",
     "developer": {
       "address": "0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b",
@@ -1023,7 +1023,7 @@ export const DISCOVERED_GEMINI_TOOLS: Omit<Tool, "embedding" | "updatedAt">[] = 
       "costPerCall": 0.05
     },
     "authentication": "x402 payment protocol (Header: x-payment-receipt; Token: USDC on Base Mainnet; Recipient: 0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b)",
-    "rateLimit": "100 requests per 60 seconds per IP",
+    "rateLimit": "60 requests per 60 seconds per caller",
     "protocolDetails": "HTTP POST, 2MB JSON body limit, express-rate-limit, in-memory anti-replay receipt caching",
     "developer": {
       "address": "0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b",

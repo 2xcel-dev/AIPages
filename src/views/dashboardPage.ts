@@ -19,8 +19,8 @@ export function renderDashboardPage(initialStats?: SyncStats, options: { showNot
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>AIPages Real-Time Backend Operations Dashboard | AIPages</title>
-  <meta name="description" content="Real-time network telemetry and operational SLA dashboard for AIPages: inbound autonomous agent traffic, capability demand signals, tool executions, and platform uptime.">
+  <title>Operations Dashboard | AIPages</title>
+  <meta name="description" content="AIPages activity: visits logged, traffic from agents, searches with no match, and how many of our tools are switched on.">
   <link rel="icon" type="image/svg+xml" href="/assets/brand/aipages-favicon.svg">
   ${renderGoogleAnalyticsHead()}
   <style>
@@ -362,7 +362,7 @@ export function renderDashboardPage(initialStats?: SyncStats, options: { showNot
         </div>
         <h1>Operations Dashboard</h1>
         <p class="dash-subtitle">
-          Real-time network telemetry and operational SLA for the AIPages autonomous agent tool index and Base Mainnet execution gateway.
+          Visits logged by this server, traffic from agents, and searches that found nothing.
         </p>
       </div>
 
@@ -435,7 +435,7 @@ export function renderDashboardPage(initialStats?: SyncStats, options: { showNot
         </div>
         <div class="kpi-label">Total Telemetry Events</div>
         <div class="kpi-value" id="kpi-total-events">${stats.totalEvents}</div>
-        <div class="kpi-meta">Logged across AIPages edge</div>
+        <div class="kpi-meta">Logged by this server</div>
       </div>
 
       <!-- KPI 2 -->
@@ -460,7 +460,7 @@ export function renderDashboardPage(initialStats?: SyncStats, options: { showNot
         </div>
         <div class="kpi-label">Unmet Capability Demand</div>
         <div class="kpi-value" id="kpi-unmet-count">${stats.unmetDemandCount}</div>
-        <div class="kpi-meta"><span class="bounty-chip">$${stats.totalBountiesUsdc.toFixed(2)} USDC</span> pledged bounties</div>
+        <div class="kpi-meta"><span class="bounty-chip">$${stats.totalBountiesUsdc.toFixed(2)} USDC</span> pledged, not paid in</div>
       </div>
 
       <!-- KPI 4 -->
@@ -470,9 +470,9 @@ export function renderDashboardPage(initialStats?: SyncStats, options: { showNot
             <path d="M9 12L11 14L15 10M21 12C21 16.9706 16.9706 21 12 21C7.02944 21 3 16.9706 3 12C3 7.02944 7.02944 3 12 3C16.9706 3 21 7.02944 21 12Z" stroke-linecap="round"/>
           </svg>
         </div>
-        <div class="kpi-label">First-Party Fleet Health</div>
-        <div class="kpi-value" style="color: #34D399;">${stats.activeFleetCount} / ${stats.activeFleetCount} Active</div>
-        <div class="kpi-meta">100% operational SLA on Base</div>
+        <div class="kpi-label">Our Tools Switched On</div>
+        <div class="kpi-value" style="color: #34D399;">${stats.activeFleetCount} of ${stats.totalFleetCount}</div>
+        <div class="kpi-meta">The rest are off or being upgraded</div>
       </div>
     </div>
 

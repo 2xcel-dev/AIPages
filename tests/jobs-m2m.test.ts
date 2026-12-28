@@ -39,6 +39,15 @@ describe("Phase 3: Autonomous M2M Work Protocol & Worker Engine", () => {
       assert.ok(caps.includes("code-audit"));
     });
 
+    it("the bounties page shows only our samples, labelled as unpaid", async () => {
+      createJob({ title: "Posted by a stranger", task: "Anything", capabilities: ["x"], requester: testRequester, bountyUsdc: 5, acceptanceCriteria: { type: "keys", requiredKeys: ["a"] } });
+      await claimJob("job_seed_1_schema-cleanup", testWorkerAddress);
+      const html = await (await app.request("/bounties")).text();
+      assert.ok(!html.includes("Posted by a stranger"));
+      assert.equal(html.match(/>View job</g)?.length, 3);
+      assert.ok(html.includes("Samples, not paying jobs yet"));
+    });
+
     it("GET /api/jobs filters by capability and minBounty", async () => {
       const res = await app.request("/api/jobs?capability=schema-cleanup");
       assert.equal(res.status, 200);
@@ -394,13 +403,13 @@ describe("Phase 3: Autonomous M2M Work Protocol & Worker Engine", () => {
       assert.equal(completeRes.status, 200);
       const completeBody = await completeRes.json();
       assert.equal(completeBody.status, "completed");
-      assert.equal(completeBody.payoutStatus, "pending_settlement");
+      assert.equal(completeBody.payoutStatus, "unpaid_sample");
       assert.equal(completeBody.payoutTxHash, null);
 
       // Verify job record state in store
       const updatedJob = getJobById(targetJob.jobId)!;
       assert.equal(updatedJob.status, "completed");
-      assert.equal(updatedJob.payoutStatus, "pending_settlement");
+      assert.equal(updatedJob.payoutStatus, "unpaid_sample");
       assert.equal(updatedJob.payoutTxHash, null);
 
       // Replay attempt: trying to complete again -> 400 Bad Request

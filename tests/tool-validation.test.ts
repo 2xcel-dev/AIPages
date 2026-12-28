@@ -50,7 +50,7 @@ describe("Tool Validation Guardrail & First-Party AUS Compliance", () => {
           assert.equal(tool.pricing?.costPerCall, 0);
         }
         assert.ok(tool.authentication && tool.authentication.includes("x402"));
-        assert.equal(tool.rateLimit, "100 requests per 60 seconds per IP");
+        assert.equal(tool.rateLimit, "60 requests per 60 seconds per caller");
       }
     });
   });

@@ -27,7 +27,7 @@ export const FEED_TITLE = "AIPages Autonomous AI Tool Directory Syndication Feed
 export const FEED_HOME_PAGE = "https://aipages.tech";
 export const FEED_URL = "https://aipages.tech/api/feed.json";
 export const FEED_DESCRIPTION =
-  "Real-time syndication feed of machine-readable tools, schemas, endpoints, and health statuses for autonomous AI agents.";
+  "Feed of machine-readable tools, schemas, endpoints, and health statuses for autonomous AI agents.";
 
 export interface JsonFeedAuthor {
   name: string;
@@ -152,7 +152,7 @@ export function formatFeedItem(tool: Tool, baseUrl = FEED_HOME_PAGE): JsonFeedIt
       developer: tool.developer ?? null,
       isFirstParty,
       capabilities: tool.capabilities ?? [],
-      rateLimit: tool.rateLimit ?? (isFirstParty ? "100 requests per 60 seconds per IP" : null),
+      rateLimit: tool.rateLimit ?? (isFirstParty ? "60 requests per 60 seconds per caller" : null),
       authentication: tool.authentication ?? (isFirstParty ? "x402 payment protocol" : null),
     },
   };
@@ -177,7 +177,7 @@ export function buildSyndicationFeed(
     feed_url: feedUrl,
     description,
     user_comment:
-      "This feed provides live syndicated tool records from the AIPages registry. Updated continuously on crawler cycles.",
+      "This feed provides live syndicated tool records from the AIPages registry. Built fresh on each request.",
     favicon: `${homePageUrl.replace(/\/+$/, "")}/favicon.ico`,
     language: "en-US",
     expired: false,

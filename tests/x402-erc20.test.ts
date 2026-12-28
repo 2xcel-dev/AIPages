@@ -410,7 +410,7 @@ describe("Strict x402 Base ERC-20 Payment Middleware", () => {
 
     assert.equal(firstRes.status, 500);
     assert.equal(firstRes.headers.get("x-payment-settled"), "false");
-    assert.equal(firstRes.headers.get("x-payment-refunded"), "true");
+    assert.equal(firstRes.headers.get("x-payment-refunded"), null, "nothing was taken, so nothing was refunded");
 
     // Attempt 2: Service recovers, exact same voucher payload is retried
     shouldFail = false;

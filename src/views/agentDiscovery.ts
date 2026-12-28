@@ -5,6 +5,7 @@ import { EXPECTED_RECIPIENT, TOOL_RESPONSE_SCHEMA, USDC_CONTRACT_BASE } from "..
 import { CANONICAL_AUS_TOOLS } from "../data/ausTools.js";
 
 const CANONICAL_WIRED_NAMESPACES = new Set(CANONICAL_AUS_TOOLS.map((t) => t.namespace));
+const PAID_PRICES = CANONICAL_AUS_TOOLS.filter((t) => t.status === "active" && t.pricing?.costPerCall).map((t) => t.pricing!.costPerCall!);
 
 /**
  * Generate an authoritative Model Context Protocol (MCP) discovery manifest
@@ -73,7 +74,7 @@ export function generateMcpManifest(
           },
           callbackUrl: {
             type: "string",
-            description: "Optional webhook URL to receive notification when the tool is deployed.",
+            description: "Optional webhook URL. It is saved with your request, but notifications are not sent yet.",
           },
         },
         required: ["query"],
@@ -101,7 +102,7 @@ export function generateMcpManifest(
       name: "list_directory_tools",
       namespace: "net.2xcel.aipages.list-tools",
       description:
-        "List and filter verified tools in the AIPages registry by capability, source provenance, connection protocol, pricing model, or reliability status.",
+        "List and filter tools in the AIPages registry by capability, source provenance, connection protocol, pricing model, or reliability status.",
       transport: "http",
       endpointUrl: `${base}/api/tools`,
       inputSchema: {
@@ -143,7 +144,7 @@ export function generateMcpManifest(
       name: "register_agent_tool",
       namespace: "net.2xcel.aipages.submit-tool",
       description:
-        "Register a new MCP server or HTTP API tool in the AIPages 3072-dimension vector search index (100% free listing).",
+        "Register a new MCP server or HTTP API tool in the AIPages 3072-dimension vector search index (listing is free).",
       transport: "http",
       endpointUrl: `${base}/api/tools/submit`,
       inputSchema: {
@@ -347,17 +348,10 @@ export function generateMcpManifest(
     },
     mcpServers: {
       "aipages-registry": {
-        name: "AIPages Agent Tool Registry",
+        name: "AIPages",
         description:
-          "Tool search and HTTP 402 pay-per-call gateway for AI agents on Base Mainnet.",
-        url: `${base}/mcp.json`,
-        type: "http",
-      },
-      "aipages-gateway": {
-        name: "AIPages HTTP 402 Execution Gateway",
-        description:
-          "Syndication and invocation gateway for AIPages autonomous agent tools.",
-        url: `${base}/api/feed.json`,
+          "MCP server (Streamable HTTP) for the AIPages tools. Paid tools answer with a price and take x402 payments in USDC on Base.",
+        url: `${base}/mcp`,
         type: "http",
       },
     },
@@ -547,11 +541,10 @@ export function generateAgentCardManifest(
     capabilities: {
       streaming: true,
       x402Settlement: true,
-      sandboxTesting: true,
       vectorSearch: true,
       m2mJobs: true,
       pushNotifications: false,
-      stateTransitionCallbacks: true,
+      stateTransitionCallbacks: false,
     },
     defaultInputModes: ["application/json", "text/plain"],
     defaultOutputModes: ["application/json", "text/markdown"],
@@ -567,7 +560,7 @@ export function generateAgentCardManifest(
         tags: ["search", "vector-discovery", "semantic-routing"],
         examples: [
           "Find a tool to convert HTML into markdown",
-          "Audit a Base smart contract for rug risks",
+          "Repair broken JSON",
         ],
         parameters: {
           q: { type: "string", description: "Natural-language capability or intent query", required: true },
@@ -595,7 +588,7 @@ export function generateAgentCardManifest(
       {
         id: "list_m2m_jobs",
         name: "M2M Work Queue",
-        description: "Query open micro-tasks and bounties for autonomous worker nodes to claim and execute.",
+        description: "List sample micro-tasks. Jobs do not pay out yet.",
         endpoint: `${base}/api/jobs`,
         method: "GET",
         tags: ["m2m", "worker-queue", "bounties"],
@@ -732,7 +725,7 @@ export function generateAgentPaymentPolicyManifest(
     tokenAddress: USDC_CONTRACT_BASE,
     recipient,
     settlementType: "atomic_2xx_success_only",
-    disputePolicy: "zero-risk: micro-payments are collected strictly upon successful (HTTP 2xx) tool delivery",
+    disputePolicy: "A payment is collected only after the tool returns a successful (HTTP 2xx) response.",
     freeTier: {
       trialRequestsAllowed: 0,
       sandboxTestHeader: "x-playground-test: true",
@@ -741,7 +734,8 @@ export function generateAgentPaymentPolicyManifest(
     },
     spendLimits: {
       recommendedSingleCallMax: 0.50,
-      standardCallCost: 0.25,
+      paidCallCostMin: Math.min(...PAID_PRICES),
+      paidCallCostMax: Math.max(...PAID_PRICES),
     },
     supportedFacilitators: [
       { name: "Coinbase CDP Facilitator", url: "https://api.cdp.coinbase.com/platform/v2/x402" },
@@ -777,7 +771,7 @@ export function generateWebMcpActionsManifest(
       {
         toolname: "search_agent_tools",
         tooldescription:
-          "Search and filter verified AI agent tools and MCP servers in the AIPages directory by keyword, capability, or reliability.",
+          "Search and filter AI agent tools and MCP servers in the AIPages directory by keyword, capability, or reliability.",
         pageUrls: [`${base}/`, `${base}/tool`, `${base}/tools`],
         method: "GET",
         action: `${base}/tools`,
@@ -876,10 +870,10 @@ export function generateWebMcpActionsManifest(
       {
         toolname: "execute_tool_<tool_name>",
         tooldescription:
-          "Execute or test any indexed tool directly from its detail page using a JSON payload. Free tools run at no cost. Paid tools ask for a Base USDC payment first.",
+          "Run a tool directly from its detail page using a JSON payload. Free tools run at no cost. Paid tools ask for a Base USDC payment first.",
         pageUrls: [`${base}/tool/{slug}`, `${base}/tools/{slug}`],
         method: "POST",
-        action: `${base}/tool/{namespace}?test=true`,
+        action: `${base}/tool/{namespace}`,
         parameters: [
           {
             name: "payload",
@@ -906,7 +900,7 @@ export function generateWebMcpActionsManifest(
       {
         name: "list_directory_tools",
         registeredOn: ["/", "/tool", "/tools"],
-        description: "Filter and paginate verified tools via GET /api/tools.",
+        description: "Filter and paginate tools via GET /api/tools.",
         consequentialHint: false,
       },
       {
@@ -997,7 +991,6 @@ export function generateAgentPermissionsManifest(
         method: "GET",
         authRequired: false,
         cost: "free",
-        rateLimit: "120 requests per 60 seconds per IP",
       },
       {
         action: "inspect_tool_schema",
@@ -1031,7 +1024,7 @@ export function generateAgentPermissionsManifest(
           "x-agent-id": "browser-playground",
         },
         authRequired: false,
-        cost: "free (0-friction sandbox test for first-party AUS engines)",
+        cost: "free, for the 4 free tools only. Paid tools answer 402.",
       },
       {
         action: "invoke_tool_x402",
@@ -1067,7 +1060,7 @@ export function generateAiPluginManifest(
     description_for_human:
       "Machine-native discovery registry and 3072-dim vector search index for autonomous AI agent tools and MCP servers.",
     description_for_model:
-      "Use AIPages to search, discover, inspect JSON Schemas, register, and invoke verified AI agent tools and Model Context Protocol (MCP) servers. Query GET /search?q=<intent> for semantic vector search, GET /api/tools for filtered listings, GET /api/tools/<namespace> for exact JSON Schemas, POST /api/tools/submit to list a new tool for free, and POST /api/invoke/<namespace> (or POST /tool/<namespace>?test=true for sandbox testing) to execute tools.",
+      "Use AIPages to search, discover, inspect JSON Schemas, register, and invoke AI agent tools and Model Context Protocol (MCP) servers. Query GET /search?q=<intent> for semantic vector search, GET /api/tools for filtered listings, GET /api/tools/<namespace> for exact JSON Schemas, POST /api/tools/submit to list a new tool for free, and POST /api/invoke/<namespace> (4 tools are free, the rest answer 402 with a price) to execute tools.",
     auth: {
       type: "none",
     },
@@ -1242,7 +1235,7 @@ export function generateLlmsFullTxt(
     lines.push(`- **Description**: ${t.description}`);
     lines.push(`- **Page URL**: ${base}/tool/${t.namespace}`);
     lines.push(`- **Markdown Spec**: ${base}/tool/${t.namespace}.md`);
-    lines.push(`- **Direct Invoke**: \`POST ${base}/tool/${t.namespace}\` (Sandbox: \`?test=true\`)`);
+    lines.push(`- **Direct Invoke**: \`POST ${base}/tool/${t.namespace}\``);
     lines.push(`- **Protocol**: \`${t.connectionType}\` | **Cost**: ${cost} on Base Mainnet`);
     lines.push(`- **Capabilities**: ${(t.capabilities ?? []).join(", ")}`);
     lines.push(`- **Input JSON Schema**: \`${schemaCompact}\``);
@@ -1424,7 +1417,7 @@ export function renderWebMcpRuntimeScript(ctx: WebMcpScriptContext): string {
         if (pageType === 'directory' || pageType === 'capabilities') {
           await safeRegister({
             name: 'list_directory_tools',
-            description: 'Filter and list verified agent tools in the AIPages catalog by keyword, capability tag, reliability status, connection protocol, or pricing model.',
+            description: 'Filter and list agent tools in the AIPages catalog by keyword, capability tag, reliability status, connection protocol, or pricing model.',
             inputSchema: {
               type: 'object',
               properties: {
