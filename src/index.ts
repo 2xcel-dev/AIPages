@@ -68,6 +68,7 @@ import { CANONICAL_AUS_TOOLS, normalizeScrapedTool, type RawScrapedTool } from "
 import { assertValidFirstPartyTools, validateToolRecord } from "./validation/toolValidator.js";
 import { handleGetTools, formatToolRecord } from "./api/tools.js";
 import { handleSyndicationFeed } from "./api/syndication.js";
+import { createMcpRoute } from "./routes/mcp.js";
 export { formatToolRecord };
 export const app = new Hono();
 
@@ -1327,6 +1328,7 @@ async function handleMcpManifest(c: any) {
   c.header("Cache-Control", "public, max-age=300, s-maxage=3600, stale-while-revalidate=86400");
   return c.json({
     ...manifest,
+    mcpEndpoint: { url: "https://aipages.tech/mcp", transport: "streamable-http" },
     documentationUrl: "https://aipages.tech/llms-full.txt",
     openApiUrl: "https://aipages.tech/api/openapi.json",
     syndicationFeedUrl: "https://aipages.tech/api/feed.json",
@@ -1886,6 +1888,7 @@ ensureInvokeRoutesMounted();
 app.route("/", agentScraperRouter);
 app.route("/api/tickets", ticketsRouter);
 app.route("/api/jobs", jobsRouter);
+app.all("/mcp", createMcpRoute((req) => app.fetch(req)));
 
 // ── App Initialization & Startup ──────────────────────────
 

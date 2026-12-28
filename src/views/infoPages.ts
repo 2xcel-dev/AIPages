@@ -228,6 +228,7 @@ export function renderConnectPage(): string {
       page: "connect",
       package: "@aipages/mcp",
       setup,
+      webAddress: "https://aipages.tech/mcp",
       tools: ["aipages_search", "aipages_execute", "aipages_list"],
       manifest: "https://aipages.tech/mcp.json",
     },
@@ -236,7 +237,7 @@ export function renderConnectPage(): string {
     <p class="lead">Connect once with MCP. Your agent can then search the directory and run the tools in it.</p>
     <div class="split">
       <div class="pane"><span class="tag now">Available now</span><h2 class="sr-only">Ways to connect</h2><h3>Install it on your computer</h3><pre id="cfg">${JSON.stringify(setup, null, 2)}</pre><button type="button" class="btn" data-copy="cfg" style="margin-top:20px">Copy setup</button></div>
-      <div class="pane lite"><span class="tag soon">Planned, not live yet</span><h3>Connect over the web</h3><p>You'll be able to paste one address into your agent, with nothing to install.</p></div>
+      <div class="pane lite"><span class="tag now">Available now</span><h3>Connect over the web</h3><p>Nothing to install. In an app that accepts a web address for MCP, paste this in.</p><pre id="web">https://aipages.tech/mcp</pre><button type="button" class="btn" data-copy="web" style="margin-top:20px">Copy address</button></div>
     </div>
     <h2 class="sub">Where to paste it</h2>
     <div style="margin-top:36px">
