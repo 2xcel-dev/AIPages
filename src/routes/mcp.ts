@@ -6,6 +6,7 @@
  * Payment wire format: https://github.com/coinbase/x402/blob/main/specs/transports-v2/mcp.md
  */
 import { createHash } from "node:crypto";
+import * as Sentry from "@sentry/node";
 import type { Context } from "hono";
 import {
   McpServer,
@@ -34,7 +35,7 @@ function result(data: Json, extra: Partial<CallToolResult> = {}): CallToolResult
 }
 
 function buildServer(call: (path: string, init?: RequestInit) => Promise<Response>): McpServer {
-  const server = new McpServer({ name: "aipages", version: "1.0.0" });
+  const server = Sentry.wrapMcpServerWithSentry(new McpServer({ name: "aipages", version: "1.0.0" }));
 
   server.registerTool(
     "aipages_search",

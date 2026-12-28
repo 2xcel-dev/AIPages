@@ -15,6 +15,8 @@
  * Run:  npm run dev   (tsx watch)
  *       npm run start (compiled)
  */
+import "./instrument.js";
+import * as Sentry from "@sentry/node";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
@@ -23,6 +25,7 @@ import { fileURLToPath } from "node:url";
 import { parseUnits } from "viem";
 import { MongoClient } from "mongodb";
 import { Hono } from "hono";
+import { HTTPException } from "hono/http-exception";
 import { cors } from "hono/cors";
 import { compress } from "hono/compress";
 import { serve } from "@hono/node-server";
@@ -71,6 +74,12 @@ import { handleSyndicationFeed } from "./api/syndication.js";
 import { createMcpRoute } from "./routes/mcp.js";
 export { formatToolRecord };
 export const app = new Hono();
+app.onError((err, c) => {
+  if (err instanceof HTTPException) return err.getResponse();
+  Sentry.captureException(err);
+  console.error(err);
+  return c.text("Internal Server Error", 500);
+});
 
 // ── Globals ─────────────────────────────────────────────────
 let store: ToolStore;

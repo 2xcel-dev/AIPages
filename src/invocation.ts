@@ -22,6 +22,7 @@
  * Dev mode: no AGENT_KEYS → signature passthrough; no wallet → payment
  * passthrough. Rate limiting, schema validation, and egress guard always run.
  */
+import * as Sentry from "@sentry/node";
 import { Hono } from "hono";
 import type { Context } from "hono";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
@@ -842,6 +843,7 @@ async function executeAndLog(
         status = "success";
       }
     } catch (err: any) {
+      Sentry.captureException(err);
       statusCode = 500;
       status = "failed";
       errorMsg = err?.message || String(err);
@@ -901,6 +903,7 @@ async function executeAndLog(
         executionResult = text;
       }
     } catch (err: any) {
+      Sentry.captureException(err);
       statusCode = 502;
       status = "failed";
       errorMsg = err?.message ?? String(err);
@@ -934,6 +937,7 @@ async function executeAndLog(
           settlementError = settleResult.errorReason ?? settleResult.errorMessage ?? "Settlement failed";
         }
       } catch (err: any) {
+        Sentry.captureException(err);
         feeStatus = "not_collected";
         settlementError = `Settlement error: ${err?.message ?? String(err)}`;
       }

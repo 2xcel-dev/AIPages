@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import * as Sentry from "@sentry/node";
 import path from "node:path";
 import { createPrivateKey, randomBytes, sign as cryptoSign } from "node:crypto";
 import { Context, Next, MiddlewareHandler } from "hono";
@@ -561,6 +562,7 @@ export async function recordSettledTransaction(txHash?: string | null): Promise<
   try {
     await activeReplayStore.add(txHash, { method: "facilitator" });
   } catch (err: any) {
+    Sentry.captureException(err);
     console.error("[x402] Could not record a settled payment:", err?.message || err);
   }
 }
@@ -790,6 +792,7 @@ async function handleX402(c: Context, next: Next) {
       } catch (err: any) {
         console.warn("[x402] Facilitator /verify failed:", err?.message || err);
         if (!isPaymentRejection(err)) {
+          Sentry.captureException(err);
           return paymentServiceDown(c, "The payment service could not be reached. You have not been charged. Please try again soon.");
         }
         return returnPaymentChallenge(
@@ -847,6 +850,7 @@ async function handleX402(c: Context, next: Next) {
             return;
           }
         } catch (err: any) {
+          Sentry.captureException(err);
           console.error("[x402] Facilitator /settle error:", err?.message || err);
           c.header("X-Payment-Settled", "false");
           c.res = isPaymentRejection(err)
