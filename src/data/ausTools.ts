@@ -16,6 +16,11 @@ export const AUS_AUTH_SPEC =
 export const AUS_PROTOCOL_DETAILS =
   "HTTP POST, 2MB JSON body limit, express-rate-limit, in-memory anti-replay receipt caching";
 
+/**
+ * status "inactive" = switched off while we upgrade it: shown with a banner, never payable.
+ * status "rejected" = pulled: shown nowhere, never payable.
+ * shortcut: a saved "rejected" listing stays hidden, so bringing one back also needs its saved status changed.
+ */
 export const CANONICAL_AUS_TOOLS: Omit<Tool, "embedding" | "updatedAt">[] = [
   {
     namespace: "net.2xcel.aus.schema-sanitizer",
@@ -64,7 +69,7 @@ export const CANONICAL_AUS_TOOLS: Omit<Tool, "embedding" | "updatedAt">[] = [
     namespace: "net.2xcel.aus.financial-audit",
     name: "financial_audit",
     description:
-      "[NON-FUNCTIONAL, disabled, not payable] Agent Utility Service (AUS) Financial Audit: Batch transaction ledger reconciliation, volume computation, risk scoring, and anomaly detection for autonomous agent cashflows.",
+      "[UPGRADING, disabled, not payable] Agent Utility Service (AUS) Financial Audit: Batch transaction ledger reconciliation, volume computation, risk scoring, and anomaly detection for autonomous agent cashflows.",
     schema: {
       type: "object",
       properties: {
@@ -228,7 +233,7 @@ export const CANONICAL_AUS_TOOLS: Omit<Tool, "embedding" | "updatedAt">[] = [
     healthStatus: "unknown",
     lastChecked: undefined,
     failureReason: null,
-    status: "inactive",
+    status: "rejected",
     isFirstParty: true,
     capabilities: ["sandbox-execution", "code-eval", "secure-runtime"],
     pricing: {
@@ -264,7 +269,7 @@ export const CANONICAL_AUS_TOOLS: Omit<Tool, "embedding" | "updatedAt">[] = [
     healthStatus: "unknown",
     lastChecked: undefined,
     failureReason: null,
-    status: "inactive",
+    status: "rejected",
     isFirstParty: true,
     capabilities: ["claude-reason", "deep-inference", "logical-analysis"],
     pricing: {
@@ -302,7 +307,7 @@ export const CANONICAL_AUS_TOOLS: Omit<Tool, "embedding" | "updatedAt">[] = [
     healthStatus: "unknown",
     lastChecked: undefined,
     failureReason: null,
-    status: "inactive",
+    status: "rejected",
     isFirstParty: true,
     capabilities: ["media-transcoder", "format-conversion", "asset-optimization"],
     pricing: {
@@ -450,7 +455,7 @@ export const CANONICAL_AUS_TOOLS: Omit<Tool, "embedding" | "updatedAt">[] = [
     namespace: "net.2xcel.aus.rugcheck",
     name: "rugcheck",
     description:
-      "[NON-FUNCTIONAL, disabled, not payable] Agent Utility Service (AUS) EVM Smart Contract Risk Auditor: Scans EVM contract bytecode and interfaces for honeypots, hidden mint privileges, malicious proxies, and liquidity locks on Base.",
+      "[UPGRADING, disabled, not payable] Agent Utility Service (AUS) EVM Smart Contract Risk Auditor: Scans EVM contract bytecode and interfaces for honeypots, hidden mint privileges, malicious proxies, and liquidity locks on Base.",
     schema: {
       type: "object",
       properties: {
@@ -579,7 +584,7 @@ export const CANONICAL_AUS_TOOLS: Omit<Tool, "embedding" | "updatedAt">[] = [
     healthStatus: "unknown",
     lastChecked: undefined,
     failureReason: null,
-    status: "inactive",
+    status: "rejected",
     isFirstParty: true,
     capabilities: ["code-execution", "python-runtime", "typescript", "secure-sandbox"],
     pricing: {
@@ -682,7 +687,7 @@ export const CANONICAL_AUS_TOOLS: Omit<Tool, "embedding" | "updatedAt">[] = [
     healthStatus: "unknown",
     lastChecked: undefined,
     failureReason: null,
-    status: "inactive",
+    status: "rejected",
     isFirstParty: true,
     capabilities: ["lead-enrichment", "firmographics", "crm-automation", "contact-intelligence"],
     pricing: {
@@ -704,7 +709,7 @@ export const CANONICAL_AUS_TOOLS: Omit<Tool, "embedding" | "updatedAt">[] = [
     namespace: "net.2xcel.aus.browser-stealth",
     name: "browser_stealth",
     description:
-      "[NON-FUNCTIONAL, disabled, not payable] Agent Utility Service (AUS) Browser Stealth: Headless anti-bot cloud extraction for autonomous agents. Bypasses Cloudflare, DataDome, and CAPTCHA browser fingerprints, extracts clean DOM/Markdown, and returns structured data.",
+      "[UPGRADING, disabled, not payable] Agent Utility Service (AUS) Browser Stealth: Headless anti-bot cloud extraction for autonomous agents. Bypasses Cloudflare, DataDome, and CAPTCHA browser fingerprints, extracts clean DOM/Markdown, and returns structured data.",
     schema: {
       type: "object",
       properties: {

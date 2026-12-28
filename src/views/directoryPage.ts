@@ -13,6 +13,7 @@ import {
   priceLabel,
   sortForShow,
   toolJob,
+  isUpgrading,
   toolStanding,
   toolSummary,
   toolTitle,
@@ -69,11 +70,16 @@ export function renderDirectoryPage(
   const rows = (list: Tool[]) =>
     `<div class="cards-grid">${byTitle(list).map((t) => renderToolCard(t, baseUrl, activeCapability)).join("")}</div>`;
   const others = tools.filter((t) => toolStanding(t) === "other");
-  const notReady = tools.filter((t) => toolStanding(t) === "not-ready");
+  const upgrading = tools.filter(isUpgrading);
+  const notReady = tools.filter((t) => toolStanding(t) === "not-ready" && !isUpgrading(t));
 
   const listingHtml =
     tools.length > 0
       ? `${ours.length ? rows(ours) : ""}${
+          upgrading.length
+            ? `<h2 class="group">Being upgraded</h2><p class="lead">We're rebuilding these to give better results. They can't be used or paid for until they're back.</p>${rows(upgrading)}`
+            : ""
+        }${
           others.length
             ? `<h2 class="group">Listed by others</h2><p class="lead">Other people run these. We haven't tested them.</p>${rows(others)}`
             : ""

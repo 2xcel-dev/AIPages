@@ -80,16 +80,16 @@ describe("Homepage Directory Keyword Search & Content Negotiation", () => {
     });
 
     it("matches tools by capability tag", async () => {
-      // media-transcoder has capabilities: ['media-transcoder', 'format-conversion', 'asset-optimization']
-      const res = await app.request("http://localhost/?q=format-conversion", {
+      // secret-scan is tagged credential-security
+      const res = await app.request("http://localhost/?q=credential-security", {
         headers: { Accept: "text/html" },
       });
 
       assert.equal(res.status, 200);
       const body = await res.text();
 
-      assert.ok(body.includes("media_transcoder"), "Should match media_transcoder tool by capability tag");
-      assert.ok(!body.includes("claude_reason"), "Should not match unrelated tools");
+      assert.ok(body.includes("secret_scan"), "Should match secret_scan tool by capability tag");
+      assert.ok(!body.includes("json_repair"), "Should not match unrelated tools");
     });
 
     it("matches tools by description text", async () => {
@@ -105,14 +105,14 @@ describe("Homepage Directory Keyword Search & Content Negotiation", () => {
     });
 
     it("matches tools by namespace", async () => {
-      const res = await app.request("http://localhost/?q=net.2xcel.aus.sandbox-execution", {
+      const res = await app.request("http://localhost/?q=net.2xcel.aus.json-repair", {
         headers: { Accept: "text/html" },
       });
 
       assert.equal(res.status, 200);
       const body = await res.text();
 
-      assert.ok(body.includes("sandbox_execution"), "Should match tool by namespace");
+      assert.ok(body.includes("json_repair"), "Should match tool by namespace");
     });
 
     it("renders clear empty state with query and reset button when nothing matches", async () => {

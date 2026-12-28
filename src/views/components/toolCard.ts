@@ -1,6 +1,6 @@
 import { type Tool, deriveReliability } from "../../types.js";
 import { escapeHtml } from "../utils.js";
-import { isFree, priceLabel, toolJob, toolStanding, toolSummary, toolTitle } from "../toolCopy.js";
+import { isFree, isUpgrading, priceLabel, toolJob, toolStanding, toolSummary, toolTitle } from "../toolCopy.js";
 
 function formatTimestamp(date: Date | null | undefined): string {
   if (!date) return "Never checked";
@@ -187,7 +187,7 @@ export function renderToolCard(tool: Tool, baseUrl: string = "/", activeCapabili
 
   return `
     <article class="tool-card item ${status}" data-namespace="${ns}" data-job="${toolJob(tool) ?? ""}"${isFree(tool) ? " data-free" : ""}>
-      <h3 class="top"><a href="/tool/${ns}">${escapeHtml(toolTitle(tool))}<span class="sr-only"> (${escapeHtml(tool.name)})</span></a><span class="dots"></span><span>${standing === "not-ready" ? "Not ready" : priceLabel(tool)}</span></h3>
+      <h3 class="top"><a href="/tool/${ns}">${escapeHtml(toolTitle(tool))}<span class="sr-only"> (${escapeHtml(tool.name)})</span></a><span class="dots"></span><span>${isUpgrading(tool) ? "Upgrading" : standing === "not-ready" ? "Not ready" : priceLabel(tool)}</span></h3>
       <p class="card-description">${escapeHtml(toolSummary(tool))}</p>
       <div class="card-caps-row"><span class="reliability-badge ${badge}" title="${escapeHtml(formatTimestamp(checked))}">${label}<span class="sr-only">. Freshness: ${escapeHtml(formatRelativeTime(checked))}</span></span>${caps.join("")}</div>${
         health.reliability === "failing" && health.failureReason

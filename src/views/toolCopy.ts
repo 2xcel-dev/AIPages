@@ -109,7 +109,10 @@ const COPY: Record<string, { job: ToolJob; summary: string; helps: string; title
 const OURS = "net.2xcel.aus.";
 const ORDER = Object.keys(COPY);
 const WORKING = new Set(
-  CANONICAL_AUS_TOOLS.filter((t) => t.status !== "inactive").map((t) => t.namespace),
+  CANONICAL_AUS_TOOLS.filter((t) => t.status === "active").map((t) => t.namespace),
+);
+const UPGRADING = new Set(
+  CANONICAL_AUS_TOOLS.filter((t) => t.status === "inactive").map((t) => t.namespace),
 );
 
 export const toolSlug = (tool: Pick<Tool, "namespace">) => tool.namespace.replace(OURS, "");
@@ -124,6 +127,9 @@ export function toolStanding(tool: Pick<Tool, "namespace" | "status">): "ours" |
   if (!tool.namespace.startsWith(OURS)) return "other";
   return WORKING.has(tool.namespace) ? "ours" : "not-ready";
 }
+
+/** One of ours that is switched off while we rebuild it. */
+export const isUpgrading = (tool: Pick<Tool, "namespace">) => UPGRADING.has(tool.namespace);
 
 export function toolTitle(tool: Pick<Tool, "namespace" | "name">): string {
   return COPY[toolSlug(tool)]?.title ?? formatHumanToolTitle(tool.name);

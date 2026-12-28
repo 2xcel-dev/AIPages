@@ -59,7 +59,7 @@ export function generateLlmsTxt(
   ];
 
   for (const t of firstParty) {
-    const cost = t.pricing?.costPerCall !== undefined ? `$${t.pricing.costPerCall} USDC` : "Paid";
+    const cost = t.status === "inactive" ? "not for sale while it is upgraded" : t.pricing?.costPerCall !== undefined ? `$${t.pricing.costPerCall} USDC` : "Paid";
     const caps = t.capabilities?.join(", ") || "utility";
     lines.push(
       `- [${t.name}](${base}/tool/${t.namespace}): ${t.description} (Cost: ${cost}; Capabilities: ${caps})`,
@@ -157,7 +157,7 @@ export function generateLlmsFullTxt(
   ];
 
   for (const t of firstParty) {
-    const cost = t.pricing?.costPerCall !== undefined ? `$${t.pricing.costPerCall} USDC` : "Paid";
+    const cost = t.status === "inactive" ? "not for sale while it is upgraded" : t.pricing?.costPerCall !== undefined ? `$${t.pricing.costPerCall} USDC` : "Paid";
     const caps = t.capabilities?.join(", ") || "utility";
     const schemaStr = JSON.stringify(t.schema ?? { type: "object" }, null, 2);
     lines.push(`### ${t.name} (\`${t.namespace}\`)`);

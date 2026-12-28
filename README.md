@@ -119,7 +119,7 @@ The following core micro-utilities are natively hosted on the AUS node (`aus.2xc
 | `net.2xcel.aus.secret-scan` | $0.20 USDC | Credential, API key, and private key leak scanner |
 | `net.2xcel.aus.agentic-audit` | $0.35 USDC | Autonomous workflow trace auditing, loop detection, and spend check |
 
-`net.2xcel.aus.sandbox-execution` and `net.2xcel.aus.sandbox-runner` are switched off until they can run code in full isolation. `net.2xcel.aus.claude-reason` is switched off because the site has no Anthropic key. `rugcheck`, `browser-stealth`, `financial-audit`, `media-transcoder` and `lead-enrich` are switched off while their results are fixed. None of them can be called or paid for.
+`rugcheck`, `browser-stealth` and `financial-audit` are switched off while we upgrade them. They cannot be called or paid for.
 
 ---
 

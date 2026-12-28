@@ -76,8 +76,9 @@ let store: ToolStore;
 let invokeRoutesMounted = false;
 // Our switched-off tools: return 503 and never issue a payment challenge.
 const DISABLED_NAMESPACES = new Set(
-  CANONICAL_AUS_TOOLS.filter((t) => t.status === "inactive").map((t) => t.namespace),
+  CANONICAL_AUS_TOOLS.filter((t) => t.status !== "active").map((t) => t.namespace),
 );
+const TOOL_DISABLED = { error: "tool_disabled", message: "This tool is temporarily unavailable and is not payable." };
 let cachedAllTools: Tool[] | null = null;
 let cachedAllToolsExpiry = 0;
 
@@ -133,7 +134,7 @@ function ensureInvokeRoutesMounted() {
     }
     // Disabled tools, and our own tools with no code behind them, stop before any payment challenge.
     if (DISABLED_NAMESPACES.has(decodedNs) || isUnwiredAusTool(decodedNs)) {
-      return c.json({ error: "tool_disabled", message: "This tool is temporarily unavailable and is not payable." }, 503);
+      return c.json(TOOL_DISABLED, 503);
     }
     if (c.req.method === "POST") {
       const tool =
@@ -1103,6 +1104,10 @@ async function handleDirectToolInvoke(c: any) {
   ensureInvokeRoutesMounted();
   const tool = await findToolBySlug(activeStore, slug);
   if (!tool) {
+    // Pulled tools are hidden from lookups, but older clients still call them.
+    if (DISABLED_NAMESPACES.has(slug) || DISABLED_NAMESPACES.has(`net.2xcel.aus.${slug}`)) {
+      return c.json(TOOL_DISABLED, 503);
+    }
     return c.json({ error: `Tool with identifier '${slug}' not found.` }, 404);
   }
 

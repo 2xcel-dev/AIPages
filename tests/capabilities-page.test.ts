@@ -160,9 +160,6 @@ describe("Task 10: Public Capabilities Directory Page (/capabilities)", () => {
         "financial-audit",
         "verification-oracle",
         "geospatial",
-        "sandbox-execution",
-        "claude-reason",
-        "media-transcoder",
         "agentic-audit",
         "markdown-extraction",
       ];
@@ -239,7 +236,7 @@ describe("Task 10: Public Capabilities Directory Page (/capabilities)", () => {
       assert.ok(body.includes("Distinct Capabilities"));
       assert.ok(body.includes("schema-sanitization"));
       assert.ok(body.includes("financial-audit"));
-      assert.ok(body.includes("sandbox-execution"));
+      assert.ok(!body.includes("sandbox-execution"), "pulled tools are not shown");
       assert.ok(body.includes("/tool?capability="));
     });
 

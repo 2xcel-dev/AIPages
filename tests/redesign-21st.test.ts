@@ -25,13 +25,13 @@ describe("UI/UX Pro Max & 21st.dev MCP Redesign Verification Suite", () => {
   });
 
   it("never shows a tool that cannot run as payable", () => {
-    const working = CANONICAL_AUS_TOOLS.filter((t) => t.status !== "inactive").length;
+    const upgrading = CANONICAL_AUS_TOOLS.filter((t) => t.status === "inactive").length;
     const html = renderDirectoryPage(everyTool, everyTool.length, { baseUrl: "/tool" });
-    assert.equal(html.match(/<span>Not ready<\/span>/g)?.length, everyTool.length - working);
+    assert.equal(html.match(/<span>Upgrading<\/span>/g)?.length, upgrading);
 
-    const off = everyTool.find((t) => t.namespace === "net.2xcel.aus.sandbox-runner")!;
+    const off = everyTool.find((t) => t.namespace === "net.2xcel.aus.rugcheck")!;
     const page = renderToolPage(off);
-    assert.ok(page.includes("can't be used or paid for yet"));
+    assert.ok(page.includes("We're upgrading this tool"));
     assert.ok(!page.includes('id="test-console"'));
     assert.ok(!page.includes("claude mcp add aipages -- npx"), "No install steps for a tool that is off");
     assert.ok(!page.includes('id="x402-specification"'), "No payment terms for a tool that is off");

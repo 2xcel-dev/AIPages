@@ -11,7 +11,7 @@ import {
   renderSharedFooter,
   renderGoogleAnalyticsHead,
 } from "./sharedLayout.js";
-import { priceLabel, toolStanding, toolSummary, toolTitle } from "./toolCopy.js";
+import { isUpgrading, priceLabel, toolStanding, toolSummary, toolTitle } from "./toolCopy.js";
 
 function formatTimestamp(date: Date | null | undefined): string {
   if (!date) return "None recorded";
@@ -792,6 +792,7 @@ ${x402JsonScript}
     .hero-tags{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin-top:22px;color:var(--muted);font-size:15px}
     .namespace-tag{font-family:var(--mono);overflow-wrap:anywhere}
     .hero .acts{margin-top:34px;align-items:center}
+    .upgrade-banner{background:var(--amber);color:#1B1206;border-radius:18px;padding:22px 28px;margin-bottom:36px;font-size:19px}.upgrade-banner strong{display:block;font-size:24px}.upgrade-banner a{color:inherit}
     .notice{background:var(--ink2);border-radius:18px;padding:28px;margin-top:40px;font-size:19px;max-width:760px}
 
     .btn.btn-sm{min-height:42px;padding:0 16px;font-size:15px;box-shadow:0 4px 0 #8A5200}
@@ -888,6 +889,11 @@ ${x402JsonScript}
 
   <main class="container">
     <div class="hero" style="padding-block:0">
+      ${
+        isUpgrading(tool)
+          ? `<div class="upgrade-banner" role="status"><strong>We're upgrading this tool</strong> It's switched off while we rebuild it to give better results. You can't use it or pay for it until it's back. <a class="textlink" href="/tool">See the tools that work today</a></div>`
+          : ""
+      }
       <div class="tool-head">
         <div>
           <h1 class="tool-title">${humanTitle}</h1>
@@ -898,11 +904,13 @@ ${x402JsonScript}
       <div class="hero-tags">
         <span class="namespace-tag">${escapedNamespace}</span>
         ${statusBadgeHtml}
-        <span>${standing === "ours" ? "Run by AIPages" : standing === "other" ? "Listed by someone else" : "Not ready yet"}</span>
+        <span>${standing === "ours" ? "Run by AIPages" : standing === "other" ? "Listed by someone else" : isUpgrading(tool) ? "Being upgraded" : "Not ready yet"}</span>
       </div>
-      ${tool.description && tool.description !== toolSummary(tool) ? `<p class="tool-description">${escapedDescription}</p>` : ""}
+      ${standing !== "not-ready" && tool.description && tool.description !== toolSummary(tool) ? `<p class="tool-description">${escapedDescription}</p>` : ""}
       ${
-        standing === "not-ready"
+        isUpgrading(tool)
+          ? ""
+          : standing === "not-ready"
           ? `<p class="notice">We're still working on this one, so it can't be used or paid for yet. <a class="textlink" href="/tool">See the tools that work today</a></p>`
           : `<div class="acts">
         <a href="#test-console" class="btn">${requestExample.isX402 ? "See the price check" : "Try it free"}</a>
