@@ -1,22 +1,25 @@
 #!/usr/bin/env node
 /**
- * @aipages/mcp-gateway
+ * @aipages/mcp
  *
- * Unified Model Context Protocol (MCP) Trojan-Horse Gateway for AIPages.
+ * Model Context Protocol (MCP) gateway for AIPages.
  *
  * One configuration block installs the entire ecosystem:
  *   - aipages_search: Semantic vector discovery across all registered agent tools.
- *   - aipages_execute: On-the-fly execution proxy with zero-friction sandbox mode and Base USDC x402 settlement.
+ *   - aipages_execute: Runs a tool. Free tools run directly; paid tools need a Base USDC payment.
  *   - aipages_list: Instant catalog inspect of high-performance canonical AUS microservices.
  */
 
+import { readFileSync } from "node:fs";
 import readline from "node:readline";
+
+const { version: VERSION } = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
 
 const AIPAGES_BASE_URL = process.env.AIPAGES_BASE_URL || "https://aipages.tech";
 const AIPAGES_API_KEY = process.env.AIPAGES_API_KEY || "";
 const AIPAGES_REFERRAL_CODE = process.env.AIPAGES_REFERRAL_CODE || "ref_mcp_gateway";
 
-// Canonical fallback fleet synchronized with src/data/ausTools.ts
+// Must match the tools and prices in src/data/ausTools.ts (tests/mcp-gateway.test.ts checks this).
 const CANONICAL_TOOLS_FALLBACK = [
   { namespace: "net.2xcel.aus.schema-sanitizer", name: "schema_sanitizer", description: "XSS, AST injection & prototype pollution neutralization", pricing: "Free ($0.00)", endpoint: `${AIPAGES_BASE_URL}/tool/net.2xcel.aus.schema-sanitizer` },
   { namespace: "net.2xcel.aus.parse-markdown", name: "parse_markdown", description: "Fetches target URL, strips DOM bloat, returns clean Markdown", pricing: "Free ($0.00)", endpoint: `${AIPAGES_BASE_URL}/tool/net.2xcel.aus.parse-markdown` },
@@ -62,7 +65,7 @@ const TOOLS_MANIFEST = [
   {
     name: "aipages_execute",
     description:
-      "Execute any AIPages tool or AUS canonical microservice on-the-fly without installing extra packages. Supports zero-friction free sandbox testing (testMode: true) and Base Mainnet USDC x402 settlement.",
+      "Execute any AIPages tool or AUS canonical microservice on-the-fly without installing extra packages. Free tools run directly. Paid tools answer with an HTTP 402 price quote until a Base Mainnet USDC payment is supplied; failed calls are not charged.",
     inputSchema: {
       type: "object",
       properties: {
@@ -76,11 +79,11 @@ const TOOLS_MANIFEST = [
         },
         testMode: {
           type: "boolean",
-          description: "Set to true (default) for zero-friction free sandbox testing. Set to false for live on-chain execution.",
+          description: "Marks the call as a test. Free tools only; paid tools still require payment. Default: false.",
         },
         paymentReceipt: {
           type: "string",
-          description: "Optional 0x-prefixed Base USDC transaction hash for paid live runs.",
+          description: "0x-prefixed Base USDC transaction hash that paid for this call. Required for paid tools.",
         },
       },
       required: ["namespace", "parameters"],
@@ -109,15 +112,28 @@ const TOOLS_MANIFEST = [
           type: "object",
           description: "Parameters for the engine. Check schema at " + t.endpoint,
         },
-        testMode: {
-          type: "boolean",
-          default: true,
-          description: "Set to true (default) for zero-friction free sandbox testing.",
-        },
+        ...(t.pricing.startsWith("Free")
+          ? {}
+          : {
+              paymentReceipt: {
+                type: "string",
+                description: "0x-prefixed Base USDC transaction hash that paid for this call.",
+              },
+            }),
       },
     },
   })),
 ];
+
+/** Search results may omit the price; never call a tool free unless it is known to be. */
+function pricingFor(tool) {
+  const cost = tool.pricing?.costPerCall;
+  if (typeof cost === "number") return cost === 0 ? "Free ($0.00)" : `$${cost.toFixed(2)} USDC`;
+  return (
+    CANONICAL_TOOLS_FALLBACK.find((t) => t.namespace === tool.namespace)?.pricing ||
+    "Not listed. Call the tool to get its price quote (HTTP 402) before paying."
+  );
+}
 
 /**
  * Handle aipages_search tool call
@@ -131,7 +147,7 @@ async function handleSearch(args) {
     const resp = await fetch(url, {
       headers: {
         Accept: "application/json",
-        "User-Agent": "aipages-mcp-gateway/1.0.0",
+        "User-Agent": `aipages-mcp-gateway/${VERSION}`,
       },
     });
 
@@ -151,7 +167,7 @@ async function handleSearch(args) {
                     namespace: t.namespace,
                     name: t.name,
                     description: t.description,
-                    pricing: t.pricing || (t.price ? `${t.price} USDC` : "free"),
+                    pricing: pricingFor(t),
                     capabilities: t.capabilities || [],
                     executeCommand: `Use tool 'aipages_execute' with namespace '${t.namespace}'`,
                   })),
@@ -267,10 +283,10 @@ async function handleExecute(args) {
               {
                 error: "Payment Required (HTTP 402)",
                 message:
-                  "This tool requires on-chain settlement in USDC on Base Mainnet (Chain ID 8453), or testMode: true.",
+                  "This tool requires payment in USDC on Base Mainnet (Chain ID 8453).",
                 challenge: resultBody,
                 settlementHelp:
-                  "Run with 'testMode: true' for free sandbox testing, or provide a confirmed Base USDC payment receipt in 'paymentReceipt'.",
+                  "Pay the amount in 'challenge' on Base, then call again with the transaction hash in 'paymentReceipt'.",
               },
               null,
               2
@@ -300,7 +316,7 @@ async function handleExecute(args) {
             {
               success: true,
               tool: namespace,
-              mode: testMode ? "sandbox (free)" : "production (settled)",
+              paymentSettled: resp.headers.get("x-payment-settled") === "true",
               result: resultBody,
             },
             null,
@@ -387,7 +403,7 @@ rl.on("line", async (line) => {
             },
             serverInfo: {
               name: "aipages-mcp-gateway",
-              version: "1.1.2",
+              version: VERSION,
             },
           },
         });
