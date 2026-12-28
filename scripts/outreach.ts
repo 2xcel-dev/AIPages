@@ -2,7 +2,7 @@ import { crawlOnce } from "../src/crawler.js";
 import { searchForMcpRepos, sendOutreachIssue } from "./mcp-outreach.js";
 import { generatePromotionalSnippet } from "./aus-snippet.js";
 import { createStore } from "../src/db.js";
-import { runHealthCheckJob, type HealthCheckJobSummary } from "./health-check-job.js";
+import { runHealthCheckJob, type HealthCheckJobSummary } from "../src/health-check-job.js";
 
 // notify.ts lives in dist/ (same level as scripts/ when compiled), so we load
 // it dynamically at runtime to avoid TypeScript path resolution errors.

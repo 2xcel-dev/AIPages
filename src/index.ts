@@ -68,6 +68,7 @@ import { CANONICAL_AUS_TOOLS, normalizeScrapedTool, type RawScrapedTool } from "
 import { assertValidFirstPartyTools, validateToolRecord } from "./validation/toolValidator.js";
 import { handleGetTools, formatToolRecord } from "./api/tools.js";
 import { handleSyndicationFeed } from "./api/syndication.js";
+import { startHealthCheckSchedule } from "./health-check-job.js";
 export { formatToolRecord };
 export const app = new Hono();
 
@@ -1933,7 +1934,8 @@ export async function initApp(): Promise<{ store: ToolStore; app: Hono }> {
 }
 
 async function main() {
-  await initApp();
+  const { store } = await initApp();
+  startHealthCheckSchedule(store);
 
   serve({ fetch: app.fetch, port: config.port, hostname: "0.0.0.0" }, (info) => {
     console.log(`\n  AIPages backend running on http://localhost:${info.port}`);

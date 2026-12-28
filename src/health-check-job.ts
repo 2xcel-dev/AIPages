@@ -6,10 +6,11 @@
  *
  * The probes live in src/health-check.ts. The owner is alerted once, when a working tool stops working.
  */
-import { createStore, type ToolStore } from "../src/db.js";
-import { probeEndpoint, probeFirstPartyTool, sanitizeFailureReason } from "../src/health-check.js";
-import { alertToolsDown } from "../src/notify.js";
-import type { Tool, HealthStatus } from "../src/types.js";
+import cron, { type ScheduledTask } from "node-cron";
+import { createStore, type ToolStore } from "./db.js";
+import { probeEndpoint, probeFirstPartyTool, sanitizeFailureReason } from "./health-check.js";
+import { alertToolsDown } from "./notify.js";
+import type { Tool, HealthStatus } from "./types.js";
 
 export { probeEndpoint, sanitizeFailureReason };
 
@@ -143,4 +144,24 @@ export async function runHealthCheckJob(
     durationMs,
     results,
   };
+}
+
+/** Runs the job on a timetable. Off unless HEALTH_CHECK_CRON is set, for example "0 0,6,12,18 * * *" (UTC). */
+export function startHealthCheckSchedule(store: ToolStore, expression = process.env.HEALTH_CHECK_CRON): ScheduledTask | null {
+  if (!expression) {
+    console.log("[health] Scheduled checks are off (HEALTH_CHECK_CRON is not set)");
+    return null;
+  }
+  return cron.schedule(
+    expression,
+    async () => {
+      try {
+        const { active, inactive, unknown, durationMs } = await runHealthCheckJob({ store });
+        console.log(`[health] ${active} working, ${inactive} failing, ${unknown} unknown in ${durationMs}ms`);
+      } catch (err) {
+        console.error("[health] Scheduled check failed:", err);
+      }
+    },
+    { timezone: "UTC", noOverlap: true },
+  );
 }

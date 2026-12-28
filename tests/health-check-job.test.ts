@@ -10,7 +10,8 @@ import {
   sanitizeFailureReason,
   probeEndpoint,
   runHealthCheckJob,
-} from '../scripts/health-check-job.js';
+  startHealthCheckSchedule,
+} from '../src/health-check-job.js';
 
 describe('Focused Health-Check Job & Persistence Model', () => {
   let server: http.Server;
@@ -323,6 +324,30 @@ describe('Focused Health-Check Job & Persistence Model', () => {
       assert.equal(summary2.totalEligible, 2);
       assert.equal(summary2.active, 1);
       assert.equal(summary2.inactive, 1);
+    });
+  });
+
+  describe('startHealthCheckSchedule', () => {
+    it('stays off when no timetable is set', () => {
+      assert.equal(startHealthCheckSchedule(new InMemoryToolStore(), ''), null);
+    });
+
+    it('refuses a timetable that is not valid', () => {
+      assert.throws(() => startHealthCheckSchedule(new InMemoryToolStore(), 'every day'));
+    });
+
+    it('checks the tools and saves the results when its time comes', async () => {
+      const store = new InMemoryToolStore();
+      await store.upsert({ namespace: 'com.example.ok', name: 'ok', description: 'ok', schema: {}, transport: 'http', endpointUrl: `${serverUrl}/ok`, status: 'active' } as any);
+      const task = startHealthCheckSchedule(store, '0 0 1 1 *')!;
+      try {
+        await task.execute();
+      } finally {
+        await task.destroy();
+      }
+      const saved = await store.getByNamespace('com.example.ok');
+      assert.equal(saved?.healthStatus, 'active');
+      assert.ok(saved?.lastChecked instanceof Date);
     });
   });
 });
