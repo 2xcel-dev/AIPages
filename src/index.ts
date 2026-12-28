@@ -74,11 +74,10 @@ export const app = new Hono();
 // ── Globals ─────────────────────────────────────────────────
 let store: ToolStore;
 let invokeRoutesMounted = false;
-// Tools disabled pending micro-VM isolation: return 503 and never issue a payment challenge.
-const DISABLED_NAMESPACES = new Set([
-  "net.2xcel.aus.sandbox-execution",
-  "net.2xcel.aus.sandbox-runner",
-]);
+// Our switched-off tools: return 503 and never issue a payment challenge.
+const DISABLED_NAMESPACES = new Set(
+  CANONICAL_AUS_TOOLS.filter((t) => t.status === "inactive").map((t) => t.namespace),
+);
 let cachedAllTools: Tool[] | null = null;
 let cachedAllToolsExpiry = 0;
 

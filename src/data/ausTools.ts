@@ -250,7 +250,7 @@ export const CANONICAL_AUS_TOOLS: Omit<Tool, "embedding" | "updatedAt">[] = [
     namespace: "net.2xcel.aus.claude-reason",
     name: "claude_reason",
     description:
-      "Agent Utility Service (AUS) Claude Reason Engine: Deep analytical reasoning, chain-of-thought verification, and multi-step inference powered by Claude Opus 5.",
+      "[NON-FUNCTIONAL, disabled, not payable] Agent Utility Service (AUS) Claude Reason Engine: Deep analytical reasoning, chain-of-thought verification, and multi-step inference powered by Claude Opus 5.",
     schema: {
       type: "object",
       properties: {
@@ -264,7 +264,7 @@ export const CANONICAL_AUS_TOOLS: Omit<Tool, "embedding" | "updatedAt">[] = [
     healthStatus: "unknown",
     lastChecked: undefined,
     failureReason: null,
-    status: "active",
+    status: "inactive",
     isFirstParty: true,
     capabilities: ["claude-reason", "deep-inference", "logical-analysis"],
     pricing: {
