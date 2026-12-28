@@ -30,7 +30,7 @@ AIPages ships a native MCP Server package: **`@aipages/mcp`** (published as `io.
 
 Run directly with zero local installation:
 ```bash
-npx -y @aipages/mcp@1.1.1
+npx -y @aipages/mcp
 ```
 
 #### Claude Desktop Configuration (`claude_desktop_config.json`)
@@ -39,7 +39,7 @@ npx -y @aipages/mcp@1.1.1
   "mcpServers": {
     "aipages": {
       "command": "npx",
-      "args": ["-y", "@aipages/mcp@1.1.1"]
+      "args": ["-y", "@aipages/mcp"]
     }
   }
 }
@@ -51,7 +51,7 @@ npx -y @aipages/mcp@1.1.1
   "mcpServers": {
     "aipages": {
       "command": "npx",
-      "args": ["-y", "@aipages/mcp@1.1.1"]
+      "args": ["-y", "@aipages/mcp"]
     }
   }
 }

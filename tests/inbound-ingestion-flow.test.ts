@@ -65,7 +65,7 @@ describe("Inbound Ingestion & Autonomous Agent Workflow Loop", () => {
       assert.ok(html.includes('id="snippet-cursor"'));
       assert.ok(html.includes('id="snippet-claude"'));
       assert.ok(html.includes('id="snippet-cline"'));
-      assert.ok(html.includes("@aipages/mcp@1.1.1"));
+      assert.ok(html.includes("@aipages/mcp"));
     });
 
     it("GET /tool/net.2xcel.aus.browser-stealth alias also serves full responsive page", async () => {

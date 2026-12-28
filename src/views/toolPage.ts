@@ -328,7 +328,7 @@ console.log("Tool execution result:", data);`;
   const toolServerName = (tool.name || "tool").replace(/_/g, "-").replace(/[^a-zA-Z0-9-]/g, "-").toLowerCase();
   const mcpServerEntry = {
     command: "npx",
-    args: ["-y", "@aipages/mcp@1.1.1"],
+    args: ["-y", "@aipages/mcp"],
     env: {
       AIPAGES_BASE_URL: "https://aipages.tech",
     },
@@ -356,7 +356,7 @@ console.log("Tool execution result:", data);`;
     },
   }, null, 2);
 
-  const claudeCodeCmd = `claude mcp add aipages -- npx -y @aipages/mcp@1.1.1`;
+  const claudeCodeCmd = `claude mcp add aipages -- npx -y @aipages/mcp`;
 
   return {
     endpoint,

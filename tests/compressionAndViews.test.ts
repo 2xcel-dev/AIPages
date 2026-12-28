@@ -134,7 +134,7 @@ describe("Native Streaming Compression & View Modularization Suite", () => {
         cursorConfig: "{}",
         claudeConfig: "{}",
         clineConfig: "{}",
-        claudeCodeCmd: "claude mcp add aipages -- npx -y @aipages/mcp@1.1.1",
+        claudeCodeCmd: "claude mcp add aipages -- npx -y @aipages/mcp",
         toolServerName: "schema-sanitizer",
         authDescription: "Free",
         isX402: false,
