@@ -15,7 +15,7 @@ import path from "node:path";
 
 export const DEFAULT_BASE_URL = process.env.AIPAGES_BASE_URL || "https://aipages.tech";
 export const DEFAULT_WALLET =
-  process.env.EVM_WALLET_ADDRESS || "0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C";
+  process.env.EVM_WALLET_ADDRESS || "0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b";
 export const BASE_RPC_URL = process.env.BASE_RPC_URL || "https://mainnet.base.org";
 export const BASE_USDC_CONTRACT = "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913";
 

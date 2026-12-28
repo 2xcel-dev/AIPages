@@ -1207,7 +1207,7 @@ export function generateLlmsFullTxt(
     '    "endpointUrl": "https://api.example.com/v1/analyze",',
     '    "pricingModel": "free",',
     '    "costPerCall": 0,',
-    '    "developerAddress": "0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C",',
+    '    "developerAddress": "0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b",',
     '    "schema": {',
     '      "type": "object",',
     '      "properties": { "sourceCode": { "type": "string" } },',

@@ -8,11 +8,11 @@
  */
 import type { Tool, ConnectionType } from "../types.js";
 
-export const AUS_DEVELOPER_ADDRESS = "0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C";
+export const AUS_DEVELOPER_ADDRESS = "0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b";
 export const AUS_BASE_URL = "https://aipages.tech";
 export const AUS_STANDARD_RATE_LIMIT = "100 requests per 60 seconds per IP";
 export const AUS_AUTH_SPEC =
-  "x402 payment protocol (Header: x-payment-receipt; Token: USDC on Base Mainnet; Recipient: 0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C)";
+  "x402 payment protocol (Header: x-payment-receipt; Token: USDC on Base Mainnet; Recipient: 0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b)";
 export const AUS_PROTOCOL_DETAILS =
   "HTTP POST, 2MB JSON body limit, express-rate-limit, in-memory anti-replay receipt caching";
 

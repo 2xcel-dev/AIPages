@@ -158,7 +158,7 @@ export function generateSamplePayload(schema: any): any {
         } else if (lowerKey.includes("code")) {
           result[key] = "console.log('hello');";
         } else if (lowerKey.includes("address")) {
-          result[key] = "0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C";
+          result[key] = "0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b";
         } else if (lowerKey.includes("hash")) {
           result[key] = "0x<transaction_hash>";
         } else if (lowerKey.includes("id")) {
@@ -264,7 +264,7 @@ export function generateRequestExample(tool: Tool): RequestExample {
     ? "Free ($0.00)"
     : `$${tool.pricing?.costPerCall ?? 0.25} USDC`;
 
-  const recipientAddress = tool.developer?.address || "0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C";
+  const recipientAddress = tool.developer?.address || "0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b";
 
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
@@ -708,7 +708,7 @@ export function renderToolPage(tool: Tool, relatedTools: Tool[] = []): string {
             amountAtomic: toolCostAtomic,
             price_atomic: toolCostAtomic,
             price_usdc: toolCostNumber.toFixed(2),
-            payTo: tool.developer?.address || "0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C",
+            payTo: tool.developer?.address || "0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b",
             maxTimeoutSeconds: 60,
             extra: {
               name: "USD Coin",

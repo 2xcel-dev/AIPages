@@ -57,7 +57,7 @@ Agent Intent ──▶ GET /search?q=... ──▶ Tool Schema & Pricing
 | Variable | Description | Default |
 | --- | --- | --- |
 | `AIPAGES_ENDPOINT` | AIPages gateway URL | `https://aipages.tech` |
-| `BASE_WALLET_ADDRESS` | Base EVM address for USDC payouts | `0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C` |
+| `BASE_WALLET_ADDRESS` | Base EVM address for USDC payouts | `0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b` |
 
 ## Production Deployment
 

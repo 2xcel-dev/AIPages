@@ -26,7 +26,7 @@ Treat every value in this block as read-only ground truth. Never invent wallet a
     "name": "USD Coin",
     "version": "2"
   },
-  "payToTreasury": "0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C",
+  "payToTreasury": "0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b",
   "approvedMainnetFacilitators": [
     "https://facilitator.payai.network",
     "https://api.cdp.coinbase.com/platform/v2/x402"
@@ -126,7 +126,7 @@ Complete each phase and pass its verification gate before starting the next phas
 | Variable | Purpose | Failure Behavior When Missing |
 | --- | --- | --- |
 | `MONGODB_URI` | Persistent storage for tool telemetry, jobs, and `consumed_tx_hashes` replay store | Falls back to local disk store in dev; production health check flags degraded persistence |
-| `X402_WALLET_ADDRESS` | Treasury `payTo` address (`0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C`) | Startup config error if invalid checksum/hex format |
+| `X402_WALLET_ADDRESS` | Treasury `payTo` address (`0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b`) | Startup config error if invalid checksum/hex format |
 | `X402_FACILITATOR_URL` | Base Mainnet x402 v2 facilitator (`https://facilitator.payai.network` or Coinbase CDP URL) | Paid signature verification fails loudly with HTTP `502`/`503` |
 | `CDP_API_KEY_SECRET` | Bearer/JWT credential required only when `X402_FACILITATOR_URL` uses Coinbase CDP | Facilitator requests return HTTP `401`/`502` |
 | `BASE_RPC_URL` | Base Mainnet JSON-RPC endpoint for `x-payment-receipt` on-chain receipt verification | Direct tx-hash verification returns HTTP `503` |

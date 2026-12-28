@@ -20,7 +20,7 @@ import { generateX402Manifest, generateAgentCardManifest } from "../src/views/ag
 import { app } from "../src/index.js";
 
 const BASE_URL = process.env.AIPAGES_BASE_URL || "https://aipages.tech";
-const WALLET_ADDRESS = process.env.EVM_WALLET_ADDRESS || "0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C";
+const WALLET_ADDRESS = process.env.EVM_WALLET_ADDRESS || "0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b";
 
 export interface EcosystemSubmissionPayload {
   target: string;

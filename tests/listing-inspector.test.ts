@@ -7,7 +7,7 @@ import { inspectListing } from "../src/listingInspector.js";
 import { findToolBySlug } from "../src/views/toolPage.js";
 import type { Tool } from "../src/types.js";
 
-const WALLET = "0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C";
+const WALLET = "0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b";
 const OTHER_WALLET = "0x1111111111111111111111111111111111111111";
 // A literal public IP keeps these checks off the network.
 const good = {
@@ -56,7 +56,7 @@ describe("inspectListing", () => {
   });
 
   it("refuses bad wallets and leaked keys, and never repeats the key", async () => {
-    for (const developerAddress of ["0x123", "0x0000000000000000000000000000000000000000", WALLET.replace("E57c", "e57C")]) {
+    for (const developerAddress of ["0x123", "0x0000000000000000000000000000000000000000", WALLET.replace("20eA", "20Ea")]) {
       assert.equal(await verdict({ developerAddress }), "refuse", developerAddress);
     }
     const key = "ghp_" + "a1B2".repeat(9);

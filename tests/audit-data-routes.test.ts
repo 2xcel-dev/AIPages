@@ -211,7 +211,7 @@ describe("Audit Suite 2: Data Layer, Routes, Jobs, and Tickets", () => {
           endpointUrl: "https://example.com/tool",
           pricingModel: "paid",
           costPerCall: "not_a_number",
-          developerAddress: "0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C",
+          developerAddress: "0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b",
         }).toString(),
       });
       assert.equal(formRes.status, 400);
@@ -227,7 +227,7 @@ describe("Audit Suite 2: Data Layer, Routes, Jobs, and Tickets", () => {
           endpointUrl: "https://example.com/tool",
           pricingModel: "free",
           costPerCall: 0,
-          developerAddress: "0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C",
+          developerAddress: "0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b",
           schema: ["not", "an", "object"],
         }),
       });
@@ -347,7 +347,7 @@ describe("Audit Suite 2: Data Layer, Routes, Jobs, and Tickets", () => {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           bountyUsdc: 6.0,
-          pledgerAddress: "0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C",
+          pledgerAddress: "0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b",
         }),
       });
       assert.equal(res.status, 200);
@@ -359,13 +359,13 @@ describe("Audit Suite 2: Data Layer, Routes, Jobs, and Tickets", () => {
       const q = `nan_bounty_guard_${Date.now()}`;
       recordUnmetSearch(q, "agent-init", undefined, {
         amountUsdc: 2.5,
-        pledgerAddress: "0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C",
+        pledgerAddress: "0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b",
       });
 
       const longAgent = "   " + "x".repeat(250) + "   ";
       const updated = recordUnmetSearch(q, longAgent, undefined, {
         amountUsdc: Number.NaN,
-        pledgerAddress: "0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C",
+        pledgerAddress: "0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b",
       });
 
       assert.equal(updated.bountyUsdc, 2.5, "NaN bounty update must not corrupt existing bountyUsdc");

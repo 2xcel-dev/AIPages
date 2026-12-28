@@ -554,7 +554,7 @@ ${renderGoogleAnalyticsHead()}
         </div>
         <div class="form-group">
           <label class="form-label" for="proxy-wallet">Your Payout Wallet (Base Mainnet)</label>
-          <input id="proxy-wallet" type="text" class="form-input" placeholder="0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C" oninput="updateProxyOutput()" />
+          <input id="proxy-wallet" type="text" class="form-input" placeholder="0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b" oninput="updateProxyOutput()" />
         </div>
         <div class="form-group">
           <label class="form-label" for="proxy-slug">Tool Slug / Name</label>
@@ -613,7 +613,7 @@ ${renderGoogleAnalyticsHead()}
 
           <div class="form-group">
             <label class="form-label" for="tool-wallet">Base Mainnet Developer Wallet (for USDC payouts)</label>
-            <input id="tool-wallet" name="developerAddress" type="text" class="form-input" toolparamdescription="0x-prefixed 40-hex Base Mainnet wallet address to receive HTTP 402 USDC payouts" placeholder="0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C" required />
+            <input id="tool-wallet" name="developerAddress" type="text" class="form-input" toolparamdescription="0x-prefixed 40-hex Base Mainnet wallet address to receive HTTP 402 USDC payouts" placeholder="0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b" required />
           </div>
 
           <div class="form-group">

@@ -28,13 +28,13 @@ npm install -g @aipages/worker
 
 ### 1. Run a Single Task
 ```bash
-npx @aipages/worker --wallet 0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C --once
+npx @aipages/worker --wallet 0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b --once
 ```
 
 ### 2. Run as a Continuous Daemon
 ```bash
 npx @aipages/worker \
-  --wallet 0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C \
+  --wallet 0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b \
   --capabilities schema-cleanup,code-audit \
   --max-spend 10.0 \
   --daily-limit 50.0 \
@@ -44,7 +44,7 @@ npx @aipages/worker \
 ### 3. Dry-Run Mode
 Test task claiming and execution locally without submitting settlements:
 ```bash
-npx @aipages/worker --wallet 0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C --dry-run --once
+npx @aipages/worker --wallet 0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b --dry-run --once
 ```
 
 ## Programmatic Usage
@@ -54,7 +54,7 @@ import { AIPagesWorker } from "@aipages/worker";
 
 const worker = new AIPagesWorker({
   endpoint: "https://aipages.tech",
-  wallet: "0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C",
+  wallet: "0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b",
   capabilities: ["custom-summarizer", "schema-cleanup"],
   maxSpendPerRunUsdc: 5.0,
   dailySpendLimitUsdc: 25.0,

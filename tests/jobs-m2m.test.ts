@@ -13,7 +13,7 @@ import {
 import { AIPagesWorker } from "../packages/aipages-worker/src/index.js";
 
 describe("Phase 3: Autonomous M2M Work Protocol & Worker Engine", () => {
-  const testWorkerAddress = "0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C";
+  const testWorkerAddress = "0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b";
   const alternateWorkerAddress = "0x70997970C51812dc3A010C7d01b50e0d17dc79C8";
   const testRequester = "0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC";
 

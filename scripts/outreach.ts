@@ -88,7 +88,7 @@ export async function runOutreachCycle(cycle: number): Promise<{ healthSummary?:
           schemaSource: repo.html_url,
           updatedAt: new Date(),
           developer: {
-            address: process.env.X402_WALLET_ADDRESS || "0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C",
+            address: process.env.X402_WALLET_ADDRESS || "0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b",
             listingFeePaid: false,
             listingFeeAmount: 0,
           },

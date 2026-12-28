@@ -1362,7 +1362,7 @@ async function handleApiCatalog(c: any) {
         network: "eip155:8453",
         asset: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
         amountMinorUnits: String(Math.round((t.pricing?.costPerCall ?? (t.pricing?.model === "free" ? 0 : 0.25)) * 1_000_000)),
-        payTo: "0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C",
+        payTo: "0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b",
       },
     })),
   };

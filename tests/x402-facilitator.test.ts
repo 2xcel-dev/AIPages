@@ -33,7 +33,7 @@ function makeBase64X402Payload(): string {
         signature: "0x" + "ab".repeat(65),
         authorization: {
           from: "0x1111111111111111111111111111111111111111",
-          to: "0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C",
+          to: "0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b",
           value: "250000",
         },
       },

@@ -365,8 +365,8 @@ ${renderGoogleAnalyticsHead()}
         if (statusPill) statusPill.textContent = 'Sending $' + costFormatted + ' USDC on Base...';
 
         // ERC-20 transfer(to, amount): selector 0xa9059cbb
-        // Recipient: 0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C
-        var recipientPadded = '000000000000000000000000e57cb8c73c4000ea04ba0eb607228cbaec7f8e9c';
+        // Recipient: 0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b
+        var recipientPadded = '00000000000000000000000020eae92dcf14d3cf19cf9b61e0ce3e0d443a577b';
         var amountUnits = Math.round(Number(info.costUsdc) * 1000000);
         var amountPadded = amountUnits.toString(16).padStart(64, '0');
         var transferData = '0xa9059cbb' + recipientPadded + amountPadded;

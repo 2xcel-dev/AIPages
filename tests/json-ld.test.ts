@@ -33,7 +33,7 @@ describe("Task 8: Schema.org JSON-LD Metadata on Tool Detail Pages", () => {
     authentication: "x402 payment protocol (Header: x-payment-receipt; Token: USDC on Base Mainnet)",
     rateLimit: "120 req/min",
     developer: {
-      address: "0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C",
+      address: "0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b",
       name: "2xcel Dev",
       isFirstParty: true,
       listingFeePaid: true,

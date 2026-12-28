@@ -306,7 +306,7 @@ async function sendPaymentRequired(c, tool, feeUsd, agentId) {
                 maxAmountRequired: String(Math.round(feeUsd * 1_000_000)),
                 price_atomic: Math.round(feeUsd * 1_000_000),
                 price_usdc: feeUsd.toFixed(2),
-                payTo: config.x402WalletAddress || "0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C",
+                payTo: config.x402WalletAddress || "0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b",
                 maxTimeoutSeconds: 60,
                 extra: {
                     name: "USD Coin",
@@ -332,7 +332,7 @@ async function sendPaymentRequired(c, tool, feeUsd, agentId) {
     c.header("X-Payment-Required", "true");
     c.header("X-Payment-Price", `$${feeUsd.toFixed(2)} USDC`);
     c.header("X-Payment-Amount-Units", String(Math.round(feeUsd * 1_000_000)));
-    c.header("X-Payment-Address", config.x402WalletAddress || "0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C");
+    c.header("X-Payment-Address", config.x402WalletAddress || "0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b");
     c.header("X-Payment-Network", "base");
     c.header("X-Payment-Token", "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913");
     return c.json({
@@ -660,7 +660,7 @@ async function executeAndLog(c, tool, agentId, t0, feeUsdc, bodyJson, paymentCtx
         }
     }
     if (feeStatus === "collected") {
-        const configuredRecipient = config.x402WalletAddress || process.env.EVM_WALLET_ADDRESS || "0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C";
+        const configuredRecipient = config.x402WalletAddress || process.env.EVM_WALLET_ADDRESS || "0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b";
         const v2Settlement = {
             x402Version: 2,
             settled: true,

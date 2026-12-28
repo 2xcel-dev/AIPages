@@ -2,7 +2,7 @@ import { MiddlewareHandler } from "hono";
 import type { Collection, Document } from "mongodb";
 import { type TypedDataDomain } from "viem";
 export declare const USDC_CONTRACT_BASE: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913";
-export declare const EXPECTED_RECIPIENT: "0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C";
+export declare const EXPECTED_RECIPIENT: "0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b";
 export declare const MIN_AMOUNT_USDC = "0.01";
 export declare const USDC_DECIMALS = 6;
 export declare const MIN_AMOUNT_UNITS: bigint;

@@ -7,7 +7,7 @@ import { CANONICAL_AUS_TOOLS } from "../src/data/ausTools.js";
 // - paid tools return HTTP 402 with a Base USDC challenge at the tool's listed price,
 // - disabled sandbox tools return HTTP 503 and never issue a payment challenge.
 const DISABLED = new Set(["net.2xcel.aus.sandbox-execution", "net.2xcel.aus.sandbox-runner"]);
-const TREASURY = "0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C";
+const TREASURY = "0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b";
 const USDC = "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913";
 
 function toAtomic(usd: number): string {
