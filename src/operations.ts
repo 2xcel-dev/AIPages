@@ -1,12 +1,8 @@
 import fs from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { DATA_DIR } from "./dataDir.js";
 import { CANONICAL_AUS_TOOLS } from "./data/ausTools.js";
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
-const ROOT_DIR = path.resolve(__dirname, "..");
-const DATA_DIR = path.join(ROOT_DIR, ".data");
 const EVENTS_FILE = path.join(DATA_DIR, "analytics_events.jsonl");
 const UNMET_FILE = path.join(DATA_DIR, "unmet-searches.json");
 

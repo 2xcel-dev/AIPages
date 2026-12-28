@@ -1,15 +1,17 @@
 import { type Tool, deriveReliability } from "../types.js";
-import { type ToolStore } from "../db.js";
+import { isHidden, type ToolStore } from "../db.js";
+import { TOOL_RESPONSE_SCHEMA } from "../middleware/x402.js";
 import { escapeHtml } from "./utils.js";
 import { renderWebMcpRuntimeScript } from "./agentDiscovery.js";
 import {
   SHARED_DESIGN_SYSTEM_CSS,
-  formatHumanToolTitle,
   getFlowArtworkForTool,
+  renderPageJson,
   renderSharedNavbar,
   renderSharedFooter,
   renderGoogleAnalyticsHead,
 } from "./sharedLayout.js";
+import { priceLabel, toolStanding, toolSummary, toolTitle } from "./toolCopy.js";
 
 function formatTimestamp(date: Date | null | undefined): string {
   if (!date) return "None recorded";
@@ -42,6 +44,11 @@ function formatRelativeTime(date: Date | null | undefined): string {
 }
 
 export async function findToolBySlug(store: ToolStore, slug: string): Promise<Tool | null> {
+  const tool = await lookUpTool(store, slug);
+  return tool && !isHidden(tool) ? tool : null;
+}
+
+async function lookUpTool(store: ToolStore, slug: string): Promise<Tool | null> {
   if (!slug) return null;
 
   // 1. Direct namespace lookup
@@ -143,7 +150,7 @@ export function generateSamplePayload(schema: any): any {
       } else if (prop.type === "string") {
         const lowerKey = key.toLowerCase();
         if (lowerKey.includes("url")) {
-          result[key] = "https://example.com/data";
+          result[key] = "https://example.com/";
         } else if (lowerKey.includes("query")) {
           result[key] = "sample query";
         } else if (lowerKey.includes("prompt")) {
@@ -151,7 +158,7 @@ export function generateSamplePayload(schema: any): any {
         } else if (lowerKey.includes("code")) {
           result[key] = "console.log('hello');";
         } else if (lowerKey.includes("address")) {
-          result[key] = "0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C";
+          result[key] = "0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b";
         } else if (lowerKey.includes("hash")) {
           result[key] = "0x<transaction_hash>";
         } else if (lowerKey.includes("id")) {
@@ -257,7 +264,7 @@ export function generateRequestExample(tool: Tool): RequestExample {
     ? "Free ($0.00)"
     : `$${tool.pricing?.costPerCall ?? 0.25} USDC`;
 
-  const recipientAddress = tool.developer?.address || "0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C";
+  const recipientAddress = tool.developer?.address || "0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b";
 
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
@@ -607,9 +614,9 @@ export function renderToolPage(tool: Tool, relatedTools: Tool[] = []): string {
           {
             "@type": "HowToStep",
             position: 3,
-            name: "Execute in 0-Friction Sandbox or Settle via Base x402",
+            name: "Send the Request and Pay if Asked",
             text: requestExample.isX402
-              ? `Include header 'x-playground-test: true' for free sandbox testing, or attach a settled Base Mainnet (Chain ID 8453) USDC transaction hash in 'x-payment-receipt' (${requestExample.costDisplay}).`
+              ? `Send the request to get a 402 answer with the price (${requestExample.costDisplay}), then repeat it with a signed x402 payment in 'PAYMENT-SIGNATURE' or a settled Base Mainnet (Chain ID 8453) USDC transaction hash in 'x-payment-receipt'.`
               : "Send a POST request with Content-Type: application/json (free public endpoint, no payment required).",
           },
         ],
@@ -669,7 +676,9 @@ export function renderToolPage(tool: Tool, relatedTools: Tool[] = []): string {
     ],
   };
   const aeoGraphScript = JSON.stringify(aeoGraphSchema, null, 2).replace(/</g, "\\u003c");
-  const humanTitle = escapeHtml(formatHumanToolTitle(tool.name));
+  const humanTitle = escapeHtml(toolTitle(tool));
+  const standing = toolStanding(tool);
+  const plainSummary = escapeHtml(toolSummary(tool));
   const flowArtwork = getFlowArtworkForTool(tool.name) || getFlowArtworkForTool(tool.namespace);
 
   const isFreeTool = tool.pricing?.model === "free";
@@ -697,10 +706,9 @@ export function renderToolPage(tool: Tool, relatedTools: Tool[] = []): string {
             asset: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
             amount: String(toolCostAtomic),
             amountAtomic: toolCostAtomic,
-            maxAmountRequired: String(toolCostAtomic),
             price_atomic: toolCostAtomic,
             price_usdc: toolCostNumber.toFixed(2),
-            payTo: tool.developer?.address || "0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C",
+            payTo: tool.developer?.address || "0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b",
             maxTimeoutSeconds: 60,
             extra: {
               name: "USD Coin",
@@ -728,13 +736,7 @@ export function renderToolPage(tool: Tool, relatedTools: Tool[] = []): string {
     },
     schema: {
       input: tool.schema || { type: "object" },
-      output: {
-        type: "object",
-        properties: {
-          ok: { type: "boolean" },
-          data: { type: "object" },
-        },
-      },
+      output: TOOL_RESPONSE_SCHEMA,
     },
     extensions: {
       bazaar: {
@@ -775,1492 +777,142 @@ ${renderGoogleAnalyticsHead()}
   <script type="application/ld+json">
 ${jsonLdScript}
   </script>
-  <script type="application/ld+json" id="aeo-howto-faq-schema">
+  ${standing === "not-ready" ? "" : `<script type="application/ld+json" id="aeo-howto-faq-schema">
 ${aeoGraphScript}
   </script>
   <script type="application/x402+json" id="x402-specification">
 ${x402JsonScript}
-  </script>
+  </script>`}
   <style>
     ${SHARED_DESIGN_SYSTEM_CSS}
+    .container{padding:clamp(120px,16vh,170px) var(--pad) 90px;max-width:1600px;margin-inline:auto}
+    .tool-title{font-size:clamp(46px,7.4vw,132px)}
+    .tool-head .lead{margin:20px 0 0;color:var(--paper)}
+    .tool-description{color:var(--muted);max-width:68ch;margin-top:26px}
+    .hero-tags{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin-top:22px;color:var(--muted);font-size:15px}
+    .namespace-tag{font-family:var(--mono);overflow-wrap:anywhere}
+    .hero .acts{margin-top:34px;align-items:center}
+    .notice{background:var(--ink2);border-radius:18px;padding:28px;margin-top:40px;font-size:19px;max-width:760px}
 
-    .container {
-      width: 100%;
-      max-width: 1200px;
-      margin: 0 auto;
-      padding: 28px 24px;
-    }
+    .btn.btn-sm{min-height:42px;padding:0 16px;font-size:15px;box-shadow:0 4px 0 #8A5200}
+    .btn.btn-sm:active{transform:translateY(4px);box-shadow:none}
+    .btn.btn-copied{background:var(--healthy)}
+    .btn-ghost,.btn.btn-ghost,.link-subtle,.btn-link{border:0;background:none;box-shadow:none;padding:8px 0;min-height:0;color:var(--paper);font-size:15px;font-weight:600;text-decoration:underline;text-underline-offset:4px;cursor:pointer}
+    .btn-ghost:hover,.link-subtle:hover,.btn-link:hover{color:var(--amber);background:none}
 
-    .tool-hero-banner {
-      background: linear-gradient(180deg, rgba(255, 255, 255, 0.04) 0%, rgba(10, 12, 18, 0.95) 100%);
-      border: 1px solid rgba(255, 255, 255, 0.09);
-      border-radius: 22px;
-      padding: 36px;
-      margin: 28px 0 32px;
-      display: grid;
-      grid-template-columns: 1fr auto;
-      gap: 28px;
-      align-items: center;
-      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
-    }
+    .badge{display:inline-flex;align-items:center;gap:8px;font-size:15px;font-weight:600;color:var(--muted)}
+    .pulse-dot{width:9px;height:9px;border-radius:50%;border:1.5px solid var(--muted)}
+    .badge-healthy .pulse-dot{background:var(--healthy);border-color:var(--healthy)}
+    .badge-degraded .pulse-dot{background:var(--degraded);border-color:var(--degraded)}
+    .badge-failing .pulse-dot{background:var(--failing);border-color:var(--failing)}
+    .badge-paid{color:var(--amber)}.badge-free{color:var(--healthy)}
 
-    .tool-hero-art {
-      width: 240px;
-      height: 240px;
-      border-radius: 16px;
-      overflow: hidden;
-      border: 1px solid rgba(245, 158, 11, 0.35);
-      background: #050507;
-      flex-shrink: 0;
-    }
+    .container>.card,.container>.grid-layout,.mcp-quick-install-widget{margin-top:clamp(64px,9vh,100px)}
+    .card-header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px 24px;margin-bottom:18px}
+    .card-title{font-size:clamp(30px,3.6vw,56px)}
+    .grid-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:48px clamp(32px,5vw,80px);align-items:start}
+    .grid-layout .card-title{font-size:clamp(28px,2.8vw,42px)}
+    .card p{max-width:68ch}
+    .card pre,.mcp-code-preview pre,.cursor-modal-body pre{font:500 15px/1.65 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere}
+    .card>pre,.code-tab-panel pre,.grid-layout pre{background:var(--ink2);border-radius:14px;padding:22px;max-height:460px;overflow:auto}
 
-    .tool-hero-art img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-    }
+    .mcp-widget-badge svg,.mcp-tab-pill svg,.mcp-code-preview svg,.mcp-instruction-hint svg,.btn-mcp-copy svg,.agent-modal-tab-btn svg,.cursor-icon-box{display:none}
+    .mcp-widget-badge{font-size:clamp(30px,3.6vw,56px);font-weight:800;letter-spacing:-.045em;line-height:1}
+    .mcp-widget-subtitle{display:block;color:var(--muted);margin:14px 0 24px}
+    .mcp-client-tabs,.code-tabs-nav,.agent-modal-tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+    .mcp-tab-pill,.code-tab-btn,.agent-modal-tab-btn,.preset-pill{min-height:42px;padding:0 16px;border:1px solid var(--line);border-radius:10px;background:none;font-size:15px;font-weight:600;cursor:pointer}
+    .mcp-tab-pill:hover,.code-tab-btn:hover,.agent-modal-tab-btn:hover,.preset-pill:hover{border-color:var(--amber)}
+    .mcp-tab-pill.active,.code-tab-btn.active,.agent-modal-tab-btn.active{background:var(--paper);border-color:var(--paper);color:var(--ink)}
+    .mcp-snippet-display{background:var(--ink2);border-radius:18px;padding:24px;display:flex;flex-wrap:wrap;gap:20px;align-items:end;justify-content:space-between}
+    .mcp-code-preview{flex:1 1 320px;min-width:0;max-height:360px;overflow:auto}
+    .mcp-widget-footer{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-between;align-items:center;margin-top:14px;color:var(--muted);font-size:15px}
+    .mcp-widget-links{display:flex;gap:18px;align-items:center}.dot-sep{display:none}
 
-    @media (max-width: 860px) {
-      .tool-hero-banner {
-        grid-template-columns: 1fr;
-        padding: 24px;
-      }
-      .tool-hero-art {
-        width: 100%;
-        height: 200px;
-      }
-    }
+    .playground-presets{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:18px}
+    .playground-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;margin-top:24px}
+    .playground-panel{border-radius:18px;padding:24px;min-width:0;background:var(--ink2)}
+    form.playground-panel{background:var(--paper);color:var(--ink)}
+    .playground-panel-header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 16px;font-weight:700;margin-bottom:14px}
+    .panel-badge{font-family:var(--mono);font-size:15px}
+    .playground-textarea{width:100%;min-height:260px;border:0;background:none;resize:vertical;font:500 15px/1.65 var(--mono)}
+    .playground-response-wrapper pre{white-space:pre-wrap;overflow:auto;max-height:460px;font-size:15px;line-height:1.65}
+    .playground-input-label{display:block;font-weight:600;margin:16px 0 8px}
+    .playground-input{width:100%;border:2px solid #000;border-radius:12px;background:#fff;padding:13px 16px;font-family:var(--mono);font-size:15px}
+    .playground-hint{font-size:15px;margin-top:10px;color:#5C4E33}
+    .playground-actions{display:flex;flex-wrap:wrap;gap:16px;align-items:center;margin-top:20px}
+    .playground-status-pill{align-items:center;border-radius:8px;padding:6px 12px;font-weight:700;font-size:15px;background:var(--ink);color:var(--paper)}
+    .playground-status-pill.status-200{background:#7EE2A8;color:#06200F}
+    .playground-status-pill.status-402{background:var(--yellow);color:var(--ink)}
+    .playground-status-pill.status-err{background:#B3261E;color:#fff}
 
-    /* Hero Section */
-    .hero {
-      padding: 32px 0 24px;
-    }
-    .hero-top {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 12px;
-      margin-bottom: 12px;
-    }
-    .tool-title {
-      font-size: 2rem;
-      font-weight: 800;
-      letter-spacing: -0.03em;
-      color: #fff;
-    }
-    .namespace-tag {
-      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-      font-size: 1.08rem;
-      background: var(--card-bg);
-      color: var(--primary);
-      border: 1px solid var(--border);
-      padding: 4px 10px;
-      border-radius: var(--radius-sm);
-      word-break: break-all;
-    }
-    .tool-description {
-      font-size: 1.08rem;
-      color: var(--text-muted);
-      max-width: 850px;
-      margin-top: 8px;
-    }
+    .auth-notice-box{color:var(--muted);margin-bottom:24px;max-width:78ch}
+    .auth-notice-header svg{display:none}.auth-notice-header{color:var(--paper)}
+    .auth-notice-meta{display:flex;flex-wrap:wrap;gap:6px 24px;margin-top:12px;font-size:15px;overflow-wrap:anywhere}
+    .meta-row{display:grid;grid-template-columns:minmax(0,.7fr) minmax(0,1.3fr);gap:16px;padding:12px 0;border-top:1px solid var(--line)}
+    .meta-label{color:var(--muted)}.meta-value{overflow-wrap:anywhere}
+    .meta-value a{text-decoration:underline;text-underline-offset:4px}
+    .reliability-summary{margin-bottom:20px}.reliability-summary-title{font-weight:700;font-size:20px}.reliability-summary-desc{color:var(--muted)}
+    .failure-box{color:var(--failing);margin-top:16px}.failure-box svg{display:none}.failure-box-header{font-weight:700}
+    .scope-disclaimer{color:var(--muted);font-size:15px;margin-top:18px}
 
-    /* Badges */
-    .badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      font-size: 1.08rem;
-      font-weight: 600;
-      padding: 4px 12px;
-      border-radius: 999px;
-      line-height: 1;
-    }
-    .pulse-dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-    }
-    .badge-healthy {
-      background: var(--healthy-bg);
-      color: var(--healthy);
-      border: 1px solid var(--healthy-border);
-    }
-    .badge-healthy .pulse-dot {
-      background: var(--healthy);
-      box-shadow: 0 0 8px var(--healthy);
-    }
-    .badge-degraded {
-      background: var(--degraded-bg);
-      color: var(--degraded);
-      border: 1px solid var(--degraded-border);
-    }
-    .badge-degraded .pulse-dot {
-      background: var(--degraded);
-      box-shadow: 0 0 8px var(--degraded);
-    }
-    .badge-failing {
-      background: var(--failing-bg);
-      color: var(--failing);
-      border: 1px solid var(--failing-border);
-    }
-    .badge-failing .pulse-dot {
-      background: var(--failing);
-      box-shadow: 0 0 8px var(--failing);
-    }
-    .badge-unchecked {
-      background: var(--unchecked-bg);
-      color: var(--unchecked);
-      border: 1px solid var(--unchecked-border);
-    }
-    .badge-unchecked .pulse-dot {
-      background: var(--unchecked);
-    }
-    .badge-first-party {
-      background: rgba(245, 158, 11, 0.15);
-      color: #fbbf24;
-      border: 1px solid rgba(245, 158, 11, 0.4);
-      font-weight: 700;
-    }
+    .related-tools-grid{column-gap:72px;columns:2 480px}
+    .related-tool-card .top a{text-decoration:none}
+    .related-tool-caps{display:flex;flex-wrap:wrap;gap:2px 14px;font-size:14px;color:var(--muted);margin-top:6px}
+    .cap-shared{color:var(--amber)}
 
-    /* Responsive Grid */
-    .grid-layout {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 24px;
-      margin-top: 24px;
-    }
-    @media (max-width: 860px) {
-      .grid-layout {
-        grid-template-columns: 1fr;
-      }
-    }
+    .cursor-modal-backdrop{position:fixed;inset:0;z-index:90;background:#000b;align-items:center;justify-content:center;padding:20px}
+    .cursor-modal-card{background:var(--ink2);border-radius:18px;padding:24px;width:min(760px,100%);max-height:90vh;overflow:auto}
+    .cursor-modal-header{display:flex;justify-content:space-between;align-items:start;gap:16px;margin-bottom:20px}
+    .cursor-modal-header h3{font-size:28px!important}
+    .btn-close-modal{border:0;background:none;font-size:32px;line-height:1;cursor:pointer;min-width:44px;min-height:44px}
+    .client-path-tag{display:block;font-family:var(--mono);font-size:15px;overflow-wrap:anywhere}
+    .cursor-modal-body .btn-copy{position:static!important;margin-top:16px}
 
-    /* Cards */
-    .card {
-      background: var(--card-bg);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 24px;
-      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
-    }
-    .card-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 20px;
-      padding-bottom: 12px;
-      border-bottom: 1px solid var(--border);
-    }
-    .card-title {
-      font-size: 1.15rem;
-      font-weight: 700;
-      color: #fff;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    /* Reliability Section Styles */
-    .reliability-card {
-      border-top: 3px solid;
-    }
-    .reliability-card.status-healthy {
-      border-top-color: var(--healthy);
-    }
-    .reliability-card.status-degraded {
-      border-top-color: var(--degraded);
-    }
-    .reliability-card.status-failing {
-      border-top-color: var(--failing);
-    }
-    .reliability-card.status-unchecked {
-      border-top-color: var(--unchecked);
-    }
-
-    .reliability-summary {
-      background: var(--card-surface);
-      border: 1px solid var(--border);
-      padding: 16px;
-      border-radius: var(--radius-sm);
-      margin-bottom: 18px;
-    }
-    .reliability-summary-title {
-      font-weight: 600;
-      font-size: 1.08rem;
-      color: #fff;
-      margin-bottom: 4px;
-    }
-    .reliability-summary-desc {
-      font-size: 1.08rem;
-      color: var(--text-muted);
-    }
-
-    .meta-list {
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-    .meta-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 12px;
-      font-size: 1.08rem;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.04);
-      padding-bottom: 8px;
-    }
-    .meta-row:last-child {
-      border-bottom: none;
-      padding-bottom: 0;
-    }
-    .meta-label {
-      color: var(--text-dim);
-      font-weight: 500;
-      min-width: 120px;
-    }
-    .meta-value {
-      color: var(--text);
-      font-weight: 500;
-      text-align: right;
-      word-break: break-all;
-    }
-    .meta-value code {
-      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-      font-size: 1.08rem;
-      background: var(--code-bg);
-      padding: 2px 6px;
-      border-radius: 4px;
-    }
-
-    /* Failure Diagnostic Box */
-    .failure-box {
-      background: var(--failing-bg);
-      border: 1px solid var(--failing-border);
-      color: #fca5a5;
-      padding: 14px 16px;
-      border-radius: var(--radius-sm);
-      margin-top: 14px;
-      font-size: 1.08rem;
-    }
-    .failure-box-header {
-      font-weight: 700;
-      color: #ef4444;
-      margin-bottom: 4px;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-
-    /* Scope Disclaimer */
-    .scope-disclaimer {
-      margin-top: 20px;
-      background: rgba(30, 41, 59, 0.5);
-      border: 1px solid var(--border);
-      border-left: 3px solid var(--primary);
-      padding: 12px 14px;
-      border-radius: var(--radius-sm);
-      font-size: 1.08rem;
-      color: var(--text-muted);
-      line-height: 1.5;
-    }
-    .scope-disclaimer strong {
-      color: #fff;
-      display: block;
-      margin-bottom: 2px;
-    }
-
-    /* Full Width Sections */
-    .full-width {
-      margin-top: 24px;
-    }
-    pre {
-      background: var(--code-bg);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-sm);
-      padding: 16px;
-      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-      font-size: 1.08rem;
-      color: #cbd5e1;
-      overflow-x: auto;
-      max-height: 380px;
-    }
-
-    /* Buttons */
-    .btn {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      background: var(--primary);
-      color: #090d16;
-      font-size: 1.08rem;
-      font-weight: 600;
-      padding: 8px 16px;
-      border-radius: var(--radius-sm);
-      text-decoration: none;
-      transition: background 0.15s;
-    }
-    .btn:hover {
-      background: #0284c7;
-      color: #fff;
-      text-decoration: none;
-    }
-    .btn-sm {
-      padding: 6px 12px;
-      font-size: 1.08rem;
-    }
-
-    /* Related Tools Grid */
-    .related-tools-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-      gap: 16px;
-      margin-top: 14px;
-    }
-    .related-tool-card {
-      background: var(--card-surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-sm);
-      padding: 16px;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      transition: border-color 0.15s, transform 0.15s;
-    }
-    .related-tool-card:hover {
-      border-color: var(--primary);
-      transform: translateY(-2px);
-    }
-    .related-tool-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 8px;
-      margin-bottom: 4px;
-    }
-    .related-tool-name {
-      font-size: 1.08rem;
-      font-weight: 700;
-      color: #fff;
-    }
-    .related-tool-name a {
-      color: #fff;
-      text-decoration: none;
-    }
-    .related-tool-name a:hover {
-      color: var(--primary);
-      text-decoration: underline;
-    }
-    .related-tool-price {
-      font-size: 1.08rem;
-      font-weight: 600;
-      color: var(--healthy);
-      background: var(--healthy-bg);
-      border: 1px solid var(--healthy-border);
-      padding: 2px 6px;
-      border-radius: 999px;
-      white-space: nowrap;
-    }
-    .related-tool-ns {
-      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-      font-size: 1.08rem;
-      color: var(--text-dim);
-      margin-bottom: 8px;
-      word-break: break-all;
-    }
-    .related-tool-desc {
-      font-size: 1.08rem;
-      color: var(--text-muted);
-      line-height: 1.4;
-      margin-bottom: 12px;
-      display: -webkit-box;
-      -webkit-line-clamp: 2;
-      -webkit-box-orient: vertical;
-      overflow: hidden;
-    }
-    .related-tool-caps {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 4px;
-      margin-bottom: 12px;
-    }
-    .cap-tag {
-      font-size: 1.08rem;
-      background: rgba(255, 255, 255, 0.05);
-      border: 1px solid var(--border);
-      color: var(--text-muted);
-      padding: 2px 6px;
-      border-radius: 4px;
-    }
-    .cap-shared {
-      background: rgba(56, 189, 248, 0.12);
-      border-color: rgba(56, 189, 248, 0.3);
-      color: var(--primary);
-      font-weight: 600;
-    }
-    .related-tool-footer {
-      border-top: 1px solid rgba(255, 255, 255, 0.05);
-      padding-top: 8px;
-      margin-top: auto;
-    }
-    .btn-link {
-      font-size: 1.08rem;
-      font-weight: 600;
-      color: var(--primary);
-      text-decoration: none;
-    }
-    .btn-link:hover {
-      text-decoration: underline;
-    }
-    .related-tools-empty {
-      background: var(--card-surface);
-      border: 1px dashed var(--border);
-      border-radius: var(--radius-sm);
-      padding: 24px 16px;
-      text-align: center;
-      color: var(--text-muted);
-      font-size: 1.08rem;
-      margin-top: 12px;
-    }
-
-    /* Footer */
-    footer {
-      margin-top: auto;
-      border-top: 1px solid var(--border);
-      background: var(--card-bg);
-      padding: 24px 0;
-      color: var(--text-dim);
-      font-size: 1.08rem;
-    }
-    .footer-inner {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      gap: 16px;
-      align-items: center;
-    }
-
-    /* Integration & Request Example Section */
-    .integration-card {
-      border-top: 3px solid var(--primary);
-    }
-    .auth-notice-box {
-      background: var(--card-surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-sm);
-      padding: 14px 16px;
-      margin-bottom: 16px;
-    }
-    .auth-notice-box.auth-x402 {
-      border-left: 4px solid var(--primary);
-    }
-    .auth-notice-box.auth-free {
-      border-left: 4px solid var(--healthy);
-    }
-    .auth-notice-header {
-      font-size: 1.08rem;
-      font-weight: 700;
-      color: #fff;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      margin-bottom: 6px;
-    }
-    .auth-notice-desc {
-      font-size: 1.08rem;
-      color: var(--text-muted);
-      line-height: 1.5;
-    }
-    .auth-notice-meta {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 12px 20px;
-      margin-top: 10px;
-      padding-top: 10px;
-      border-top: 1px solid rgba(255, 255, 255, 0.06);
-      font-size: 1.08rem;
-      color: var(--text-muted);
-    }
-    .auth-notice-meta code {
-      background: var(--code-bg);
-      color: var(--primary);
-      padding: 2px 6px;
-      border-radius: 4px;
-      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-    }
-    .badge-paid {
-      background: rgba(245, 158, 11, 0.15);
-      color: #fbbf24;
-      border: 1px solid rgba(245, 158, 11, 0.4);
-    }
-    .badge-free {
-      background: var(--healthy-bg);
-      color: var(--healthy);
-      border: 1px solid var(--healthy-border);
-    }
-    .code-tabs-wrapper {
-      margin-top: 12px;
-    }
-    .code-tabs-nav {
-      display: flex;
-      gap: 8px;
-      border-bottom: 1px solid var(--border);
-      padding-bottom: 8px;
-      margin-bottom: 12px;
-    }
-    .code-tab-btn {
-      background: transparent;
-      border: 1px solid var(--border);
-      color: var(--text-muted);
-      padding: 6px 14px;
-      border-radius: var(--radius-sm);
-      cursor: pointer;
-      font-size: 1.08rem;
-      font-weight: 600;
-      transition: all 0.15s ease;
-    }
-    .code-tab-btn:hover {
-      border-color: var(--border-light);
-      color: #fff;
-    }
-    .code-tab-btn.active {
-      background: rgba(56, 189, 248, 0.12);
-      border-color: var(--primary);
-      color: var(--primary);
-    }
-    .btn-copy, .btn-proxy-copy {
-      background: var(--card-surface);
-      border: 1px solid var(--border-light);
-      color: var(--primary);
-      cursor: pointer;
-      font-size: 1.08rem;
-      font-weight: 600;
-      padding: 5px 12px;
-      border-radius: var(--radius-sm);
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      transition: all 0.15s ease;
-    }
-    .btn-copy:hover, .btn-proxy-copy:hover {
-      background: rgba(56, 189, 248, 0.15);
-      border-color: var(--primary);
-      color: #fff;
-    }
-    .btn-copy.btn-copied, .btn-proxy-copy.btn-copied {
-      background: rgba(16, 185, 129, 0.2) !important;
-      border-color: var(--healthy) !important;
-      color: var(--healthy) !important;
-    }
-
-    /* Interactive Test Playground */
-    .playground-card {
-      border: 1px solid rgba(56, 189, 248, 0.25);
-      background: radial-gradient(circle at top right, rgba(14, 165, 233, 0.05), transparent 40%), var(--card-bg);
-    }
-    .playground-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 20px;
-      margin-top: 14px;
-    }
-    @media (max-width: 900px) {
-      .playground-grid {
-        grid-template-columns: 1fr;
-      }
-    }
-    .playground-panel {
-      background: var(--card-surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-sm);
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
-    }
-    .playground-panel-header {
-      background: rgba(15, 23, 42, 0.7);
-      padding: 10px 14px;
-      border-bottom: 1px solid var(--border);
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 1.08rem;
-      font-weight: 600;
-      color: #fff;
-    }
-    .playground-panel-header .panel-badge {
-      font-size: 1.08rem;
-      background: rgba(56, 189, 248, 0.2);
-      color: var(--primary);
-      padding: 2px 6px;
-      border-radius: 4px;
-      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-      font-weight: 700;
-    }
-    .playground-editor-wrapper {
-      padding: 12px;
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-    }
-    .playground-textarea {
-      width: 100%;
-      min-height: 220px;
-      background: #070a12;
-      border: 1px solid var(--border);
-      border-radius: var(--radius-sm);
-      color: #e2e8f0;
-      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-      font-size: 1.08rem;
-      line-height: 1.5;
-      padding: 12px;
-      resize: vertical;
-      box-sizing: border-box;
-      outline: none;
-      transition: border-color 0.15s ease;
-    }
-    .playground-textarea:focus {
-      border-color: var(--primary);
-      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.2);
-    }
-    .playground-auth-group {
-      padding: 0 12px 12px;
-    }
-    .playground-input-label {
-      display: block;
-      font-size: 1.08rem;
-      font-weight: 600;
-      color: var(--text-muted);
-      margin-bottom: 4px;
-    }
-    .playground-input {
-      width: 100%;
-      background: #070a12;
-      border: 1px solid var(--border);
-      border-radius: var(--radius-sm);
-      color: #e2e8f0;
-      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-      font-size: 1.08rem;
-      padding: 8px 10px;
-      box-sizing: border-box;
-      outline: none;
-      transition: border-color 0.15s ease;
-    }
-    .playground-input:focus {
-      border-color: var(--primary);
-      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.2);
-    }
-    .playground-free-badge {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      padding: 8px 12px;
-      margin: 0 12px 12px;
-      background: rgba(16, 185, 129, 0.1);
-      border: 1px solid rgba(16, 185, 129, 0.3);
-      border-radius: var(--radius-sm);
-      font-size: 1.08rem;
-      color: #34d399;
-    }
-    .playground-actions {
-      padding: 0 12px 14px;
-      display: flex;
-      gap: 10px;
-      align-items: center;
-      flex-wrap: wrap;
-    }
-    .btn-execute {
-      background: linear-gradient(135deg, #D97706 0%, #F59E0B 100%);
-      color: #080705;
-      font-weight: 700;
-      font-size: 1.08rem;
-      border: none;
-      border-radius: var(--radius-sm);
-      padding: 8px 18px;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      transition: all 0.15s ease;
-      box-shadow: 0 2px 8px rgba(14, 165, 233, 0.3);
-    }
-    .btn-execute:hover {
-      background: linear-gradient(135deg, #0369a1 0%, #0284c7 100%);
-      color: #fff;
-      box-shadow: 0 4px 14px rgba(14, 165, 233, 0.4);
-    }
-    .btn-execute:disabled {
-      opacity: 0.6;
-      cursor: not-allowed;
-    }
-    .btn-ghost {
-      background: transparent;
-      border: 1px solid var(--border);
-      color: var(--text-muted);
-      font-size: 1.08rem;
-      padding: 4px 10px;
-      border-radius: var(--radius-sm);
-      cursor: pointer;
-      transition: all 0.15s ease;
-    }
-    .btn-ghost:hover {
-      border-color: var(--border-light);
-      color: #fff;
-    }
-    .playground-status-pill {
-      font-size: 1.08rem;
-      font-weight: 600;
-      padding: 3px 10px;
-      border-radius: 999px;
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-    }
-    .playground-status-pill.status-200 {
-      background: rgba(16, 185, 129, 0.15);
-      color: #34d399;
-      border: 1px solid rgba(16, 185, 129, 0.4);
-    }
-    .playground-status-pill.status-402 {
-      background: rgba(245, 158, 11, 0.15);
-      color: #fbbf24;
-      border: 1px solid rgba(245, 158, 11, 0.4);
-    }
-    .playground-status-pill.status-err {
-      background: rgba(239, 68, 68, 0.15);
-      color: #f87171;
-      border: 1px solid rgba(239, 68, 68, 0.4);
-    }
-    .playground-status-pill.status-loading {
-      background: rgba(245, 158, 11, 0.15);
-      color: #fbbf24;
-      border: 1px solid rgba(245, 158, 11, 0.4);
-    }
-    .playground-timing {
-      font-size: 1.08rem;
-      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-      color: var(--text-dim);
-      background: rgba(255, 255, 255, 0.04);
-      padding: 2px 6px;
-      border-radius: 4px;
-    }
-    .playground-response-wrapper {
-      padding: 12px;
-      flex: 1;
-      display: flex;
-    }
-    .playground-response-wrapper pre {
-      margin: 0;
-      width: 100%;
-      height: 100%;
-      min-height: 260px;
-      max-height: 480px;
-      box-sizing: border-box;
-      background: #070a12;
-      border: 1px solid var(--border);
-    }
-
-    /* Hero 1-Click Agent Action Buttons */
-    .hero-actions {
-      display: flex;
-      gap: 10px;
-      margin-top: 20px;
-      align-items: center;
-      flex-wrap: wrap;
-    }
-    .btn-agent {
-      font-weight: 600;
-      font-size: 1.08rem;
-      border-radius: var(--radius-sm);
-      padding: 9px 15px;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      transition: all 0.15s ease;
-      text-decoration: none;
-      outline: none;
-    }
-    .btn-agent:hover {
-      transform: translateY(-1px);
-    }
-    .btn-agent:active {
-      transform: translateY(0);
-    }
-
-    .btn-claudecode {
-      background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
-      color: #ffffff;
-      border: 1px solid rgba(56, 189, 248, 0.45);
-      box-shadow: 0 2px 8px rgba(2, 132, 199, 0.25);
-    }
-    .btn-claudecode:hover {
-      background: linear-gradient(135deg, #0369a1 0%, #075985 100%);
-      box-shadow: 0 4px 14px rgba(2, 132, 199, 0.4);
-    }
-
-    .btn-claude {
-      background: linear-gradient(135deg, #b45309 0%, #d97706 100%);
-      color: #ffffff;
-      border: 1px solid rgba(245, 158, 11, 0.4);
-      box-shadow: 0 2px 8px rgba(217, 119, 6, 0.25);
-    }
-    .btn-claude:hover {
-      background: linear-gradient(135deg, #92400e 0%, #b45309 100%);
-      box-shadow: 0 4px 14px rgba(217, 119, 6, 0.4);
-    }
-
-    .btn-cursor {
-      background: linear-gradient(135deg, #4f46e5 0%, #6366f1 100%);
-      color: #ffffff;
-      border: 1px solid rgba(99, 102, 241, 0.4);
-      box-shadow: 0 2px 8px rgba(99, 102, 241, 0.25);
-    }
-    .btn-cursor:hover {
-      background: linear-gradient(135deg, #4338ca 0%, #4f46e5 100%);
-      box-shadow: 0 4px 14px rgba(99, 102, 241, 0.4);
-    }
-
-    .btn-cline {
-      background: linear-gradient(135deg, #0f766e 0%, #14b8a6 100%);
-      color: #ffffff;
-      border: 1px solid rgba(20, 184, 166, 0.4);
-      box-shadow: 0 2px 8px rgba(20, 184, 166, 0.25);
-    }
-    .btn-cline:hover {
-      background: linear-gradient(135deg, #115e59 0%, #0f766e 100%);
-      box-shadow: 0 4px 14px rgba(20, 184, 166, 0.4);
-    }
-
-    .btn-test-now {
-      background: rgba(245, 158, 11, 0.12);
-      color: #f59e0b;
-      border: 1px solid rgba(245, 158, 11, 0.4);
-      font-weight: 600;
-      font-size: 1.08rem;
-      border-radius: var(--radius-sm);
-      padding: 9px 15px;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      transition: all 0.15s ease;
-      text-decoration: none;
-    }
-    .btn-test-now:hover {
-      background: rgba(245, 158, 11, 0.22);
-      border-color: #f59e0b;
-      color: #ffffff;
-      transform: translateY(-1px);
-    }
-
-    /* Playground Mode Selector & Presets */
-    .mode-toggle-group {
-      display: inline-flex;
-      background: rgba(15, 23, 42, 0.9);
-      border: 1px solid var(--border);
-      border-radius: 999px;
-      padding: 3px;
-      gap: 2px;
-    }
-    .mode-toggle-btn {
-      background: transparent;
-      border: none;
-      color: var(--text-muted);
-      font-size: 1.08rem;
-      font-weight: 600;
-      padding: 4px 12px;
-      border-radius: 999px;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      transition: all 0.15s ease;
-    }
-    .mode-toggle-btn.active {
-      background: rgba(245, 158, 11, 0.15);
-      color: #fbbf24;
-      border: 1px solid rgba(245, 158, 11, 0.35);
-    }
-    .mode-dot {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      display: inline-block;
-    }
-    .sandbox-dot {
-      background: #34d399;
-      box-shadow: 0 0 6px rgba(52, 211, 153, 0.6);
-    }
-    .prod-dot {
-      background: #a855f7;
-      box-shadow: 0 0 6px rgba(168, 85, 247, 0.6);
-    }
-    .playground-presets {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      padding: 8px 12px 12px;
-      flex-wrap: wrap;
-    }
-    .presets-label {
-      font-size: 1.08rem;
-      color: var(--text-dim);
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-    }
-    .preset-pill {
-      background: rgba(255, 255, 255, 0.05);
-      border: 1px solid var(--border);
-      color: var(--text-muted);
-      font-size: 1.08rem;
-      padding: 3px 8px;
-      border-radius: 4px;
-      cursor: pointer;
-      transition: all 0.15s ease;
-    }
-    .preset-pill:hover {
-      background: rgba(56, 189, 248, 0.1);
-      border-color: var(--primary);
-      color: #fff;
-    }
-
-    /* Cursor Modal */
-    .cursor-modal-backdrop {
-      position: fixed;
-      top: 0;
-      left: 0;
-      width: 100vw;
-      height: 100vh;
-      background: rgba(0, 0, 0, 0.78);
-      backdrop-filter: blur(6px);
-      z-index: 9999;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 20px;
-      box-sizing: border-box;
-    }
-    .cursor-modal-card {
-      background: #0b1120;
-      border: 1px solid rgba(99, 102, 241, 0.4);
-      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.8), 0 0 30px rgba(99, 102, 241, 0.2);
-      border-radius: var(--radius);
-      width: 100%;
-      max-width: 620px;
-      overflow: hidden;
-      display: flex;
-      flex-direction: column;
-    }
-    .cursor-modal-header {
-      padding: 16px 20px;
-      border-bottom: 1px solid var(--border);
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      background: rgba(15, 23, 42, 0.85);
-    }
-    .cursor-icon-box {
-      width: 36px;
-      height: 36px;
-      background: rgba(99, 102, 241, 0.2);
-      border: 1px solid rgba(99, 102, 241, 0.4);
-      border-radius: 8px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      color: #818cf8;
-    }
-    .btn-close-modal {
-      background: transparent;
-      border: none;
-      color: var(--text-muted);
-      font-size: 1.5rem;
-      line-height: 1;
-      cursor: pointer;
-      padding: 4px;
-      border-radius: 4px;
-      transition: color 0.15s ease;
-    }
-    .btn-close-modal:hover {
-      color: #fff;
-    }
-    .cursor-modal-body {
-      padding: 20px;
-      overflow-y: auto;
-      max-height: 70vh;
-    }
-
-    /* Agent Integration Modal & Tabs */
-    .agent-modal-tabs {
-      display: flex;
-      border-bottom: 1px solid var(--border);
-      background: rgba(15, 23, 42, 0.7);
-      padding: 0 16px;
-      gap: 6px;
-    }
-    .agent-modal-tab-btn {
-      background: transparent;
-      border: none;
-      border-bottom: 2px solid transparent;
-      color: var(--text-muted);
-      font-size: 1.08rem;
-      font-weight: 600;
-      padding: 10px 14px;
-      cursor: pointer;
-      transition: all 0.15s ease;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-    }
-    .agent-modal-tab-btn:hover {
-      color: #fff;
-    }
-    .agent-modal-tab-btn.tab-claudecode.active {
-      color: #f59e0b;
-      border-bottom-color: #f59e0b;
-    }
-    .agent-modal-tab-btn.tab-claude.active {
-      color: #f59e0b;
-      border-bottom-color: #f59e0b;
-    }
-    .agent-modal-tab-btn.tab-cursor.active {
-      color: #818cf8;
-      border-bottom-color: #818cf8;
-    }
-    .agent-modal-tab-btn.tab-cline.active {
-      color: #2dd4bf;
-      border-bottom-color: #2dd4bf;
-    }
-    .client-path-tag {
-      font-size: 1.08rem;
-      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-      background: rgba(255, 255, 255, 0.05);
-      border: 1px solid var(--border);
-      padding: 4px 8px;
-      border-radius: 4px;
-      color: #e2e8f0;
-      display: inline-block;
-      margin-top: 4px;
-    }
-    .agent-toast {
-      position: fixed;
-      bottom: 24px;
-      right: 24px;
-      background: #0f172a;
-      border: 1px solid #f59e0b;
-      box-shadow: 0 10px 25px rgba(0,0,0,0.6);
-      color: #fff;
-      font-size: 1.08rem;
-      font-weight: 600;
-      padding: 12px 20px;
-      border-radius: var(--radius-sm);
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      z-index: 10000;
-    }
-
-    /* Above-The-Fold Quick Install MCP Widget */
-    .mcp-quick-install-widget {
-      background: linear-gradient(180deg, rgba(17, 21, 32, 0.95) 0%, rgba(11, 14, 20, 0.98) 100%);
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      border-radius: 16px;
-      padding: 20px 24px;
-      margin: 0 0 28px 0;
-      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.35);
-      position: relative;
-    }
-    .mcp-quick-install-widget.primary-mcp-spotlight {
-      border: 1px solid rgba(245, 158, 11, 0.45);
-      box-shadow: 0 12px 36px rgba(245, 158, 11, 0.08), 0 4px 20px rgba(0, 0, 0, 0.4);
-    }
-    .mcp-widget-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 12px;
-      margin-bottom: 14px;
-    }
-    .mcp-widget-title-group {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
-    .mcp-widget-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      background: rgba(245, 158, 11, 0.15);
-      color: #fbbf24;
-      border: 1px solid rgba(245, 158, 11, 0.35);
-      font-size: 0.85rem;
-      font-weight: 700;
-      padding: 4px 10px;
-      border-radius: 999px;
-      letter-spacing: 0.02em;
-    }
-    .mcp-widget-subtitle {
-      font-size: 0.95rem;
-      color: #d1d5db;
-    }
-    .mcp-client-tabs {
-      display: inline-flex;
-      background: rgba(255, 255, 255, 0.04);
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      border-radius: 999px;
-      padding: 3px;
-      gap: 3px;
-    }
-    .mcp-tab-pill {
-      background: transparent;
-      border: none;
-      color: #94a3b8;
-      font-size: 0.88rem;
-      font-weight: 600;
-      padding: 6px 14px;
-      border-radius: 999px;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      transition: all 0.15s ease;
-      outline: none;
-    }
-    .mcp-tab-pill:hover {
-      color: #ffffff;
-      background: rgba(255, 255, 255, 0.06);
-    }
-    .mcp-tab-pill.active {
-      background: #2563eb;
-      color: #ffffff;
-      box-shadow: 0 2px 8px rgba(37, 99, 235, 0.35);
-    }
-    .mcp-tab-pill:focus-visible {
-      outline: 2px solid #60a5fa;
-      outline-offset: 2px;
-    }
-    .mcp-snippet-display {
-      display: flex;
-      align-items: center;
-      background: #05070c;
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      border-radius: 10px;
-      padding: 6px 8px 6px 16px;
-      gap: 12px;
-      margin-bottom: 10px;
-    }
-    .mcp-code-preview {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      flex: 1;
-      overflow-x: auto;
-      white-space: nowrap;
-      min-width: 0;
-    }
-    .mcp-prefix-icon {
-      color: var(--primary);
-      display: inline-flex;
-      align-items: center;
-      flex-shrink: 0;
-    }
-    .mcp-code-text {
-      margin: 0;
-      padding: 6px 0;
-      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-      font-size: 0.95rem;
-      color: #FCD34D;
-      overflow-x: auto;
-    }
-    .btn-mcp-copy {
-      background: linear-gradient(135deg, #D97706 0%, #F59E0B 100%);
-      color: #080705;
-      border: 1px solid rgba(245, 158, 11, 0.5);
-      border-radius: 8px;
-      padding: 8px 16px;
-      font-size: 0.9rem;
-      font-weight: 600;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      flex-shrink: 0;
-      transition: all 0.15s ease;
-      white-space: nowrap;
-      outline: none;
-    }
-    .btn-mcp-copy:hover {
-      background: linear-gradient(135deg, #1d4ed8 0%, #1e40af 100%);
-      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.35);
-      transform: translateY(-1px);
-    }
-    .btn-mcp-copy.btn-copied {
-      background: #059669 !important;
-      border-color: #10b981 !important;
-      color: #ffffff !important;
-    }
-    .btn-mcp-copy:focus-visible {
-      outline: 2px solid #60a5fa;
-      outline-offset: 2px;
-    }
-    .mcp-widget-footer {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 8px;
-      font-size: 0.85rem;
-      color: #94a3b8;
-    }
-    .mcp-instruction-hint {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-    }
-    .mcp-instruction-hint code {
-      font-family: ui-monospace, monospace;
-      background: rgba(255, 255, 255, 0.08);
-      color: #f1f5f9;
-      padding: 1px 5px;
-      border-radius: 4px;
-    }
-    .mcp-widget-links {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-    }
-    .link-subtle {
-      background: none;
-      border: none;
-      padding: 0;
-      font-size: 0.85rem;
-      color: var(--primary);
-      text-decoration: underline;
-      cursor: pointer;
-      transition: color 0.15s ease;
-    }
-    .link-subtle:hover {
-      color: var(--primary-bright);
-    }
-    .dot-sep {
-      color: #475569;
-    }
-
-    /* Sticky MCP Floating Dock */
-    .mcp-sticky-dock {
-      position: fixed;
-      bottom: 20px;
-      left: 50%;
-      transform: translateX(-50%) translateY(120px);
-      opacity: 0;
-      pointer-events: none;
-      transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.25s ease;
-      z-index: 999;
-      width: calc(100% - 40px);
-      max-width: 780px;
-    }
-    .mcp-sticky-dock.visible {
-      transform: translateX(-50%) translateY(0);
-      opacity: 1;
-      pointer-events: auto;
-    }
-    .mcp-dock-content {
-      background: rgba(11, 14, 20, 0.94);
-      backdrop-filter: blur(12px);
-      border: 1px solid rgba(245, 158, 11, 0.4);
-      border-radius: 999px;
-      padding: 8px 14px 8px 18px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.65), 0 0 20px rgba(245, 158, 11, 0.1);
-    }
-    .mcp-dock-info {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      flex-shrink: 0;
-    }
-    .mcp-dock-pulse {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: #fbbf24;
-      box-shadow: 0 0 8px #fbbf24;
-    }
-    .mcp-dock-text {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-    .mcp-dock-title {
-      font-size: 0.95rem;
-      font-weight: 700;
-      color: #ffffff;
-    }
-    .mcp-dock-tag {
-      font-size: 0.75rem;
-      font-weight: 600;
-      color: #94a3b8;
-      background: rgba(255, 255, 255, 0.08);
-      padding: 2px 7px;
-      border-radius: 999px;
-    }
-    .mcp-dock-actions {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-    .btn-dock-client {
-      background: rgba(255, 255, 255, 0.08);
-      color: #ffffff;
-      border: 1px solid rgba(255, 255, 255, 0.15);
-      border-radius: 999px;
-      padding: 6px 14px;
-      font-size: 0.85rem;
-      font-weight: 600;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      transition: all 0.15s ease;
-      white-space: nowrap;
-      outline: none;
-    }
-    .btn-dock-client:hover {
-      background: rgba(255, 255, 255, 0.15);
-      border-color: rgba(255, 255, 255, 0.3);
-      transform: translateY(-1px);
-    }
-    .btn-dock-client.btn-dock-cursor {
-      background: linear-gradient(135deg, #4f46e5 0%, #6366f1 100%);
-      border-color: rgba(99, 102, 241, 0.4);
-    }
-    .btn-dock-client.btn-dock-cursor:hover {
-      background: linear-gradient(135deg, #4338ca 0%, #4f46e5 100%);
-      box-shadow: 0 4px 12px rgba(99, 102, 241, 0.4);
-    }
-    .btn-dock-client.btn-copied {
-      background: #059669 !important;
-      border-color: #10b981 !important;
-      color: #ffffff !important;
-    }
-    .btn-dock-close {
-      background: transparent;
-      border: none;
-      color: #94a3b8;
-      cursor: pointer;
-      padding: 6px;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      border-radius: 50%;
-      transition: color 0.15s ease, background 0.15s ease;
-    }
-    .btn-dock-close:hover {
-      color: #ffffff;
-      background: rgba(255, 255, 255, 0.1);
-    }
-    @media (max-width: 768px) {
-      .mcp-quick-install-widget {
-        padding: 16px;
-      }
-      .mcp-widget-header {
-        flex-direction: column;
-        align-items: flex-start;
-      }
-      .mcp-client-tabs {
-        width: 100%;
-        justify-content: space-between;
-      }
-      .mcp-tab-pill {
-        flex: 1;
-        justify-content: center;
-        padding: 6px 8px;
-        font-size: 0.8rem;
-      }
-      .mcp-snippet-display {
-        flex-direction: column;
-        align-items: stretch;
-        padding: 10px;
-      }
-      .btn-mcp-copy {
-        width: 100%;
-        justify-content: center;
-      }
-      .mcp-sticky-dock {
-        bottom: 12px;
-        width: calc(100% - 24px);
-      }
-      .mcp-dock-content {
-        padding: 8px 12px;
-      }
-      .mcp-dock-tag {
-        display: none;
-      }
-      .btn-dock-client span.btn-text {
-        font-size: 0.8rem;
-      }
-    }
+    .mcp-sticky-dock{position:fixed;z-index:60;bottom:18px;left:50%;transform:translate(-50%,160%);visibility:hidden;transition:transform .25s,visibility .25s;background:var(--paper);color:var(--ink);border-radius:16px;padding:10px 12px 14px 20px;box-shadow:0 12px 40px #000a;max-width:calc(100% - 24px)}
+    .mcp-sticky-dock.visible{transform:translate(-50%,0);visibility:visible}
+    .mcp-dock-content,.mcp-dock-actions{display:flex;align-items:center;gap:12px}
+    .mcp-dock-title{font-weight:700}.mcp-dock-tag,.mcp-dock-pulse,.btn-dock-client svg{display:none}
+    .btn.btn-dock-close{background:none;border:0;box-shadow:none;padding:0 8px;color:var(--ink)}
+    .agent-toast{position:fixed;z-index:95;top:84px;left:50%;transform:translateX(-50%);background:var(--healthy);color:#06200F;border-radius:12px;padding:12px 20px;font-weight:700;opacity:0;pointer-events:none;transition:opacity .2s}
+    .agent-toast.visible{opacity:1}
+    @media(max-width:820px){
+      .grid-layout,.playground-grid{grid-template-columns:minmax(0,1fr)}
+      .mcp-dock-info,#dock-btn-cursor{display:none}
+      .meta-row{grid-template-columns:minmax(0,1fr);gap:2px}
+    }
+    @media(prefers-reduced-motion:reduce){.mcp-sticky-dock,.agent-toast{transition:none}}
   </style>
 </head>
 <body>
-  ${renderSharedNavbar("tool", false)}
+  ${renderSharedNavbar("tool")}
 
   <main class="container">
-    <div class="hero tool-hero-banner" style="${flowArtwork ? "" : "grid-template-columns: 1fr;"}">
-      <div>
-        <div class="hero-top">
-          <h1 class="tool-title">${humanTitle !== escapedName ? `${humanTitle} <span style="font-size: 1.08rem; font-family: var(--font-mono); color: #A1A1AA; font-weight: 500;">(${escapedName})</span>` : escapedName}</h1>
-          <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
-            ${isFirstParty ? `<span class="badge badge-first-party"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg> First-Party AUS Tool</span>` : ""}
-            ${statusBadgeHtml}
-          </div>
+    <div class="hero" style="padding-block:0">
+      <div class="tool-head">
+        <div>
+          <h1 class="tool-title">${humanTitle}</h1>
+          <p class="lead">${plainSummary}</p>
         </div>
-        <div style="margin-bottom: 12px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
-          <span class="namespace-tag">${escapedNamespace}</span>
-          ${pricingModel === "free" ? `<span class="badge badge-healthy" style="font-family: var(--font-mono);">0.00 USDC</span>` : `<span class="badge badge-first-party" style="font-family: var(--font-mono);">$${costPerCall} USDC</span>`}
-        </div>
-        <p class="tool-description">${escapedDescription}</p>
-        <div class="hero-actions">
-          <button type="button" class="btn btn-agent btn-claudecode" onclick="copyClientConfig('claudecode', this)" title="1-Click copy Claude Code CLI command">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
-            <span class="btn-text">Add to Claude Code</span>
-          </button>
-          <button type="button" class="btn btn-agent btn-cursor" onclick="copyClientConfig('cursor', this)" title="1-Click copy Cursor .cursor/mcp.json config">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
-            <span class="btn-text">Add to Cursor</span>
-          </button>
-          <button type="button" class="btn btn-agent btn-claude" onclick="copyClientConfig('claude', this)" title="1-Click copy Claude Desktop MCP config">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a10 10 0 1 0 10 10H12V2z"/><path d="M12 12 2.1 12a10 10 0 0 0 9.9 10V12z"/></svg>
-            <span class="btn-text">Add to Claude</span>
-          </button>
-          <button type="button" class="btn btn-agent btn-cline" onclick="copyClientConfig('cline', this)" title="1-Click copy Cline cline_mcp_settings.json config">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="m9 9 6 6m0-6-6 6"/></svg>
-            <span class="btn-text">Add to Cline</span>
-          </button>
-          <button type="button" class="btn btn-sm btn-ghost" onclick="openAgentModal('claudecode')" title="View MCP Setup Instructions" style="font-size: 1.08rem; padding: 8px 12px; color: var(--text-muted); border: 1px dashed var(--border-light); cursor: pointer;">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
-            <span>Setup Guide</span>
-          </button>
-          <button type="button" class="btn btn-sm btn-ghost" onclick="copyBadgeSnippet('${escapeHtml(tool.namespace)}', this)" title="Copy GitHub README Verification Badge" style="font-size: 1.08rem; padding: 8px 12px; color: var(--text-muted); border: 1px dashed var(--border-light); cursor: pointer;">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-            <span>README Badge</span>
-          </button>
-          <a href="#test-console" class="btn btn-test-now" style="cursor: pointer;">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>
-            <span>Try Live Playground (Free) &darr;</span>
-          </a>
-        </div>
+        <div class="price">${standing === "not-ready" ? "" : priceLabel(tool)}</div>
       </div>
-      ${flowArtwork ? `<div class="tool-hero-art"><img src="${flowArtwork}" alt="${humanTitle} promotional visual" loading="eager" /></div>` : ""}
+      <div class="hero-tags">
+        <span class="namespace-tag">${escapedNamespace}</span>
+        ${statusBadgeHtml}
+        <span>${standing === "ours" ? "Run by AIPages" : standing === "other" ? "Listed by someone else" : "Not ready yet"}</span>
+      </div>
+      ${tool.description && tool.description !== toolSummary(tool) ? `<p class="tool-description">${escapedDescription}</p>` : ""}
+      ${
+        standing === "not-ready"
+          ? `<p class="notice">We're still working on this one, so it can't be used or paid for yet. <a class="textlink" href="/tool">See the tools that work today</a></p>`
+          : `<div class="acts">
+        <a href="#test-console" class="btn">${requestExample.isX402 ? "See the price check" : "Try it free"}</a>
+        <button type="button" class="btn alt" onclick="openAgentModal('claudecode')">Add to your AI app</button>
+        ${requestExample.isX402 ? `<a class="textlink" href="/faq#wallets">Need a wallet?</a>` : ""}
+      </div>`
+      }
     </div>
 
+    ${standing === "not-ready" ? "" : `
     ${renderQuickInstallWidget(tool, requestExample, isTop4)}
 
     <!-- Interactive Live Test Console (SURFACED FRONT-AND-CENTER) -->
@@ -2268,31 +920,21 @@ ${x402JsonScript}
       <div class="card-header">
         <div style="display: flex; align-items: center; gap: 8px;">
           <h2 class="card-title">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <polygon points="5 3 19 12 5 21 5 3"/>
-            </svg>
             Interactive Test Console
           </h2>
-          <span class="badge badge-healthy" style="font-size: 1.08rem; padding: 2px 8px;">
-            <span class="pulse-dot"></span> Test Live Before Paying (0-Friction)
-          </span>
         </div>
         <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
-          <div class="mode-toggle-group" role="radiogroup" aria-label="Playground Mode">
-            <button type="button" class="mode-toggle-btn active" id="btn-mode-sandbox" onclick="setPlaygroundMode('sandbox')">
-              <span class="mode-dot sandbox-dot"></span> 0-Friction Test Mode
-            </button>
-            <button type="button" class="mode-toggle-btn" id="btn-mode-production" onclick="setPlaygroundMode('production')">
-              <span class="mode-dot prod-dot"></span> Base x402 Settlement
-            </button>
-          </div>
           <button type="button" class="btn-ghost" onclick="resetPlaygroundPayload()">Reset Sample</button>
           <button type="button" class="btn-ghost" onclick="formatPlaygroundPayload()">Format JSON</button>
         </div>
       </div>
 
-      <p style="font-size: 1.08rem; color: var(--text-muted); margin-bottom: 12px;">
-        Test this tool directly from your browser with zero friction before deploying or paying. Dispatches live request to <code>POST /tool/${escapedNamespace}</code>.
+      <p class="lead">
+        ${
+          requestExample.isX402
+            ? `Send a request to <code>POST /tool/${escapedNamespace}</code>. Without a payment you get the price and payment details back, and nothing is charged.`
+            : `This tool is free. Edit the request and run it for real against <code>POST /tool/${escapedNamespace}</code>.`
+        }
       </p>
 
       ${
@@ -2308,7 +950,7 @@ ${x402JsonScript}
 
       <div class="playground-grid">
         <!-- Request Editor Column -->
-        <form id="playground-form" class="playground-panel" method="POST" action="/tool/${escapedNamespace}?test=true" toolname="execute_tool_${tool.name.replace(/[^a-zA-Z0-9_-]/g, "_")}" tooldescription="Execute or test ${escapedName} (${escapedNamespace}) with a JSON payload in 0-Friction Sandbox Mode or Base USDC x402 mode." onsubmit="event.preventDefault(); executePlaygroundTool('${escapedNamespace}');" data-mcp-action="invoke-tool" data-mcp-namespace="${escapedNamespace}" data-mcp-method="POST" data-mcp-endpoint="/tool/${escapedNamespace}">
+        <form id="playground-form" class="playground-panel" method="POST" action="/tool/${escapedNamespace}${requestExample.isX402 ? "" : "?test=true"}" toolname="execute_tool_${tool.name.replace(/[^a-zA-Z0-9_-]/g, "_")}" tooldescription="Execute or test ${escapedName} (${escapedNamespace}) with a JSON payload over HTTP. Paid tools answer 402 with Base USDC x402 terms until a payment is attached." onsubmit="event.preventDefault(); executePlaygroundTool('${escapedNamespace}');" data-mcp-action="invoke-tool" data-mcp-namespace="${escapedNamespace}" data-mcp-method="POST" data-mcp-endpoint="/tool/${escapedNamespace}">
           <div class="playground-panel-header">
             <label for="playground-payload" style="cursor: pointer;">Request Payload (JSON)</label>
             <span class="panel-badge">POST</span>
@@ -2324,25 +966,18 @@ ${x402JsonScript}
             <label for="playground-payment-header" class="playground-input-label">
               x-payment-receipt Header <span style="color: var(--text-dim); font-size: 1.08rem;">(Base USDC tx receipt)</span>
             </label>
-            <input type="text" id="playground-payment-header" name="x-payment-receipt" class="playground-input" toolparamdescription="Optional Base Mainnet 0x transaction receipt hash for HTTP 402 production settlement" placeholder="0x... or Leave blank to inspect 402 Settlement Directive" />
-            <div id="playground-mode-hint" style="font-size: 1.08rem; color: #34d399; margin-top: 6px; display: flex; align-items: center; gap: 6px;">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
-              <span><strong>0-Friction Test Mode:</strong> Live engine executes with zero required transaction fee.</span>
-            </div>
+            <input type="text" id="playground-payment-header" name="x-payment-receipt" class="playground-input" toolparamdescription="Optional Base Mainnet 0x transaction receipt hash for HTTP 402 production settlement" placeholder="0x..." />
+            <p id="playground-mode-hint" class="playground-hint">Leave this blank to see the 402 answer an agent gets first.</p>
           </div>
           `
               : `
-          <div class="playground-free-badge">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-            <span>Public Endpoint: Zero authentication required for test execution.</span>
-          </div>
+          <p class="playground-hint">No account, key or payment needed.</p>
           `
           }
 
           <div class="playground-actions">
-            <button type="submit" id="btn-execute-playground" class="btn-execute" data-mcp-trigger="invoke-tool" onclick="event.preventDefault(); executePlaygroundTool('${escapedNamespace}')">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>
-              <span class="btn-label">Run 0-Friction Test</span>
+            <button type="submit" id="btn-execute-playground" class="btn" data-mcp-trigger="invoke-tool" onclick="event.preventDefault(); executePlaygroundTool('${escapedNamespace}')">
+              <span class="btn-label">${requestExample.isX402 ? "Send request" : "Run it free"}</span>
             </button>
             <span id="playground-status-pill" class="playground-status-pill" style="display: none;"></span>
           </div>
@@ -2358,8 +993,7 @@ ${x402JsonScript}
             </div>
           </div>
           <div class="playground-response-wrapper">
-            <pre><code id="playground-response">// Response payload will appear here after execution...
-// Click 'Run 0-Friction Test' on the left to dispatch request.</code></pre>
+            <pre><code id="playground-response">The answer will show up here.</code></pre>
           </div>
         </div>
       </div>
@@ -2369,10 +1003,6 @@ ${x402JsonScript}
     <section class="card full-width integration-card" aria-label="Integration & Request Examples" id="integration-examples">
       <div class="card-header">
         <h2 class="card-title">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <polyline points="4 17 10 11 4 5"/>
-            <line x1="12" y1="19" x2="20" y2="19"/>
-          </svg>
           Integration &amp; Request Example
         </h2>
         <div style="display: flex; gap: 8px; align-items: center;">
@@ -2451,10 +1081,10 @@ ${x402JsonScript}
       </div>
 
       <!-- Viral GitHub Verification Shield for Repository README -->
-      <div style="margin-top: 16px; padding: 12px 16px; background: rgba(15, 23, 42, 0.4); border: 1px solid var(--border-light); border-radius: 8px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;">
+      <div style="margin-top: 16px; padding: 12px 16px; background: var(--ink2); border: 1px solid var(--border-light); border-radius: 8px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;">
         <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
           <img src="/badge/${encodeURIComponent(tool.namespace)}.svg" alt="AIPages Verification Shield" style="height: 20px;" loading="lazy" />
-          <span style="font-size: 1.08rem; color: var(--text-muted);">Embed this verification shield in your repository README to show verified on-chain status.</span>
+          <span style="font-size: 1.08rem; color: var(--text-muted);">Put this badge in your README to link back to the listing.</span>
         </div>
         <button type="button" class="btn btn-sm btn-ghost" onclick="copyBadgeSnippet('${escapeHtml(tool.namespace)}', this)" style="padding: 6px 12px; font-size: 1.08rem; cursor: pointer;">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
@@ -2463,14 +1093,13 @@ ${x402JsonScript}
       </div>
     </section>
 
+    `}
+
     <div class="grid-layout">
       <!-- Reliability Section -->
       <section class="card reliability-card ${statusClass}" aria-label="Endpoint Reliability">
         <div class="card-header">
           <h2 class="card-title">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M22 12h-4l-3 9L9 3l-3 9H2"/>
-            </svg>
             Endpoint Reliability
           </h2>
           ${statusBadgeHtml}
@@ -2544,11 +1173,6 @@ ${x402JsonScript}
       <section class="card" aria-label="Tool Metadata">
         <div class="card-header">
           <h2 class="card-title">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <rect x="2" y="3" width="20" height="14" rx="2" ry="2"/>
-              <line x1="8" y1="21" x2="16" y2="21"/>
-              <line x1="12" y1="17" x2="12" y2="21"/>
-            </svg>
             Tool Metadata
           </h2>
           <span style="font-size: 1.08rem; color: var(--text-dim); text-transform: uppercase; font-weight: 600;">
@@ -2558,7 +1182,7 @@ ${x402JsonScript}
 
         <div class="meta-list">
           ${
-            isFirstParty
+            standing === "ours"
               ? `
           <div class="meta-row">
             <span class="meta-label">Service Tier</span>
@@ -2600,16 +1224,6 @@ ${x402JsonScript}
             </span>
           </div>
           <div class="meta-row">
-            <span class="meta-label">Platform Take-Rate</span>
-            <span class="meta-value">
-              ${
-                pricingModel === "free"
-                  ? `<span style="color: var(--text-muted);">$0 (Free tool)</span>`
-                  : `<span style="color: var(--text-muted);">$0.25 USDC (On success only)</span>`
-              }
-            </span>
-          </div>
-          <div class="meta-row">
             <span class="meta-label">Payment Network</span>
             <span class="meta-value">Base Mainnet (Chain ID 8453)</span>
           </div>
@@ -2624,18 +1238,14 @@ ${x402JsonScript}
             </span>
           </div>
           <div class="meta-row">
-            <span class="meta-label">Vector Dimension</span>
-            <span class="meta-value">${tool.embedding?.length ?? 3072} dims (Gemini)</span>
-          </div>
-          <div class="meta-row">
             <span class="meta-label">Last Updated</span>
             <span class="meta-value">${escapeHtml(updatedAtFormatted)}</span>
           </div>
         </div>
 
-        <div style="margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--border);">
+        ${standing === "not-ready" ? "" : `<div style="margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--border);">
           <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-            <div style="font-size: 1.08rem; font-weight: 600; color: #fff;">Direct Execution Proxy</div>
+            <div style="font-size: 1.08rem; font-weight: 600; color: var(--text);">Direct Execution Proxy</div>
             <button type="button" class="btn btn-sm btn-proxy-copy" onclick="copyProxySnippet(this)" style="padding: 3px 8px; font-size: 1.08rem;">
               <span class="proxy-copy-label">Copy</span>
             </button>
@@ -2649,7 +1259,7 @@ Host: aipages.tech
 X-Payment: &lt;base-usdc-tx-hash&gt;
 x-payment-receipt: &lt;BASE_USDC_PAYMENT_RECEIPT&gt;
 Content-Type: application/json</code></pre>
-        </div>
+        </div>`}
       </section>
     </div>
 
@@ -2660,10 +1270,6 @@ Content-Type: application/json</code></pre>
     <section class="card full-width" aria-label="Input Schema">
       <div class="card-header">
         <h2 class="card-title">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <polyline points="16 18 22 12 16 6"/>
-            <polyline points="8 6 2 12 8 18"/>
-          </svg>
           Input Parameters Schema
         </h2>
         <span style="font-size: 1.08rem; color: var(--text-dim); font-family: monospace;">JSON Schema (Draft-07)</span>
@@ -2681,15 +1287,8 @@ Content-Type: application/json</code></pre>
     <section class="card full-width" aria-label="Related Tools by Shared Capabilities">
       <div class="card-header">
         <h2 class="card-title">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
-            <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
-          </svg>
           Related Tools by Shared Capabilities
         </h2>
-        <span style="font-size: 1.08rem; color: var(--text-dim); text-transform: uppercase; font-weight: 600;">
-          Directory Discovery
-        </span>
       </div>
       ${
         relatedTools && relatedTools.length > 0
@@ -2700,31 +1299,15 @@ Content-Type: application/json</code></pre>
       <div class="related-tools-grid">
         ${relatedTools
           .map((relTool) => {
-            const relName = escapeHtml(relTool.name);
             const relNs = escapeHtml(relTool.namespace);
-            const relDesc = escapeHtml(relTool.description || "No description provided.");
-            const relPrice = relTool.pricing?.model === "free" ? "Free" : `$${relTool.pricing?.costPerCall ?? 0} USDC`;
             const currentCaps = new Set((tool.capabilities ?? []).map((c) => c.toLowerCase().trim()));
             const sharedCaps = (relTool.capabilities ?? []).filter((c) => currentCaps.has(c.toLowerCase().trim()));
-            const otherCaps = (relTool.capabilities ?? []).filter((c) => !currentCaps.has(c.toLowerCase().trim()));
 
             return `
-        <div class="related-tool-card" data-namespace="${relNs}">
-          <div class="related-tool-header">
-            <h3 class="related-tool-name">
-              <a href="/tools/${relNs}">${relName}</a>
-            </h3>
-            <span class="related-tool-price">${relPrice}</span>
-          </div>
-          <div class="related-tool-ns">${relNs}</div>
-          <p class="related-tool-desc">${relDesc}</p>
-          <div class="related-tool-caps">
-            ${sharedCaps.map((c) => `<span class="cap-tag cap-shared" title="Shared capability">★ ${escapeHtml(c)}</span>`).join(" ")}
-            ${otherCaps.slice(0, 2).map((c) => `<span class="cap-tag">${escapeHtml(c)}</span>`).join(" ")}
-          </div>
-          <div class="related-tool-footer">
-            <a href="/tools/${relNs}" class="btn-link">View Details &rarr;</a>
-          </div>
+        <div class="related-tool-card item" data-namespace="${relNs}">
+          <h3 class="top"><a href="/tools/${relNs}">${escapeHtml(toolTitle(relTool))}<span class="sr-only"> (${escapeHtml(relTool.name)})</span></a><span class="dots"></span><span>${toolStanding(relTool) === "not-ready" ? "Not ready" : priceLabel(relTool)}</span></h3>
+          <p>${escapeHtml(toolSummary(relTool))}</p>
+          <div class="related-tool-caps">${sharedCaps.map((c) => `<span class="cap-shared" title="Shared capability">★ ${escapeHtml(c)}</span>`).join("")}</div>
         </div>`;
           })
           .join("\n")}
@@ -2740,7 +1323,7 @@ Content-Type: application/json</code></pre>
     </section>
   </main>
 
-  <!-- 1-Click Agent Config Modal (Cursor, Claude Desktop, Cline) -->
+  ${standing === "not-ready" ? "" : `
   <div id="cursor-modal" class="cursor-modal-backdrop" style="display: none;" onclick="handleModalBackdropClick(event)">
     <div class="cursor-modal-card" role="dialog" aria-modal="true" aria-labelledby="agent-modal-title">
       <div class="cursor-modal-header">
@@ -2753,7 +1336,7 @@ Content-Type: application/json</code></pre>
             </svg>
           </div>
           <div>
-            <h3 id="agent-modal-title" style="margin: 0; font-size: 1.1rem; color: #fff; font-weight: 700;">Connect ${escapedName} to Your Agent</h3>
+            <h3 id="agent-modal-title" style="margin: 0; font-size: 1.1rem; color: var(--text); font-weight: 700;">Connect ${escapedName} to Your Agent</h3>
             <div style="font-size: 1.08rem; color: var(--text-muted);">Ready-to-use Agent MCP Configuration with Base USDC Settlement</div>
           </div>
         </div>
@@ -2786,16 +1369,16 @@ Content-Type: application/json</code></pre>
             Run this single command in your terminal to connect <strong>${escapedName}</strong> directly into Claude Code CLI:
           </p>
           <div style="position: relative;">
-            <pre style="margin: 0; background: #070a12; border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 14px; font-family: ui-monospace, monospace; font-size: 1.08rem; overflow-x: auto;"><code id="claudecode-modal-snippet">${escapeHtml(requestExample.claudeCodeCmd || "")}</code></pre>
+            <pre style="margin: 0; background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 14px; font-family: ui-monospace, monospace; font-size: 1.08rem; overflow-x: auto;"><code id="claudecode-modal-snippet">${escapeHtml(requestExample.claudeCodeCmd || "")}</code></pre>
             <button type="button" class="btn btn-sm btn-copy" onclick="copyAgentModalSnippet('claudecode', this)" style="position: absolute; top: 10px; right: 10px;">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
               <span class="copy-label">Copy Command</span>
             </button>
           </div>
           <div style="margin-top: 14px; font-size: 1.08rem; color: var(--text-dim); display: flex; flex-direction: column; gap: 6px;">
-            <div><strong style="color: #e2e8f0;">Step 1:</strong> Open your terminal in any directory or project root.</div>
-            <div><strong style="color: #e2e8f0;">Step 2:</strong> Paste and run the <code>claude mcp add</code> command above.</div>
-            <div><strong style="color: #e2e8f0;">Step 3:</strong> Claude Code immediately discovers the MCP gateway for autonomous testing and execution.</div>
+            <div><strong style="color: var(--text);">Step 1:</strong> Open your terminal in any directory or project root.</div>
+            <div><strong style="color: var(--text);">Step 2:</strong> Paste and run the <code>claude mcp add</code> command above.</div>
+            <div><strong style="color: var(--text);">Step 3:</strong> Claude Code immediately discovers the MCP gateway for autonomous testing and execution.</div>
           </div>
         </div>
 
@@ -2805,16 +1388,16 @@ Content-Type: application/json</code></pre>
             Paste this configuration into your project root at <code>.cursor/mcp.json</code> to give your Cursor agent autonomous access to <strong>${escapedName}</strong> with on-chain settlement:
           </p>
           <div style="position: relative;">
-            <pre style="margin: 0; background: #070a12; border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 14px; font-family: ui-monospace, monospace; font-size: 1.08rem; overflow-x: auto;"><code id="cursor-modal-snippet">${escapeHtml(requestExample.cursorConfig || "")}</code></pre>
+            <pre style="margin: 0; background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 14px; font-family: ui-monospace, monospace; font-size: 1.08rem; overflow-x: auto;"><code id="cursor-modal-snippet">${escapeHtml(requestExample.cursorConfig || "")}</code></pre>
             <button type="button" class="btn btn-sm btn-copy" onclick="copyAgentModalSnippet('cursor', this)" style="position: absolute; top: 10px; right: 10px;">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
               <span class="copy-label">Copy Config</span>
             </button>
           </div>
           <div style="margin-top: 14px; font-size: 1.08rem; color: var(--text-dim); display: flex; flex-direction: column; gap: 6px;">
-            <div><strong style="color: #e2e8f0;">Step 1:</strong> In your workspace root, create or edit <code>.cursor/mcp.json</code>.</div>
-            <div><strong style="color: #e2e8f0;">Step 2:</strong> Paste the JSON configuration block above.</div>
-            <div><strong style="color: #e2e8f0;">Step 3:</strong> Save the file. Cursor will automatically discover ${escapedName} via the AIPages MCP gateway.</div>
+            <div><strong style="color: var(--text);">Step 1:</strong> In your workspace root, create or edit <code>.cursor/mcp.json</code>.</div>
+            <div><strong style="color: var(--text);">Step 2:</strong> Paste the JSON configuration block above.</div>
+            <div><strong style="color: var(--text);">Step 3:</strong> Save the file. Cursor will automatically discover ${escapedName} via the AIPages MCP gateway.</div>
           </div>
         </div>
 
@@ -2826,16 +1409,16 @@ Content-Type: application/json</code></pre>
             <span class="client-path-tag">Windows: %APPDATA%\\Claude\\claude_desktop_config.json</span>
           </p>
           <div style="position: relative;">
-            <pre style="margin: 0; background: #070a12; border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 14px; font-family: ui-monospace, monospace; font-size: 1.08rem; overflow-x: auto;"><code id="claude-modal-snippet">${escapeHtml(requestExample.claudeConfig || "")}</code></pre>
+            <pre style="margin: 0; background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 14px; font-family: ui-monospace, monospace; font-size: 1.08rem; overflow-x: auto;"><code id="claude-modal-snippet">${escapeHtml(requestExample.claudeConfig || "")}</code></pre>
             <button type="button" class="btn btn-sm btn-copy" onclick="copyAgentModalSnippet('claude', this)" style="position: absolute; top: 10px; right: 10px;">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
               <span class="copy-label">Copy Config</span>
             </button>
           </div>
           <div style="margin-top: 14px; font-size: 1.08rem; color: var(--text-dim); display: flex; flex-direction: column; gap: 6px;">
-            <div><strong style="color: #e2e8f0;">Step 1:</strong> Open Claude Desktop &gt; Settings &gt; Developer &gt; Edit Config.</div>
-            <div><strong style="color: #e2e8f0;">Step 2:</strong> Paste the <code>mcpServers</code> configuration block above into <code>claude_desktop_config.json</code>.</div>
-            <div><strong style="color: #e2e8f0;">Step 3:</strong> Restart Claude Desktop. The hammer icon confirms active agent connectivity.</div>
+            <div><strong style="color: var(--text);">Step 1:</strong> Open Claude Desktop &gt; Settings &gt; Developer &gt; Edit Config.</div>
+            <div><strong style="color: var(--text);">Step 2:</strong> Paste the <code>mcpServers</code> configuration block above into <code>claude_desktop_config.json</code>.</div>
+            <div><strong style="color: var(--text);">Step 3:</strong> Restart Claude Desktop. The hammer icon confirms active agent connectivity.</div>
           </div>
         </div>
 
@@ -2846,20 +1429,20 @@ Content-Type: application/json</code></pre>
             <span class="client-path-tag">cline_mcp_settings.json</span>
           </p>
           <div style="position: relative;">
-            <pre style="margin: 0; background: #070a12; border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 14px; font-family: ui-monospace, monospace; font-size: 1.08rem; overflow-x: auto;"><code id="cline-modal-snippet">${escapeHtml(requestExample.clineConfig || "")}</code></pre>
+            <pre style="margin: 0; background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 14px; font-family: ui-monospace, monospace; font-size: 1.08rem; overflow-x: auto;"><code id="cline-modal-snippet">${escapeHtml(requestExample.clineConfig || "")}</code></pre>
             <button type="button" class="btn btn-sm btn-copy" onclick="copyAgentModalSnippet('cline', this)" style="position: absolute; top: 10px; right: 10px;">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
               <span class="copy-label">Copy Config</span>
             </button>
           </div>
           <div style="margin-top: 14px; font-size: 1.08rem; color: var(--text-dim); display: flex; flex-direction: column; gap: 6px;">
-            <div><strong style="color: #e2e8f0;">Step 1:</strong> Open VS Code or Cursor Cline extension tab.</div>
-            <div><strong style="color: #e2e8f0;">Step 2:</strong> Click the MCP Server icon and select "Configure MCP Servers" (or edit <code>cline_mcp_settings.json</code>).</div>
-            <div><strong style="color: #e2e8f0;">Step 3:</strong> Paste the JSON block. Cline connects with auto-approval and payment receipt ready.</div>
+            <div><strong style="color: var(--text);">Step 1:</strong> Open VS Code or Cursor Cline extension tab.</div>
+            <div><strong style="color: var(--text);">Step 2:</strong> Click the MCP Server icon and select "Configure MCP Servers" (or edit <code>cline_mcp_settings.json</code>).</div>
+            <div><strong style="color: var(--text);">Step 3:</strong> Paste the JSON block. Cline connects with auto-approval and payment receipt ready.</div>
           </div>
         </div>
       </div>
-      <div style="padding: 12px 20px; border-top: 1px solid var(--border); display: flex; justify-content: flex-end; gap: 10px; background: rgba(15, 23, 42, 0.5);">
+      <div style="padding: 12px 20px; border-top: 1px solid var(--border); display: flex; justify-content: flex-end; gap: 10px; background: none;">
         <button type="button" class="btn btn-sm btn-ghost" onclick="closeAgentModal()">Close</button>
         <button type="button" class="btn btn-sm btn-cursor" id="btn-modal-primary-copy" onclick="copyActiveAgentModalSnippet(this)">
           <span class="copy-label">Copy to Clipboard</span>
@@ -2867,10 +1450,24 @@ Content-Type: application/json</code></pre>
       </div>
     </div>
   </div>
+  `}
 
+  ${renderPageJson(
+    {
+      name: tool.name,
+      namespace: tool.namespace,
+      description: tool.description,
+      ready: standing !== "not-ready",
+      ...(standing === "not-ready"
+        ? {}
+        : { endpoint: requestExample.endpoint, method: "POST", price_usdc: costPerCall.toFixed(2) }),
+      input_schema: tool.schema ?? null,
+    },
+    true,
+  )}
   ${renderSharedFooter()}
 
-  <script>
+  ${standing === "not-ready" ? "" : `<script>
     var activeExampleTab = 'curl';
     var activeAgentModalTab = 'claudecode';
 
@@ -3077,36 +1674,6 @@ Content-Type: application/json</code></pre>
       }, 3000);
     }
 
-    function copyClientConfig(client, btn) {
-      var config = clientConfigs[client];
-      if (!config) return;
-      var span = btn.querySelector('.btn-text') || btn.querySelector('span:last-child') || btn;
-      var origText = span.textContent;
-      var clientName = clientNames[client] || client;
-      var dest = clientDestinations[client] || 'config';
-
-      var updateUi = function() {
-        if (window.trackAipagesEvent) {
-          window.trackAipagesEvent('agent_config_copied', { client: client, client_name: clientName, tool: '${escapeHtml(tool.namespace)}' });
-        }
-        span.textContent = 'Copied!';
-        btn.classList.add('btn-copied');
-        showAgentToast('Copied ' + clientName + ' config! Paste into ' + dest);
-        setTimeout(function() {
-          span.textContent = origText;
-          btn.classList.remove('btn-copied');
-        }, 2200);
-      };
-
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(config).then(updateUi).catch(function() {
-          fallbackCopy(config, updateUi);
-        });
-      } else {
-        fallbackCopy(config, updateUi);
-      }
-    }
-
     function copyBadgeSnippet(slug, btn) {
       var snippet = '[![AIPages Verified](https://aipages.tech/badge/' + encodeURIComponent(slug) + '.svg)](https://aipages.tech/tools/' + encodeURIComponent(slug) + ')';
       var span = btn.querySelector('.btn-text') || btn.querySelector('span:last-child') || btn;
@@ -3248,32 +1815,6 @@ Content-Type: application/json</code></pre>
       }
     }
 
-    function copyBadgeSnippet(slug, btn) {
-      var snippet = '[![AIPages Verified](https://aipages.tech/badge/' + encodeURIComponent(slug) + '.svg)](https://aipages.tech/tools/' + encodeURIComponent(slug) + ')';
-      var span = btn.querySelector('.btn-text') || btn.querySelector('span:last-child') || btn;
-      var origText = span.textContent;
-      var updateUi = function() {
-        if (window.trackAipagesEvent) {
-          window.trackAipagesEvent('badge_copied', { slug: slug, tool: '${escapeHtml(tool.namespace)}' });
-        }
-        span.textContent = 'Copied!';
-        btn.classList.add('btn-copied');
-        showAgentToast('README badge copied to clipboard!');
-        setTimeout(function() {
-          span.textContent = origText;
-          btn.classList.remove('btn-copied');
-        }, 2200);
-      };
-
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(snippet).then(updateUi).catch(function() {
-          fallbackCopy(snippet, updateUi);
-        });
-      } else {
-        fallbackCopy(snippet, updateUi);
-      }
-    }
-
     function copyCursorModalSnippet(btn) {
       copyAgentModalSnippet(activeAgentModalTab || 'cursor', btn);
     }
@@ -3284,33 +1825,7 @@ Content-Type: application/json</code></pre>
 
     /* Playground State & Presets */
     var initialSamplePayload = ${JSON.stringify(requestExample.bodyJson)};
-    var currentPlaygroundMode = 'sandbox';
-
-    function setPlaygroundMode(mode) {
-      currentPlaygroundMode = mode;
-      var btnSandbox = document.getElementById('btn-mode-sandbox');
-      var btnProd = document.getElementById('btn-mode-production');
-      var hintEl = document.getElementById('playground-mode-hint');
-      var execBtn = document.getElementById('btn-execute-playground');
-      var execLabel = execBtn ? execBtn.querySelector('.btn-label') : null;
-
-      if (btnSandbox) btnSandbox.classList.toggle('active', mode === 'sandbox');
-      if (btnProd) btnProd.classList.toggle('active', mode === 'production');
-
-      if (mode === 'sandbox') {
-        if (execLabel) execLabel.textContent = 'Run 0-Friction Test';
-        if (hintEl) {
-          hintEl.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg> <span><strong>0-Friction Test Mode:</strong> Live engine executes with zero required transaction fee.</span>';
-          hintEl.style.color = '#34d399';
-        }
-      } else {
-        if (execLabel) execLabel.textContent = 'Execute Tool (x402)';
-        if (hintEl) {
-          hintEl.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"/><path d="M12 18V6"/></svg> <span><strong>Base x402 Settlement Mode:</strong> Microtransactions settle in Base USDC via HTTP 402.</span>';
-          hintEl.style.color = '#F59E0B';
-        }
-      }
-    }
+    var currentPlaygroundMode = '${requestExample.isX402 ? "production" : "sandbox"}';
 
     function loadPresetPayload(preset) {
       var el = document.getElementById('playground-payload');
@@ -3324,7 +1839,7 @@ Content-Type: application/json</code></pre>
         }, null, 2);
       } else if (preset === 'example') {
         el.value = JSON.stringify({
-          url: "https://example.com/data",
+          url: "https://example.com/",
           renderJs: true,
           extractMode: "markdown",
           timeoutMs: 5000
@@ -3379,7 +1894,7 @@ Content-Type: application/json</code></pre>
         btn.disabled = true;
         var label = btn.querySelector('.btn-label');
         if (label) {
-          label.textContent = currentPlaygroundMode === 'sandbox' ? 'Executing 0-Friction Test...' : 'Executing (x402)...';
+          label.textContent = 'Running...';
         }
       }
 
@@ -3422,7 +1937,7 @@ Content-Type: application/json</code></pre>
         var statusText = response.status + ' ' + (response.statusText || '');
         if (pill) {
           if (response.status >= 200 && response.status < 300) {
-            pill.textContent = currentPlaygroundMode === 'sandbox' ? '200 OK (0-Friction Test Passed)' : '200 OK (Settled)';
+            pill.textContent = currentPlaygroundMode === 'sandbox' ? '200 OK' : '200 OK, paid';
             pill.className = 'playground-status-pill status-200';
           } else if (response.status === 402) {
             pill.textContent = '402 Payment Required';
@@ -3459,7 +1974,7 @@ Content-Type: application/json</code></pre>
           btn.disabled = false;
           var labelReset = btn.querySelector('.btn-label');
           if (labelReset) {
-            labelReset.textContent = currentPlaygroundMode === 'sandbox' ? 'Run 0-Friction Test' : 'Execute Tool (x402)';
+            labelReset.textContent = currentPlaygroundMode === 'sandbox' ? 'Run it free' : 'Send request';
           }
         }
       }
@@ -3480,15 +1995,14 @@ Content-Type: application/json</code></pre>
         fallbackCopy(text, updateUi);
       }
     }
-  </script>
-  ${renderStickyMcpDock(tool, requestExample)}
+  </script>`}
+  ${standing === "not-ready" ? "" : renderStickyMcpDock(tool, requestExample)}
   ${renderWebMcpRuntimeScript({ pageType: "tool", tool })}
 </body>
 </html>`;
 }
 
 export function renderNotFoundPage(slug: string): string {
-  const escapedSlug = escapeHtml(slug);
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -3496,70 +2010,16 @@ export function renderNotFoundPage(slug: string): string {
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Tool Not Found - AIPages</title>
   <meta name="robots" content="noindex, follow">
-  <style>
-    body {
-      font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: #060608;
-      color: #ffffff;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      min-height: 100vh;
-      margin: 0;
-      padding: 20px;
-    }
-    .card {
-      background: #0A0C12;
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      border-radius: 18px;
-      padding: 40px;
-      max-width: 520px;
-      width: 100%;
-      text-align: center;
-      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
-    }
-    h1 {
-      font-family: "Space Grotesk", sans-serif;
-      font-size: 1.85rem;
-      margin-bottom: 12px;
-      color: #F59E0B;
-    }
-    p {
-      color: #A1A1AA;
-      margin-bottom: 24px;
-      font-size: 1.08rem;
-    }
-    code {
-      background: #050507;
-      color: #F59E0B;
-      border: 1px solid rgba(245, 158, 11, 0.3);
-      padding: 3px 8px;
-      border-radius: 6px;
-      font-family: "JetBrains Mono", monospace;
-      word-break: break-all;
-    }
-    .btn {
-      display: inline-block;
-      background: #F59E0B;
-      color: #060608;
-      font-weight: 700;
-      padding: 12px 24px;
-      border-radius: 999px;
-      text-decoration: none;
-      transition: background 0.18s ease;
-    }
-    .btn:hover {
-      background: #FFD000;
-      color: #060608;
-    }
-  </style>
+  <style>${SHARED_DESIGN_SYSTEM_CSS}</style>
 </head>
 <body>
-  <div class="card">
+  ${renderSharedNavbar("tool")}
+  <main class="wrap page">
     <h1>Tool Not Found</h1>
-    <p>No tool matching <code>${escapedSlug}</code> could be found in the AIPages registry.</p>
-    <a href="/search" class="btn">Search All Tools</a>
-  </div>
+    <p class="lead">We don't have a tool called <code>${escapeHtml(slug)}</code>.</p>
+    <a href="/tool" class="btn">See every tool</a>
+  </main>
+  ${renderSharedFooter()}
 </body>
 </html>`;
 }

@@ -3,7 +3,7 @@
  * Command-Line Interface for the AIPages Autonomous M2M Worker.
  *
  * Usage:
- *   npx @aipages/worker --wallet 0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C --once
+ *   npx @aipages/worker --wallet 0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b --once
  *   npx @aipages/worker --wallet 0x... --capabilities schema-cleanup,code-audit --endpoint https://aipages.tech
  */
 import { parseArgs } from "node:util";

@@ -32,8 +32,8 @@ Query the 3072-dim Gemini embedding index using natural-language intent:
 curl -s "https://aipages.tech/search?q=sanitize+untrusted+json+and+strip+xss&limit=5"
 ```
 
-### B. Zero-Friction Sandbox Tool Execution (Free Test Mode)
-Every first-party Agent Utility Service (`net.2xcel.aus.*`) supports instant sandbox testing without requiring an on-chain transaction when `x-playground-test: true` is supplied:
+### B. Free Tool Calls
+Four tools are free: `schema-sanitizer`, `parse-markdown`, `gas-optimizer` and `markdown-distill`. Paid tools always ask for payment first, even with the test header:
 ```bash
 curl -X POST "https://aipages.tech/tool/net.2xcel.aus.schema-sanitizer" \
   -H "Content-Type: application/json" \
@@ -60,7 +60,7 @@ curl -X POST "https://aipages.tech/api/tools/submit" \
     "endpointUrl": "https://example.com/api/tool",
     "pricingModel": "free",
     "costPerCall": 0,
-    "developerAddress": "0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C",
+    "developerAddress": "0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b",
     "schema": { "type": "object", "properties": { "input": { "type": "string" } }, "required": ["input"] }
   }'
 ```

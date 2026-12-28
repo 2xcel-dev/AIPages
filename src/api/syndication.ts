@@ -211,7 +211,7 @@ export async function handleSyndicationFeed(c: any, store: ToolStore) {
   });
 
   // Filter out non-public tools
-  tools = tools.filter((t) => t.status !== "rejected" && t.status !== "pending");
+  tools = tools.filter((t) => t.status !== "rejected" && t.status !== "inactive" && t.status !== "pending");
 
   // Filter by source if specified
   if (sourceParam) {

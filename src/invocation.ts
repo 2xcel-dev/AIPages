@@ -38,6 +38,7 @@ import { guardTargetUrl, pinnedRequest, type PinnedTarget } from "./egress-guard
 import { trackInvocation, identifyAgent } from "./analytics.js";
 import { metrics } from "./metrics.js";
 import { freeTierManager } from "./free-tier.js";
+import { recordSettledTransaction, TOOL_RESPONSE_SCHEMA } from "./middleware/x402.js";
 import {
   sanitizeSchema,
   auditFinancialTransactions,
@@ -102,6 +103,11 @@ const DEV_WALLET = /^0x0+$/.test(config.x402WalletAddress);
 function isPremium(tool: Tool): boolean {
   const model = tool.pricing?.model;
   return model === "paid" || model === "freemium";
+}
+
+/** What one call costs in USDC. Every payment check must use this, so they cannot disagree. */
+export function callPriceUsdc(tool: Tool): number {
+  return isPremium(tool) ? tool.pricing?.costPerCall ?? PLATFORM_FEE_USDC : 0;
 }
 
 // ── x402 Resource Server (verifies payments via facilitator) ────────────────
@@ -413,13 +419,7 @@ async function sendPaymentRequired(
 
   const resourceUrl = `https://aipages.tech/api/invoke/${tool.namespace}`;
   const inputSchema = tool.schema && typeof tool.schema === "object" ? tool.schema : { type: "object" };
-  const outputSchema = {
-    type: "object",
-    properties: {
-      ok: { type: "boolean" },
-      data: { type: "object" },
-    },
-  };
+  const outputSchema = TOOL_RESPONSE_SCHEMA;
 
   const bazaarExtension = {
     bazaar: {
@@ -433,10 +433,7 @@ async function sendPaymentRequired(
         },
         output: {
           type: "json",
-          example: {
-            ok: true,
-            data: {},
-          },
+          example: { status: "success", result: {} },
         },
       },
       schema: {
@@ -468,10 +465,9 @@ async function sendPaymentRequired(
         asset: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
         amount: String(Math.round(feeUsd * 1_000_000)),
         amountAtomic: Math.round(feeUsd * 1_000_000),
-        maxAmountRequired: String(Math.round(feeUsd * 1_000_000)),
         price_atomic: Math.round(feeUsd * 1_000_000),
         price_usdc: feeUsd.toFixed(2),
-        payTo: config.x402WalletAddress || "0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C",
+        payTo: config.x402WalletAddress || "0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b",
         maxTimeoutSeconds: 60,
         extra: {
           name: "USD Coin",
@@ -500,7 +496,7 @@ async function sendPaymentRequired(
   c.header("X-Payment-Required", "true");
   c.header("X-Payment-Price", `$${feeUsd.toFixed(2)} USDC`);
   c.header("X-Payment-Amount-Units", String(Math.round(feeUsd * 1_000_000)));
-  c.header("X-Payment-Address", config.x402WalletAddress || "0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C");
+  c.header("X-Payment-Address", config.x402WalletAddress || "0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b");
   c.header("X-Payment-Network", "base");
   c.header("X-Payment-Token", "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913");
 
@@ -542,9 +538,7 @@ ingress.use("/:namespace/*", async (c) => {
   // Handle probe / discovery requests (GET / HEAD) immediately with 402 challenge for premium tools
   if (c.req.method === "GET" || c.req.method === "HEAD") {
     if (isPremium(tool)) {
-      const toolPrice =
-        tool.pricing?.costPerCall !== undefined ? tool.pricing.costPerCall : PLATFORM_FEE_USDC;
-      return sendPaymentRequired(c, tool, toolPrice, agentId);
+      return sendPaymentRequired(c, tool, callPriceUsdc(tool), agentId);
     }
     return c.json({
       name: tool.name,
@@ -560,9 +554,7 @@ ingress.use("/:namespace/*", async (c) => {
 
   // ── 5. Payment gate (premium tools only) ─────────────────────────────────
   const premium = isPremium(tool);
-  const feeUsd = premium
-    ? (tool.pricing?.costPerCall !== undefined ? tool.pricing.costPerCall : PLATFORM_FEE_USDC)
-    : 0;
+  const feeUsd = callPriceUsdc(tool);
 
   // Payment context — set when payment is verified, used for settlement
   let paymentCtx: { payload: PaymentPayload; requirements: PaymentRequirements } | undefined;
@@ -896,7 +888,9 @@ async function executeAndLog(
     try {
       const res = await proxyToTool(decision.target, c.req.method, contentType, rawBody, c);
       statusCode = res.status;
-      if (res.status >= 400) {
+      if (!res.ok) {
+        // A redirect is not a delivered result, so it must not be charged for.
+        if (res.status < 400) statusCode = 502;
         status = "failed";
         errorMsg = `Tool returned HTTP ${res.status}`;
       }
@@ -933,6 +927,7 @@ async function executeAndLog(
           paymentCtx.requirements,
         );
         if (settleResult.success) {
+          await recordSettledTransaction(settleResult.transaction);
           feeStatus = "collected";
         } else {
           feeStatus = "not_collected";
@@ -977,9 +972,10 @@ async function executeAndLog(
     }
   }
 
-  if (feeStatus === "collected") {
+  // The payment middleware settles after this returns and writes its own receipt.
+  if (feeStatus === "collected" && !(c as any).get("x402.verified")) {
     const configuredRecipient =
-      config.x402WalletAddress || process.env.EVM_WALLET_ADDRESS || "0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C";
+      config.x402WalletAddress || process.env.EVM_WALLET_ADDRESS || "0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b";
     const v2Settlement = {
       x402Version: 2,
       settled: true,

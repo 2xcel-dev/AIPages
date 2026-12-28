@@ -305,7 +305,7 @@ describe('Public Tools Directory API and Syndication Feed', () => {
       assert.equal(feed.home_page_url, FEED_HOME_PAGE);
       assert.equal(feed.feed_url, FEED_URL);
       assert.ok(Array.isArray(feed.items));
-      assert.equal(feed.items.length, 5);
+      assert.equal(feed.items.length, 4); // sandbox tools are inactive and excluded from the feed
     });
 
     it('structures items with required JSON Feed fields and _aipages machine extension', async () => {

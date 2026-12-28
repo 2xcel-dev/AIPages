@@ -1,118 +1,129 @@
 /**
- * Health-check module — probes a tool's endpointUrl before it is saved to
- * MongoDB, flagging live tools as "active" and unresponsive ones as "inactive".
- *
- * Uses a short HTTP GET/HEAD with a per-tool timeout.  "Alive" means any HTTP
- * response in the 2xx/3xx/4xx/5xx range within the timeout — we don't validate
- * content, status codes, or payload shape.  Network errors, DNS failures, and
- * timeouts are treated as "down".
+ * Health probes. Every request goes through the egress guard, so a listing can
+ * never make us call a private address, not even through a redirect.
  */
+import { guardTargetUrl, pinnedRequest } from "./egress-guard.js";
+import { generateSamplePayload } from "./views/toolPage.js";
+import type { HealthStatus, Tool } from "./types.js";
 
-// ── single-URL probe ──────────────────────────────────────────────────────
+export interface ProbeResult {
+  /** "unknown" means we could not tell, so nothing may be claimed about the tool. */
+  healthStatus: HealthStatus;
+  statusCode?: number;
+  latencyMs: number;
+  failureReason: string | null;
+}
 
-/**
- * Check whether `url` is reachable.
- *
- * Strategy:
- *   1. Try HEAD first (cheap, no body).
- *   2. Fall back to GET if HEAD is rejected (405/501) or throws.
- *
- * Returns true for any HTTP response received within `timeoutMs`.
- * Returns false on network error, DNS failure, TLS failure, or timeout.
- */
-export async function healthCheck(
-  url: string,
-  timeoutMs = 8000,
-): Promise<boolean> {
-  if (!url || !url.trim()) return false;
+const HEADERS = { Accept: "*/*", "User-Agent": "AIPages-HealthWorker/1.0 (+https://aipages.tech)" };
+const MAX_REDIRECTS = 3;
+const MAX_PROBE_BYTES = 256 * 1024;
 
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
+/** Keeps secrets out of stored failure reasons. */
+export function sanitizeFailureReason(rawMessage: string): string {
+  if (!rawMessage) return "Unknown probe failure";
+  let sanitized = rawMessage
+    .replace(/[?&][^ \r\n\t"'>]+/g, "")
+    .replace(/[a-fA-F0-9]{32,}/g, "[REDACTED]")
+    .replace(/ey[A-Za-z0-9_-]{10,}\.[A-Za-z0-9._-]+/g, "[REDACTED_TOKEN]");
+  if (sanitized.length > 80) sanitized = sanitized.slice(0, 77) + "...";
+  return sanitized.trim();
+}
+
+function describeError(err: any, timeoutMs: number): string {
+  if (err?.name === "AbortError" || err?.name === "TimeoutError" || /timed out/.test(err?.message ?? "")) {
+    return `Request timed out after ${timeoutMs}ms`;
+  }
+  if (err?.code === "ECONNREFUSED") return "Connection refused (ECONNREFUSED)";
+  if (err?.code === "ECONNRESET") return "Connection reset by peer (ECONNRESET)";
+  if (err?.code?.includes?.("CERT") || err?.message?.toLowerCase().includes("certificate")) {
+    return "TLS/SSL certificate validation failed";
+  }
+  return sanitizeFailureReason(err?.message ?? "Network error");
+}
+
+/** Is anything answering at this address? Used for tools we do not run ourselves. */
+export async function probeEndpoint(endpointUrl: string, timeoutMs = 5000): Promise<ProbeResult> {
+  const start = performance.now();
+  const done = (healthStatus: HealthStatus, failureReason: string | null, statusCode?: number): ProbeResult => ({
+    healthStatus,
+    statusCode,
+    failureReason,
+    latencyMs: Math.round(performance.now() - start),
+  });
+
+  const request = async (method: "HEAD" | "GET"): Promise<Response | { blocked: ProbeResult }> => {
+    let url = endpointUrl;
+    for (let hop = 0; ; hop++) {
+      const decision = await guardTargetUrl(url);
+      if (!decision.ok || !decision.target) {
+        const reason = decision.reason ?? "blocked";
+        return {
+          blocked: reason.startsWith("could not resolve")
+            ? done("inactive", "DNS resolution failed (ENOTFOUND)")
+            : done("unknown", "Not checked: address not allowed"),
+        };
+      }
+      const res = await pinnedRequest(decision.target, {
+        method,
+        headers: HEADERS,
+        maxResponseBytes: 0,
+        timeoutMs,
+        discardBody: true,
+      });
+      const location = res.headers.get("location");
+      if (res.status < 300 || res.status > 399 || !location || hop === MAX_REDIRECTS) return res;
+      url = new URL(location, url).toString();
+    }
+  };
 
   try {
-    // Attempt HEAD first.
-    try {
-      const head = await fetch(url, {
-        method: "HEAD",
-        signal: controller.signal,
-        redirect: "follow",
-        headers: {
-          Accept: "*/*",
-          "User-Agent": "AIPages-Crawler/0.1.0 (+https://aipages.dev)",
-        },
-      });
-      clearTimeout(timer);
-      return head.ok || (head.status >= 200 && head.status < 600);
-    } catch (_headErr) {
-      // HEAD may be rejected or unsupported — fall through to GET.
-    }
+    // Many servers do not support HEAD, so any failure gets a second try with GET.
+    let res = await request("HEAD").catch(() => null);
+    if (!res || (res instanceof Response && res.status >= 400)) res = await request("GET");
+    if (!(res instanceof Response)) return res.blocked;
 
-    // GET fallback.
-    const get = await fetch(url, {
-      method: "GET",
-      signal: controller.signal,
-      redirect: "follow",
-      headers: {
-        Accept: "*/*",
-        "User-Agent": "AIPages-Crawler/0.1.0 (+https://aipages.dev)",
-      },
-    });
-    clearTimeout(timer);
-    return get.ok || (get.status >= 200 && get.status < 600);
-  } catch (err: any) {
-    clearTimeout(timer);
-    if (err?.name === "AbortError") {
-      return false; // timeout — treat as down
+    if (res.status >= 500) return done("inactive", `HTTP ${res.status}`, res.status);
+    // The server is up, but this does not show that the tool itself exists.
+    if (res.status === 404 || res.status === 410) {
+      return done("unknown", `HTTP ${res.status}: server is up, tool not confirmed`, res.status);
     }
-    // Network error, DNS failure, TLS failure — treat as down.
-    return false;
+    return done("active", null, res.status);
+  } catch (err) {
+    return done("inactive", describeError(err, timeoutMs));
   }
 }
 
-// ── batch probe (used by the crawler) ────────────────────────────────────
-
-export interface HealthCheckResult {
-  /** The URL that was probed. */
-  url: string;
-  /** Whether the endpoint responded. */
-  alive: boolean;
-  /** Round-trip latency in milliseconds. */
-  latencyMs: number;
-  /** Namespace of the tool being checked (for logging). */
-  namespace: string;
-  /** Best-effort error code if the probe failed. */
-  errorCode?: string;
-}
-
 /**
- * Probe several URLs in parallel.
- *
- * Each URL gets its own timeout, so one slow endpoint doesn't block the
- * whole batch.  Results are returned in the same order as the input.
+ * Checks one of our own tools the way an agent would use it. Free tools must return a result.
+ * Paid tools must ask for the listed price: that costs nothing, and does not prove the paid result.
  */
-export async function healthCheckBatch(
-  items: Array<{ url: string; namespace: string }>,
-  timeoutMs = 8000,
-): Promise<HealthCheckResult[]> {
-  return Promise.all(
-    items.map(async ({ url, namespace }) => {
-      const start = performance.now();
-      const alive = await healthCheck(url, timeoutMs);
-      const latencyMs = Math.round(performance.now() - start);
+export async function probeFirstPartyTool(tool: Tool, timeoutMs = 15_000): Promise<ProbeResult> {
+  const start = performance.now();
+  const done = (failureReason: string | null, statusCode?: number): ProbeResult => ({
+    healthStatus: failureReason ? "inactive" : "active",
+    statusCode,
+    failureReason,
+    latencyMs: Math.round(performance.now() - start),
+  });
 
-      let errorCode: string | undefined;
-      if (!alive && timeoutMs > 0) {
-        try {
-          await fetch(url, {
-            method: "HEAD",
-            signal: AbortSignal.timeout(500),
-          });
-        } catch (err: any) {
-          errorCode = err?.name ?? err?.message?.slice(0, 60) ?? "unknown";
-        }
-      }
-
-      return { url, namespace, alive, latencyMs, errorCode };
-    }),
-  );
+  try {
+    const decision = await guardTargetUrl(tool.endpointUrl ?? "");
+    if (!decision.ok || !decision.target) return done(sanitizeFailureReason(decision.reason ?? "blocked"));
+    const res = await pinnedRequest(decision.target, {
+      method: "POST",
+      headers: { ...HEADERS, "Content-Type": "application/json", "X-Agent-ID": "aipages-health" },
+      body: new TextEncoder().encode(JSON.stringify(generateSamplePayload(tool.schema))),
+      maxResponseBytes: MAX_PROBE_BYTES,
+      timeoutMs,
+    });
+    if (tool.pricing?.model === "free") {
+      return done(res.status === 200 ? null : `Expected a result, got HTTP ${res.status}`, res.status);
+    }
+    if (res.status !== 402) return done(`Expected a payment request, got HTTP ${res.status}`, res.status);
+    const asked = ((await res.json()) as any)?.accepts?.[0]?.amount;
+    const listed = String(Math.round((tool.pricing?.costPerCall ?? 0) * 1_000_000));
+    return done(asked === listed ? null : `Asks for ${asked} but the listed price is ${listed}`, res.status);
+  } catch (err) {
+    return done(describeError(err, timeoutMs));
+  }
 }

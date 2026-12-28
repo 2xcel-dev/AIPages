@@ -40,7 +40,7 @@ dotenv.config();
 
 const BASE_URL = process.env.AIPAGES_BASE_URL || "https://aipages.tech";
 const USDC_CONTRACT_BASE = "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913" as const;
-const RECIPIENT_WALLET = "0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C" as const;
+const RECIPIENT_WALLET = "0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b" as const;
 
 // Minimal ERC-20 transfer ABI
 const ERC20_ABI = [

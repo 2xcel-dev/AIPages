@@ -26,9 +26,9 @@ describe("Copyable Request Examples on Tool Detail Pages (/tools/:slug)", () => 
     status: "active",
     pricing: { model: "paid", costPerCall: 0.15 },
     authentication:
-      "x402 payment protocol (Header: x-payment-receipt; Token: USDC on Base Mainnet; Recipient: 0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C)",
+      "x402 payment protocol (Header: x-payment-receipt; Token: USDC on Base Mainnet; Recipient: 0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b)",
     developer: {
-      address: "0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C",
+      address: "0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b",
       listingFeePaid: true,
       listingFeeAmount: 0,
     },
@@ -111,11 +111,11 @@ describe("Copyable Request Examples on Tool Detail Pages (/tools/:slug)", () => 
         },
       });
 
-      assert.equal(payload.url, "https://example.com/data");
+      assert.equal(payload.url, "https://example.com/");
       assert.equal(payload.query, "sample query");
       assert.equal(payload.prompt, "Analyze this input for patterns");
       assert.equal(payload.code, "console.log('hello');");
-      assert.equal(payload.address, "0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C");
+      assert.equal(payload.address, "0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b");
       assert.equal(payload.count, 1);
       assert.equal(payload.enabled, true);
     });
@@ -278,13 +278,10 @@ describe("Copyable Request Examples on Tool Detail Pages (/tools/:slug)", () => 
       assert.ok(html.includes('id="snippet-javascript"'));
       assert.ok(html.includes('id="snippet-http"'));
 
-      // 1-Click Copy Agent Buttons in Hero
-      assert.ok(html.includes("btn-claude"));
-      assert.ok(html.includes("btn-cursor"));
-      assert.ok(html.includes("btn-cline"));
-      assert.ok(html.includes("copyClientConfig('claude', this)"));
-      assert.ok(html.includes("copyClientConfig('cursor', this)"));
-      assert.ok(html.includes("copyClientConfig('cline', this)"));
+      // Copy buttons for each AI app
+      assert.ok(html.includes("copyAgentModalSnippet('claude', this)"));
+      assert.ok(html.includes("copyAgentModalSnippet('cursor', this)"));
+      assert.ok(html.includes("copyAgentModalSnippet('cline', this)"));
 
       // Metadata card quick proxy snippet also enhanced with copy button
       assert.ok(html.includes('id="proxy-snippet"'));

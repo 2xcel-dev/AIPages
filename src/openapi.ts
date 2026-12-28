@@ -436,6 +436,8 @@ export const openapi = {
               },
             },
           },
+          "202": { description: "Held for review. The tool is not listed until a person approves it." },
+          "409": { description: "That name is already taken. Existing listings cannot be replaced by submitting again." },
           "400": {
             description: "Invalid payload",
             content: {
@@ -624,8 +626,8 @@ export const openapi = {
             description: "Compact reliability indicator derived from health status and freshness.",
           },
           score: {
-            type: "number",
-            description: "Vector search similarity score (cosine)",
+            type: ["number", "null"],
+            description: "Vector search similarity score (cosine), or null for a keyword match",
           },
         },
         required: [

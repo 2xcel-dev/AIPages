@@ -88,7 +88,7 @@ export async function runOutreachCycle(cycle: number): Promise<{ healthSummary?:
           schemaSource: repo.html_url,
           updatedAt: new Date(),
           developer: {
-            address: process.env.X402_WALLET_ADDRESS || "0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C",
+            address: process.env.X402_WALLET_ADDRESS || "0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b",
             listingFeePaid: false,
             listingFeeAmount: 0,
           },
@@ -144,9 +144,10 @@ if (isMainModule) {
         console.log(`Total eligible endpoints: ${summary.totalEligible}`);
         console.log(`Active (healthy):         ${summary.active}`);
         console.log(`Inactive (unhealthy):     ${summary.inactive}`);
+        console.log(`Unknown (not proven):     ${summary.unknown}`);
         console.log(`Duration:                 ${summary.durationMs}ms`);
         for (const r of summary.results) {
-          const flag = r.healthStatus === "active" ? "✅ ACTIVE" : "❌ INACTIVE";
+          const flag = { active: "✅ ACTIVE", inactive: "❌ INACTIVE", unknown: "❔ UNKNOWN" }[r.healthStatus];
           const reason = r.failureReason ? ` (Reason: ${r.failureReason})` : "";
           console.log(`  - [${flag}] ${r.namespace} -> ${r.endpointUrl} [${r.latencyMs}ms]${reason}`);
         }

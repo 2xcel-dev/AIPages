@@ -5,7 +5,7 @@ import { getUnmetSearchByTicket, recordUnmetSearch } from "../src/analytics.js";
 
 describe("Phase 1: Autonomous Demand Ticket & Agent Forge Inbound Gateway", () => {
   const uniqueQuery = `oracle-quantum-zk-proof-verifier-${Date.now()}`;
-  const validEvmAddress = "0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C";
+  const validEvmAddress = "0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b";
 
   it("GET /search returns machine-actionable demandTelemetry when 0 results match", async () => {
     const res = await app.request(`/search?q=${encodeURIComponent(uniqueQuery)}`, {

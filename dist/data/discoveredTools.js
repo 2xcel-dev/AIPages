@@ -31,11 +31,11 @@ export const DISCOVERED_GEMINI_TOOLS = [
             "model": "paid",
             "costPerCall": 0.02
         },
-        "authentication": "x402 payment protocol (Header: x-payment-receipt; Token: USDC on Base Mainnet; Recipient: 0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C)",
+        "authentication": "x402 payment protocol (Header: x-payment-receipt; Token: USDC on Base Mainnet; Recipient: 0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b)",
         "rateLimit": "100 requests per 60 seconds per IP",
         "protocolDetails": "HTTP POST, 2MB JSON body limit, express-rate-limit, in-memory anti-replay receipt caching",
         "developer": {
-            "address": "0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C",
+            "address": "0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b",
             "listingFeePaid": true,
             "listingFeeAmount": 0,
             "isFirstParty": true,
@@ -74,11 +74,11 @@ export const DISCOVERED_GEMINI_TOOLS = [
             "model": "paid",
             "costPerCall": 0.15
         },
-        "authentication": "x402 payment protocol (Header: x-payment-receipt; Token: USDC on Base Mainnet; Recipient: 0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C)",
+        "authentication": "x402 payment protocol (Header: x-payment-receipt; Token: USDC on Base Mainnet; Recipient: 0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b)",
         "rateLimit": "100 requests per 60 seconds per IP",
         "protocolDetails": "HTTP POST, 2MB JSON body limit, express-rate-limit, in-memory anti-replay receipt caching",
         "developer": {
-            "address": "0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C",
+            "address": "0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b",
             "listingFeePaid": true,
             "listingFeeAmount": 0,
             "isFirstParty": true,
@@ -117,11 +117,11 @@ export const DISCOVERED_GEMINI_TOOLS = [
             "model": "paid",
             "costPerCall": 0.05
         },
-        "authentication": "x402 payment protocol (Header: x-payment-receipt; Token: USDC on Base Mainnet; Recipient: 0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C)",
+        "authentication": "x402 payment protocol (Header: x-payment-receipt; Token: USDC on Base Mainnet; Recipient: 0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b)",
         "rateLimit": "100 requests per 60 seconds per IP",
         "protocolDetails": "HTTP POST, 2MB JSON body limit, express-rate-limit, in-memory anti-replay receipt caching",
         "developer": {
-            "address": "0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C",
+            "address": "0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b",
             "listingFeePaid": true,
             "listingFeeAmount": 0,
             "isFirstParty": true,
@@ -160,11 +160,11 @@ export const DISCOVERED_GEMINI_TOOLS = [
             "model": "paid",
             "costPerCall": 0.02
         },
-        "authentication": "x402 payment protocol (Header: x-payment-receipt; Token: USDC on Base Mainnet; Recipient: 0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C)",
+        "authentication": "x402 payment protocol (Header: x-payment-receipt; Token: USDC on Base Mainnet; Recipient: 0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b)",
         "rateLimit": "100 requests per 60 seconds per IP",
         "protocolDetails": "HTTP POST, 2MB JSON body limit, express-rate-limit, in-memory anti-replay receipt caching",
         "developer": {
-            "address": "0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C",
+            "address": "0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b",
             "listingFeePaid": true,
             "listingFeeAmount": 0,
             "isFirstParty": true,
@@ -203,11 +203,11 @@ export const DISCOVERED_GEMINI_TOOLS = [
             "model": "paid",
             "costPerCall": 0.15
         },
-        "authentication": "x402 payment protocol (Header: x-payment-receipt; Token: USDC on Base Mainnet; Recipient: 0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C)",
+        "authentication": "x402 payment protocol (Header: x-payment-receipt; Token: USDC on Base Mainnet; Recipient: 0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b)",
         "rateLimit": "100 requests per 60 seconds per IP",
         "protocolDetails": "HTTP POST, 2MB JSON body limit, express-rate-limit, in-memory anti-replay receipt caching",
         "developer": {
-            "address": "0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C",
+            "address": "0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b",
             "listingFeePaid": true,
             "listingFeeAmount": 0,
             "isFirstParty": true,
@@ -246,11 +246,11 @@ export const DISCOVERED_GEMINI_TOOLS = [
             "model": "paid",
             "costPerCall": 0.05
         },
-        "authentication": "x402 payment protocol (Header: x-payment-receipt; Token: USDC on Base Mainnet; Recipient: 0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C)",
+        "authentication": "x402 payment protocol (Header: x-payment-receipt; Token: USDC on Base Mainnet; Recipient: 0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b)",
         "rateLimit": "100 requests per 60 seconds per IP",
         "protocolDetails": "HTTP POST, 2MB JSON body limit, express-rate-limit, in-memory anti-replay receipt caching",
         "developer": {
-            "address": "0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C",
+            "address": "0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b",
             "listingFeePaid": true,
             "listingFeeAmount": 0,
             "isFirstParty": true,
@@ -289,11 +289,11 @@ export const DISCOVERED_GEMINI_TOOLS = [
             "model": "paid",
             "costPerCall": 0.02
         },
-        "authentication": "x402 payment protocol (Header: x-payment-receipt; Token: USDC on Base Mainnet; Recipient: 0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C)",
+        "authentication": "x402 payment protocol (Header: x-payment-receipt; Token: USDC on Base Mainnet; Recipient: 0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b)",
         "rateLimit": "100 requests per 60 seconds per IP",
         "protocolDetails": "HTTP POST, 2MB JSON body limit, express-rate-limit, in-memory anti-replay receipt caching",
         "developer": {
-            "address": "0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C",
+            "address": "0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b",
             "listingFeePaid": true,
             "listingFeeAmount": 0,
             "isFirstParty": true,
@@ -332,11 +332,11 @@ export const DISCOVERED_GEMINI_TOOLS = [
             "model": "paid",
             "costPerCall": 0.05
         },
-        "authentication": "x402 payment protocol (Header: x-payment-receipt; Token: USDC on Base Mainnet; Recipient: 0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C)",
+        "authentication": "x402 payment protocol (Header: x-payment-receipt; Token: USDC on Base Mainnet; Recipient: 0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b)",
         "rateLimit": "100 requests per 60 seconds per IP",
         "protocolDetails": "HTTP POST, 2MB JSON body limit, express-rate-limit, in-memory anti-replay receipt caching",
         "developer": {
-            "address": "0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C",
+            "address": "0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b",
             "listingFeePaid": true,
             "listingFeeAmount": 0,
             "isFirstParty": true,
@@ -375,11 +375,11 @@ export const DISCOVERED_GEMINI_TOOLS = [
             "model": "paid",
             "costPerCall": 0.02
         },
-        "authentication": "x402 payment protocol (Header: x-payment-receipt; Token: USDC on Base Mainnet; Recipient: 0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C)",
+        "authentication": "x402 payment protocol (Header: x-payment-receipt; Token: USDC on Base Mainnet; Recipient: 0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b)",
         "rateLimit": "100 requests per 60 seconds per IP",
         "protocolDetails": "HTTP POST, 2MB JSON body limit, express-rate-limit, in-memory anti-replay receipt caching",
         "developer": {
-            "address": "0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C",
+            "address": "0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b",
             "listingFeePaid": true,
             "listingFeeAmount": 0,
             "isFirstParty": true,
@@ -418,11 +418,11 @@ export const DISCOVERED_GEMINI_TOOLS = [
             "model": "paid",
             "costPerCall": 0.15
         },
-        "authentication": "x402 payment protocol (Header: x-payment-receipt; Token: USDC on Base Mainnet; Recipient: 0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C)",
+        "authentication": "x402 payment protocol (Header: x-payment-receipt; Token: USDC on Base Mainnet; Recipient: 0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b)",
         "rateLimit": "100 requests per 60 seconds per IP",
         "protocolDetails": "HTTP POST, 2MB JSON body limit, express-rate-limit, in-memory anti-replay receipt caching",
         "developer": {
-            "address": "0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C",
+            "address": "0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b",
             "listingFeePaid": true,
             "listingFeeAmount": 0,
             "isFirstParty": true,
@@ -461,11 +461,11 @@ export const DISCOVERED_GEMINI_TOOLS = [
             "model": "paid",
             "costPerCall": 0.05
         },
-        "authentication": "x402 payment protocol (Header: x-payment-receipt; Token: USDC on Base Mainnet; Recipient: 0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C)",
+        "authentication": "x402 payment protocol (Header: x-payment-receipt; Token: USDC on Base Mainnet; Recipient: 0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b)",
         "rateLimit": "100 requests per 60 seconds per IP",
         "protocolDetails": "HTTP POST, 2MB JSON body limit, express-rate-limit, in-memory anti-replay receipt caching",
         "developer": {
-            "address": "0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C",
+            "address": "0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b",
             "listingFeePaid": true,
             "listingFeeAmount": 0,
             "isFirstParty": true,
@@ -504,11 +504,11 @@ export const DISCOVERED_GEMINI_TOOLS = [
             "model": "paid",
             "costPerCall": 0.02
         },
-        "authentication": "x402 payment protocol (Header: x-payment-receipt; Token: USDC on Base Mainnet; Recipient: 0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C)",
+        "authentication": "x402 payment protocol (Header: x-payment-receipt; Token: USDC on Base Mainnet; Recipient: 0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b)",
         "rateLimit": "100 requests per 60 seconds per IP",
         "protocolDetails": "HTTP POST, 2MB JSON body limit, express-rate-limit, in-memory anti-replay receipt caching",
         "developer": {
-            "address": "0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C",
+            "address": "0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b",
             "listingFeePaid": true,
             "listingFeeAmount": 0,
             "isFirstParty": true,
@@ -547,11 +547,11 @@ export const DISCOVERED_GEMINI_TOOLS = [
             "model": "paid",
             "costPerCall": 0.05
         },
-        "authentication": "x402 payment protocol (Header: x-payment-receipt; Token: USDC on Base Mainnet; Recipient: 0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C)",
+        "authentication": "x402 payment protocol (Header: x-payment-receipt; Token: USDC on Base Mainnet; Recipient: 0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b)",
         "rateLimit": "100 requests per 60 seconds per IP",
         "protocolDetails": "HTTP POST, 2MB JSON body limit, express-rate-limit, in-memory anti-replay receipt caching",
         "developer": {
-            "address": "0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C",
+            "address": "0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b",
             "listingFeePaid": true,
             "listingFeeAmount": 0,
             "isFirstParty": true,
@@ -590,11 +590,11 @@ export const DISCOVERED_GEMINI_TOOLS = [
             "model": "paid",
             "costPerCall": 0.02
         },
-        "authentication": "x402 payment protocol (Header: x-payment-receipt; Token: USDC on Base Mainnet; Recipient: 0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C)",
+        "authentication": "x402 payment protocol (Header: x-payment-receipt; Token: USDC on Base Mainnet; Recipient: 0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b)",
         "rateLimit": "100 requests per 60 seconds per IP",
         "protocolDetails": "HTTP POST, 2MB JSON body limit, express-rate-limit, in-memory anti-replay receipt caching",
         "developer": {
-            "address": "0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C",
+            "address": "0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b",
             "listingFeePaid": true,
             "listingFeeAmount": 0,
             "isFirstParty": true,
@@ -633,11 +633,11 @@ export const DISCOVERED_GEMINI_TOOLS = [
             "model": "paid",
             "costPerCall": 0.15
         },
-        "authentication": "x402 payment protocol (Header: x-payment-receipt; Token: USDC on Base Mainnet; Recipient: 0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C)",
+        "authentication": "x402 payment protocol (Header: x-payment-receipt; Token: USDC on Base Mainnet; Recipient: 0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b)",
         "rateLimit": "100 requests per 60 seconds per IP",
         "protocolDetails": "HTTP POST, 2MB JSON body limit, express-rate-limit, in-memory anti-replay receipt caching",
         "developer": {
-            "address": "0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C",
+            "address": "0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b",
             "listingFeePaid": true,
             "listingFeeAmount": 0,
             "isFirstParty": true,
@@ -676,11 +676,11 @@ export const DISCOVERED_GEMINI_TOOLS = [
             "model": "paid",
             "costPerCall": 0.05
         },
-        "authentication": "x402 payment protocol (Header: x-payment-receipt; Token: USDC on Base Mainnet; Recipient: 0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C)",
+        "authentication": "x402 payment protocol (Header: x-payment-receipt; Token: USDC on Base Mainnet; Recipient: 0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b)",
         "rateLimit": "100 requests per 60 seconds per IP",
         "protocolDetails": "HTTP POST, 2MB JSON body limit, express-rate-limit, in-memory anti-replay receipt caching",
         "developer": {
-            "address": "0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C",
+            "address": "0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b",
             "listingFeePaid": true,
             "listingFeeAmount": 0,
             "isFirstParty": true,
@@ -719,11 +719,11 @@ export const DISCOVERED_GEMINI_TOOLS = [
             "model": "paid",
             "costPerCall": 0.02
         },
-        "authentication": "x402 payment protocol (Header: x-payment-receipt; Token: USDC on Base Mainnet; Recipient: 0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C)",
+        "authentication": "x402 payment protocol (Header: x-payment-receipt; Token: USDC on Base Mainnet; Recipient: 0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b)",
         "rateLimit": "100 requests per 60 seconds per IP",
         "protocolDetails": "HTTP POST, 2MB JSON body limit, express-rate-limit, in-memory anti-replay receipt caching",
         "developer": {
-            "address": "0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C",
+            "address": "0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b",
             "listingFeePaid": true,
             "listingFeeAmount": 0,
             "isFirstParty": true,
@@ -762,11 +762,11 @@ export const DISCOVERED_GEMINI_TOOLS = [
             "model": "paid",
             "costPerCall": 0.05
         },
-        "authentication": "x402 payment protocol (Header: x-payment-receipt; Token: USDC on Base Mainnet; Recipient: 0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C)",
+        "authentication": "x402 payment protocol (Header: x-payment-receipt; Token: USDC on Base Mainnet; Recipient: 0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b)",
         "rateLimit": "100 requests per 60 seconds per IP",
         "protocolDetails": "HTTP POST, 2MB JSON body limit, express-rate-limit, in-memory anti-replay receipt caching",
         "developer": {
-            "address": "0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C",
+            "address": "0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b",
             "listingFeePaid": true,
             "listingFeeAmount": 0,
             "isFirstParty": true,
@@ -805,11 +805,11 @@ export const DISCOVERED_GEMINI_TOOLS = [
             "model": "paid",
             "costPerCall": 0.02
         },
-        "authentication": "x402 payment protocol (Header: x-payment-receipt; Token: USDC on Base Mainnet; Recipient: 0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C)",
+        "authentication": "x402 payment protocol (Header: x-payment-receipt; Token: USDC on Base Mainnet; Recipient: 0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b)",
         "rateLimit": "100 requests per 60 seconds per IP",
         "protocolDetails": "HTTP POST, 2MB JSON body limit, express-rate-limit, in-memory anti-replay receipt caching",
         "developer": {
-            "address": "0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C",
+            "address": "0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b",
             "listingFeePaid": true,
             "listingFeeAmount": 0,
             "isFirstParty": true,
@@ -848,11 +848,11 @@ export const DISCOVERED_GEMINI_TOOLS = [
             "model": "paid",
             "costPerCall": 0.15
         },
-        "authentication": "x402 payment protocol (Header: x-payment-receipt; Token: USDC on Base Mainnet; Recipient: 0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C)",
+        "authentication": "x402 payment protocol (Header: x-payment-receipt; Token: USDC on Base Mainnet; Recipient: 0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b)",
         "rateLimit": "100 requests per 60 seconds per IP",
         "protocolDetails": "HTTP POST, 2MB JSON body limit, express-rate-limit, in-memory anti-replay receipt caching",
         "developer": {
-            "address": "0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C",
+            "address": "0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b",
             "listingFeePaid": true,
             "listingFeeAmount": 0,
             "isFirstParty": true,
@@ -891,11 +891,11 @@ export const DISCOVERED_GEMINI_TOOLS = [
             "model": "paid",
             "costPerCall": 0.05
         },
-        "authentication": "x402 payment protocol (Header: x-payment-receipt; Token: USDC on Base Mainnet; Recipient: 0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C)",
+        "authentication": "x402 payment protocol (Header: x-payment-receipt; Token: USDC on Base Mainnet; Recipient: 0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b)",
         "rateLimit": "100 requests per 60 seconds per IP",
         "protocolDetails": "HTTP POST, 2MB JSON body limit, express-rate-limit, in-memory anti-replay receipt caching",
         "developer": {
-            "address": "0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C",
+            "address": "0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b",
             "listingFeePaid": true,
             "listingFeeAmount": 0,
             "isFirstParty": true,
@@ -934,11 +934,11 @@ export const DISCOVERED_GEMINI_TOOLS = [
             "model": "paid",
             "costPerCall": 0.02
         },
-        "authentication": "x402 payment protocol (Header: x-payment-receipt; Token: USDC on Base Mainnet; Recipient: 0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C)",
+        "authentication": "x402 payment protocol (Header: x-payment-receipt; Token: USDC on Base Mainnet; Recipient: 0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b)",
         "rateLimit": "100 requests per 60 seconds per IP",
         "protocolDetails": "HTTP POST, 2MB JSON body limit, express-rate-limit, in-memory anti-replay receipt caching",
         "developer": {
-            "address": "0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C",
+            "address": "0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b",
             "listingFeePaid": true,
             "listingFeeAmount": 0,
             "isFirstParty": true,
@@ -977,11 +977,11 @@ export const DISCOVERED_GEMINI_TOOLS = [
             "model": "paid",
             "costPerCall": 0.05
         },
-        "authentication": "x402 payment protocol (Header: x-payment-receipt; Token: USDC on Base Mainnet; Recipient: 0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C)",
+        "authentication": "x402 payment protocol (Header: x-payment-receipt; Token: USDC on Base Mainnet; Recipient: 0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b)",
         "rateLimit": "100 requests per 60 seconds per IP",
         "protocolDetails": "HTTP POST, 2MB JSON body limit, express-rate-limit, in-memory anti-replay receipt caching",
         "developer": {
-            "address": "0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C",
+            "address": "0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b",
             "listingFeePaid": true,
             "listingFeeAmount": 0,
             "isFirstParty": true,
@@ -1020,11 +1020,11 @@ export const DISCOVERED_GEMINI_TOOLS = [
             "model": "paid",
             "costPerCall": 0.05
         },
-        "authentication": "x402 payment protocol (Header: x-payment-receipt; Token: USDC on Base Mainnet; Recipient: 0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C)",
+        "authentication": "x402 payment protocol (Header: x-payment-receipt; Token: USDC on Base Mainnet; Recipient: 0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b)",
         "rateLimit": "100 requests per 60 seconds per IP",
         "protocolDetails": "HTTP POST, 2MB JSON body limit, express-rate-limit, in-memory anti-replay receipt caching",
         "developer": {
-            "address": "0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C",
+            "address": "0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b",
             "listingFeePaid": true,
             "listingFeeAmount": 0,
             "isFirstParty": true,

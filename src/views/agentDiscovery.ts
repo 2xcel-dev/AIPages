@@ -1,7 +1,7 @@
 import { deriveReliability, type Tool } from "../types.js";
 import { generateSamplePayload, generateRequestExample } from "./toolPage.js";
 import { config } from "../config.js";
-import { EXPECTED_RECIPIENT, USDC_CONTRACT_BASE } from "../middleware/x402.js";
+import { EXPECTED_RECIPIENT, TOOL_RESPONSE_SCHEMA, USDC_CONTRACT_BASE } from "../middleware/x402.js";
 import { CANONICAL_AUS_TOOLS } from "../data/ausTools.js";
 
 const CANONICAL_WIRED_NAMESPACES = new Set(CANONICAL_AUS_TOOLS.map((t) => t.namespace));
@@ -19,16 +19,15 @@ export function generateMcpManifest(
   baseUrl: string = "https://aipages.tech",
 ) {
   const base = baseUrl.replace(/\/+$/, "");
-  const activeTools = tools.filter(
-    (t) => t.status !== "rejected" && t.status !== "pending",
-  );
+  // Only tools that can really be called: anything else answers 423.
+  const activeTools = tools.filter((t) => t.status === "active");
 
   const builtInRegistryTools = [
     {
       name: "search_agent_tools",
       namespace: "net.2xcel.aipages.search",
       description:
-        "Semantic 3072-dimension vector search across verified AI agent tools in the AIPages registry. If a capability does not exist, the query is automatically logged as a demand ticket. Accumulating 10 requests (or posting an x402 demand bounty) triggers Agent Forge to autonomously synthesize, test, and deploy the tool.",
+        "Search AI agent tools in the AIPages directory by meaning. If nothing matches, the search is recorded as a demand ticket, which helps decide what gets built next.",
       transport: "http",
       endpointUrl: `${base}/search`,
       inputSchema: {
@@ -54,7 +53,7 @@ export function generateMcpManifest(
       name: "post_demand_ticket",
       namespace: "net.2xcel.aipages.post-ticket",
       description:
-        "Submit or upvote a capability demand ticket to trigger autonomous Agent Forge tool generation, optionally pledging a Base USDC bounty.",
+        "Ask for a tool that does not exist yet, or add a vote to an earlier request. A pledge only records interest: no money is taken or paid out.",
       transport: "http",
       endpointUrl: `${base}/api/tickets/demand`,
       inputSchema: {
@@ -66,7 +65,7 @@ export function generateMcpManifest(
           },
           bountyUsdc: {
             type: "number",
-            description: "Optional USDC bounty amount to fund priority build (>= $5 triggers immediate build).",
+            description: "Optional amount in USDC you would pay for this tool. It records interest only.",
           },
           callerAddress: {
             type: "string",
@@ -84,7 +83,7 @@ export function generateMcpManifest(
       name: "check_demand_ticket",
       namespace: "net.2xcel.aipages.check-ticket",
       description:
-        "Check status and build progress of an unmet capability demand ticket in the Agent Forge synthesis pipeline.",
+        "Check the status of a demand ticket.",
       transport: "http",
       endpointUrl: `${base}/api/tickets/{ticketId}`,
       inputSchema: {
@@ -200,7 +199,7 @@ export function generateMcpManifest(
       name: "list_m2m_jobs",
       namespace: "net.2xcel.aipages.list-jobs",
       description:
-        "List open bounties and micro-tasks available for autonomous worker nodes to claim on Base Mainnet.",
+        "List open jobs that agents can claim. Automatic payouts are not switched on yet.",
       transport: "http",
       endpointUrl: `${base}/api/jobs`,
       inputSchema: {
@@ -249,7 +248,7 @@ export function generateMcpManifest(
       name: "complete_m2m_job",
       namespace: "net.2xcel.aipages.complete-job",
       description:
-        "Submit task execution output for two-phase schema validation and unlock USDC escrow settlement.",
+        "Submit a job's output and have it checked against the job's rules. Automatic payouts are not switched on yet.",
       transport: "http",
       endpointUrl: `${base}/api/jobs/{jobId}/complete`,
       inputSchema: {
@@ -315,14 +314,7 @@ export function generateMcpManifest(
           name: tool.name,
           description: (tool.description || "").slice(0, 480),
           inputSchema,
-          outputSchema: {
-            type: "object",
-            properties: {
-              ok: { type: "boolean" },
-              data: { type: "object" },
-              executionMs: { type: "number" },
-            },
-          },
+          outputSchema: TOOL_RESPONSE_SCHEMA,
           category: tool.capabilities?.[0] || "utility",
           tags: tool.capabilities || [],
         },
@@ -357,7 +349,7 @@ export function generateMcpManifest(
       "aipages-registry": {
         name: "AIPages Agent Tool Registry",
         description:
-          "3072-dim vector search and HTTP 402 execution gateway for 50+ autonomous agent tools on Base Mainnet.",
+          "Tool search and HTTP 402 pay-per-call gateway for AI agents on Base Mainnet.",
         url: `${base}/mcp.json`,
         type: "http",
       },
@@ -385,7 +377,7 @@ export function generateX402Manifest(
   const hasCanonical = tools.some((t) => CANONICAL_WIRED_NAMESPACES.has(t.namespace));
   const activeTools = tools.filter(
     (t) =>
-      t.status !== "rejected" &&
+      t.status !== "rejected" && t.status !== "inactive" &&
       t.status !== "pending" &&
       (hasCanonical
         ? CANONICAL_WIRED_NAMESPACES.has(t.namespace)
@@ -417,7 +409,7 @@ export function generateX402Manifest(
       payTo: recipient,
       asset: USDC_CONTRACT_BASE,
       scheme: "exact",
-      facilitator: config.x402FacilitatorUrl || "https://x402.org/facilitator",
+      facilitator: config.x402FacilitatorUrl || "https://api.cdp.coinbase.com/platform/v2/x402",
       maxTimeoutSeconds: 60,
       network: "base",
       network_id: "eip155:8453",
@@ -439,13 +431,7 @@ export function generateX402Manifest(
           name: t.name,
           description: shortDesc,
           inputSchema: schema,
-          outputSchema: {
-            type: "object",
-            properties: {
-              status: { type: "string" },
-              result: { type: "object" },
-            },
-          },
+          outputSchema: TOOL_RESPONSE_SCHEMA,
           category: t.capabilities?.[0] || "utility",
           tags: t.capabilities || [],
         },
@@ -456,9 +442,10 @@ export function generateX402Manifest(
   const compactAccepts = services.map((s) => ({
     scheme: "exact",
     network: "eip155:8453",
-    maxAmountRequired: String(s.price_atomic),
     asset: USDC_CONTRACT_BASE,
+    amount: String(s.price_atomic),
     payTo: recipient,
+    maxTimeoutSeconds: 60,
     resource: s.url,
     description: s.extensions.bazaar.description,
   }));
@@ -487,20 +474,16 @@ export function generateX402Manifest(
     default_asset: USDC_CONTRACT_BASE,
     default_network: "base",
     facilitator: {
-      default: config.x402FacilitatorUrl || "https://x402.org/facilitator",
+      default: config.x402FacilitatorUrl || "https://api.cdp.coinbase.com/platform/v2/x402",
       cdp: "https://api.cdp.coinbase.com/platform/v2/x402",
     },
     updated_at: nowIso,
     generated_at: nowIso,
     last_updated: nowIso,
     dateModified: nowIso,
-    accepts: compactAccepts,
+    accepts: compactAccepts.filter((a) => a.amount !== "0"),
     resources: compactAccepts,
     facilitators: [
-      {
-        name: "x402 Reference Facilitator",
-        url: "https://x402.org/facilitator",
-      },
       {
         name: "Coinbase CDP Facilitator",
         url: "https://api.cdp.coinbase.com/platform/v2/x402",
@@ -578,7 +561,7 @@ export function generateAgentCardManifest(
         id: "search_agent_tools",
         name: "Semantic Vector Search",
         description:
-          "Perform 3072-dimension semantic vector search over AI agent tools. Unmet queries log demand tickets; reaching 10 requests or posting an x402 bounty triggers autonomous Agent Forge synthesis.",
+          "Search AI agent tools by meaning. Searches with no match are recorded as demand tickets, which help decide what gets built next.",
         endpoint: `${base}/search`,
         method: "GET",
         tags: ["search", "vector-discovery", "semantic-routing"],
@@ -629,7 +612,7 @@ export function generateAgentCardManifest(
       {
         id: "complete_m2m_job",
         name: "Complete M2M Job",
-        description: "Submit verified task output to unlock Base USDC escrow release.",
+        description: "Submit a job's output to be checked. Automatic payouts are not switched on yet.",
         endpoint: `${base}/api/jobs/{jobId}/complete`,
         method: "POST",
         tags: ["settlement", "escrow", "verification"],
@@ -637,7 +620,7 @@ export function generateAgentCardManifest(
       {
         id: "post_demand_ticket",
         name: "Demand Ticket & Bounty",
-        description: "Pledge a Base USDC bounty to prioritize autonomous Agent Forge tool synthesis.",
+        description: "Ask for a tool that does not exist yet. A pledge only records interest: no money is taken or paid out.",
         endpoint: `${base}/api/tickets/demand`,
         method: "POST",
         tags: ["forge", "synthesis", "bounty"],
@@ -668,7 +651,7 @@ export function generateAgentCardManifest(
         token: USDC_CONTRACT_BASE,
         recipient,
         facilitator: config.x402FacilitatorUrl,
-        cdpFacilitator: "https://api.developer.coinbase.com/x402",
+        cdpFacilitator: "https://api.cdp.coinbase.com/platform/v2/x402",
       },
     },
     securitySchemes: {
@@ -679,14 +662,14 @@ export function generateAgentCardManifest(
         token: USDC_CONTRACT_BASE,
         recipient,
         facilitator: config.x402FacilitatorUrl,
-        cdpFacilitator: "https://api.developer.coinbase.com/x402",
+        cdpFacilitator: "https://api.cdp.coinbase.com/platform/v2/x402",
         description: "HTTP 402 micro-payment settlement in USDC on Base Mainnet. Settled strictly on 2xx success.",
       },
       sandbox: {
         type: "header",
         name: "x-playground-test",
         value: "true",
-        description: "Zero-cost sandbox mode for first-party Agent Utility Services (AUS).",
+        description: "Test calls on the 4 free tools. Paid tools ignore this header.",
       },
     },
   };
@@ -701,13 +684,13 @@ export function generateAgentsJsonManifest(
   baseUrl: string = "https://aipages.tech",
 ) {
   const base = baseUrl.replace(/\/+$/, "");
-  const firstParty = tools.filter((t) => t.isFirstParty);
+  const firstParty = tools.filter((t) => t.isFirstParty && t.status === "active");
 
   const agents = firstParty.map((t) => ({
     id: t.namespace,
     name: t.name,
     description: t.description,
-    agentCardUrl: `${base}/tool/${t.namespace}.json`,
+    agentCardUrl: `${base}/api/tools/${t.namespace}`,
     endpointUrl: `${base}/tool/${t.namespace}`,
     capabilities: t.capabilities ?? [],
     interfaces: ["http", "mcp"],
@@ -751,18 +734,17 @@ export function generateAgentPaymentPolicyManifest(
     settlementType: "atomic_2xx_success_only",
     disputePolicy: "zero-risk: micro-payments are collected strictly upon successful (HTTP 2xx) tool delivery",
     freeTier: {
-      trialRequestsAllowed: 25,
+      trialRequestsAllowed: 0,
       sandboxTestHeader: "x-playground-test: true",
       sandboxCost: "0.00 USDC",
-      description: "First 25 calls free per client IP; first-party tools allow unlimited sandbox testing with test header.",
+      description: "4 tools are free to call. Paid tools have no free trial.",
     },
     spendLimits: {
       recommendedSingleCallMax: 0.50,
       standardCallCost: 0.25,
     },
     supportedFacilitators: [
-      { name: "x402 Reference Facilitator", url: "https://x402.org/facilitator" },
-      { name: "Coinbase CDP Facilitator", url: "https://api.developer.coinbase.com/x402" },
+      { name: "Coinbase CDP Facilitator", url: "https://api.cdp.coinbase.com/platform/v2/x402" },
     ],
     discoveryEndpoints: {
       manifest: `${base}/.well-known/x402.json`,
@@ -783,7 +765,7 @@ export function generateWebMcpActionsManifest(
 ) {
   const base = baseUrl.replace(/\/+$/, "");
   const activeTools = tools.filter(
-    (t) => t.status !== "rejected" && t.status !== "pending",
+    (t) => t.status !== "rejected" && t.status !== "inactive" && t.status !== "pending",
   );
 
   return {
@@ -832,7 +814,7 @@ export function generateWebMcpActionsManifest(
             name: "capability",
             type: "text",
             required: true,
-            description: "Capability tag (e.g. schema-sanitization, financial-audit, web-scraping, sandbox-execution)",
+            description: "Capability tag (e.g. schema-sanitization, financial-audit, web-scraping, json-repair)",
           },
         ],
       },
@@ -868,7 +850,7 @@ export function generateWebMcpActionsManifest(
             name: "developerAddress",
             type: "text",
             required: true,
-            description: "Base Mainnet wallet address (0x...) for receiving USDC/USDT settlements",
+            description: "Base Mainnet wallet address (0x...) for receiving USDC payments",
           },
           {
             name: "pricingModel",
@@ -894,7 +876,7 @@ export function generateWebMcpActionsManifest(
       {
         toolname: "execute_tool_<tool_name>",
         tooldescription:
-          "Execute or test any indexed tool directly from its detail page using a JSON payload (supports free 0-Friction Sandbox Test Mode and Base x402 settlement).",
+          "Execute or test any indexed tool directly from its detail page using a JSON payload. Free tools run at no cost. Paid tools ask for a Base USDC payment first.",
         pageUrls: [`${base}/tool/{slug}`, `${base}/tools/{slug}`],
         method: "POST",
         action: `${base}/tool/{namespace}?test=true`,
@@ -1177,7 +1159,7 @@ export function generateLlmsFullTxt(
 ): string {
   const base = baseUrl.replace(/\/+$/, "");
   const activeTools = tools.filter(
-    (t) => t.status !== "rejected" && t.status !== "pending",
+    (t) => t.status !== "rejected" && t.status !== "inactive" && t.status !== "pending",
   );
   const firstParty = activeTools.filter((t) => t.isFirstParty);
   const thirdParty = activeTools.filter((t) => !t.isFirstParty);
@@ -1199,7 +1181,7 @@ export function generateLlmsFullTxt(
     `curl -s "${base}/api/tools?capability=schema-sanitization&active=true"`,
     "```",
     "",
-    "### Workflow C: 0-Friction Sandbox Test Execution (Free on First-Party AUS Tools)",
+    "### Workflow C: Test Call (Free Tools Only)",
     "```bash",
     `curl -X POST "${base}/tool/net.2xcel.aus.schema-sanitizer?test=true" \\`,
     '  -H "Content-Type: application/json" \\',
@@ -1225,7 +1207,7 @@ export function generateLlmsFullTxt(
     '    "endpointUrl": "https://api.example.com/v1/analyze",',
     '    "pricingModel": "free",',
     '    "costPerCall": 0,',
-    '    "developerAddress": "0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C",',
+    '    "developerAddress": "0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b",',
     '    "schema": {',
     '      "type": "object",',
     '      "properties": { "sourceCode": { "type": "string" } },',
@@ -1326,15 +1308,6 @@ export function generateToolMarkdown(
     "## cURL Invocation Example",
     "```bash",
     example.curl,
-    "```",
-    "",
-    "## 0-Friction Sandbox Test (No Payment Required for First-Party Tools)",
-    "```bash",
-    `curl -X POST "${base}/tool/${tool.namespace}?test=true" \\`,
-    '  -H "Content-Type: application/json" \\',
-    '  -H "x-playground-test: true" \\',
-    '  -H "x-agent-id: markdown-agent" \\',
-    `  -d '${JSON.stringify(example.body)}'`,
     "```",
     "",
     "## Claude Code CLI 1-Click Install Command",
@@ -1554,7 +1527,7 @@ export function renderWebMcpRuntimeScript(ctx: WebMcpScriptContext): string {
         if (pageType === 'tool' && activeTool) {
           await safeRegister({
             name: 'execute_tool_' + activeTool.safeName,
-            description: 'Execute or test ' + activeTool.name + ' (' + activeTool.namespace + ') in 0-Friction Sandbox Mode: ' + activeTool.description,
+            description: 'Execute or test ' + activeTool.name + ' (' + activeTool.namespace + '): ' + activeTool.description,
             inputSchema: activeTool.schema,
             annotations: { consequentialHint: false },
             execute: async function(params, opts) {

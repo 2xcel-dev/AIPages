@@ -1,3 +1,4 @@
+import { Script } from "node:vm";
 import { describe, it, before } from "node:test";
 import assert from "node:assert/strict";
 import { Hono } from "hono";
@@ -22,14 +23,17 @@ describe("Interactive Tool Sandbox Playground (/playground)", () => {
     assert.equal(res.status, 200);
     const html = await res.text();
 
-    assert.ok(html.includes("Autonomous Tool Sandbox Playground"));
-    assert.ok(html.includes("0-Friction Test Mode"));
-    assert.ok(html.includes("Base x402 Settlement"));
+    assert.ok(html.includes("Read a web page"), "The four free jobs come first");
+    assert.ok(html.includes("Check a network fee"));
+    assert.ok(!html.includes("net.2xcel.aus.sandbox-execution"), "Switched-off tools must not be offered");
     assert.ok(html.includes("Select Tool:"));
     assert.ok(html.includes("net.2xcel.aus.schema-sanitizer"));
     assert.ok(html.includes("net.2xcel.aus.semantic-chunker"));
     assert.ok(html.includes("btn-execute"));
-    assert.ok(html.includes("Live Response Inspector"));
+    assert.ok(html.includes('id="pg-response"'));
+    for (const [, code] of html.matchAll(/<script>([\s\S]*?)<\/script>/g)) {
+      assert.doesNotThrow(() => new Script(code), "Every script on the page must parse");
+    }
   });
 
   it("preselects specific tool when ?tool= query parameter is passed", async () => {

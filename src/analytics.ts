@@ -8,13 +8,10 @@ import { PostHog } from "posthog-node";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 import { config } from "./config.js";
+import { DATA_DIR } from "./dataDir.js";
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
-const ROOT_DIR = path.resolve(__dirname, "..");
-const UNMET_SEARCHES_PATH = path.resolve(ROOT_DIR, ".data/unmet-searches.json");
+const UNMET_SEARCHES_PATH = path.join(DATA_DIR, "unmet-searches.json");
 
 export type DemandTicketStatus = "collecting_demand" | "synthesizing" | "fuzzing_sandbox" | "deployed";
 

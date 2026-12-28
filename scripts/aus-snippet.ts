@@ -58,7 +58,7 @@ export function generateReadyToMergeConfig(opts: SnippetOptions): ReadyToMergeMc
   const cleanRepoName = targetRepo.replace(/[^a-zA-Z0-9_-]/g, "_").toLowerCase();
   const referralCode = opts.referralCode || `ref_mcp_${cleanRepoName}`;
   const trackingUrl = `https://aipages.tech/search?ref=${encodeURIComponent(referralCode)}&source=mcp_prospecting`;
-  const wallet = process.env.X402_WALLET_ADDRESS || "0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C";
+  const wallet = process.env.X402_WALLET_ADDRESS || "0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b";
 
   return {
     $schema: "https://json.schemastore.org/mcp.json",

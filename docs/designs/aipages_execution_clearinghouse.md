@@ -16,7 +16,7 @@ AIPages is a machine-native discovery registry and execution clearinghouse that 
 
 ### Monetization Architecture (4 Direct Streams)
 * **Free Discovery + 5%–15% Execution Take-Rate:** Semantic directory search and tool schema discovery remain 100% free via public MCP endpoints, maximizing developer adoption across Claude Desktop, Cursor, and Antigravity. When an agent invokes a metered third-party tool, AIPages deducts a 5%–15% routing take-rate before settling the remainder to the tool provider.
-* **First-Party High-Margin AUS Utilities:** Specialized proprietary engines (stealth residential browser sessions, code sandboxes, on-chain risk oracles, media transcoders) are hosted natively at $0.005–$0.05 per invocation, capturing 100% gross margin directly into the Base treasury wallet (`0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C`).
+* **First-Party High-Margin AUS Utilities:** Specialized proprietary engines (stealth residential browser sessions, code sandboxes, on-chain risk oracles, media transcoders) are hosted natively at $0.005–$0.05 per invocation, capturing 100% gross margin directly into the Base treasury wallet (`0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b`).
 * **"Settlement-Verified" Badges & Featured Placement:** Tool publishers pay a recurring $29–$99/month USDC fee for verified reliability badges, latency SLA monitoring, and boosted ranking in vector query results.
 * **Prepaid Flex-Credit Packages for Engineering Teams:** Human operators can fund team-wide agent pools with $50–$200 prepaid credit packs via fiat or Base transfer, abstracting direct wallet management while enforcing hard per-session budget caps.
 

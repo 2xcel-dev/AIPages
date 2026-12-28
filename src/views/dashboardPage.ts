@@ -21,7 +21,7 @@ export function renderDashboardPage(initialStats?: SyncStats, options: { showNot
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>AIPages Real-Time Backend Operations Dashboard | AIPages</title>
   <meta name="description" content="Real-time network telemetry and operational SLA dashboard for AIPages: inbound autonomous agent traffic, capability demand signals, tool executions, and platform uptime.">
-  <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
+  <link rel="icon" type="image/svg+xml" href="/assets/brand/aipages-favicon.svg">
   ${renderGoogleAnalyticsHead()}
   <style>
     ${SHARED_DESIGN_SYSTEM_CSS}
@@ -345,7 +345,7 @@ export function renderDashboardPage(initialStats?: SyncStats, options: { showNot
   </style>
 </head>
 <body class="bg-dark text-slate-100 font-sans antialiased min-h-screen flex flex-col">
-  ${renderSharedNavbar("dashboard", false)}
+  ${renderSharedNavbar("dashboard")}
 
   <main class="container flex-1 dash-hero">
     <!-- Header -->

@@ -3,7 +3,7 @@
  *
  * Exposes machine-actionable endpoints for autonomous agents to:
  * - Query open capability demand tickets
- * - Check status on auto-synthesizing tools (Agent Forge pipeline)
+ * - Check the status of a requested tool
  * - Post new capability demand tickets with optional Base USDC bounty pledges
  * - Subscribe webhooks for notification upon deployment
  */
@@ -86,7 +86,6 @@ router.get("/:ticketId", (c) => {
     ticket: {
       ...ticket,
       remainingRequestsToTrigger: remaining,
-      estimatedBuildEtaMinutes: ticket.status === "synthesizing" ? 10 : ticket.status === "fuzzing_sandbox" ? 3 : 15,
       isThresholdMet: ticket.count >= ticket.synthesisThreshold || (ticket.bountyUsdc ?? 0) >= 5,
     },
   });
@@ -162,8 +161,8 @@ router.post("/demand", async (c) => {
       status: "recorded",
       message:
         ticket.count >= ticket.synthesisThreshold || (ticket.bountyUsdc ?? 0) >= 5
-          ? "Threshold reached or priority bounty funded. Capability queued for Agent Forge synthesis."
-          : `Demand logged. ${remaining} more requests needed to trigger autonomous Agent Forge build.`,
+          ? "Request recorded. Many agents want this, so it is near the top of the list to build."
+          : "Request recorded. Popular requests help decide what gets built next.",
       ticket: {
         ...ticket,
         remainingRequestsToTrigger: remaining,
@@ -253,7 +252,7 @@ router.post("/:ticketId/bounty", async (c) => {
 
   return c.json({
     status: "bounty_pledged",
-    message: `Pledged ${bountyAmount} USDC to ticket ${ticketId}. Total bounty: ${updatedBounty} USDC.`,
+    message: `Recorded interest of ${bountyAmount} USDC on ticket ${ticketId}, ${updatedBounty} USDC in total. No money was taken.`,
     ticket: updated,
   });
 });

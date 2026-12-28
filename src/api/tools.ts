@@ -12,7 +12,7 @@
  */
 
 import { Hono } from "hono";
-import type { ToolStore } from "../db.js";
+import { isHidden, type ToolStore } from "../db.js";
 import {
   deriveReliability,
   type Tool,
@@ -227,7 +227,8 @@ export async function handleGetTools(c: any, store: ToolStore) {
     q: searchParam,
   };
 
-  let tools = await store.list(filter);
+  // A caller can pass ?status=pending, so drop held and rejected tools here too.
+  let tools = (await store.list(filter)).filter((t) => !isHidden(t));
 
   // Filter by reliability if specified
   if (reliabilityParam) {
@@ -249,7 +250,7 @@ export async function handleGetTools(c: any, store: ToolStore) {
       tools = tools.filter(
         (t) =>
           t.healthStatus === "active" &&
-          t.status !== "rejected" &&
+          t.status !== "rejected" && t.status !== "inactive" &&
           t.status !== "pending",
       );
     } else {

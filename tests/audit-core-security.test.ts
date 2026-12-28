@@ -371,7 +371,7 @@ describe("Audit Suite 1: Core Security & Protocol Gates", () => {
   });
 
   describe("4. FreeTierManager (src/free-tier.ts)", () => {
-    const usageFile = path.join(process.cwd(), ".data", "free_tier_usage.json");
+    const usageFile = path.join(process.env.AIPAGES_DATA_DIR!, "free_tier_usage.json");
 
     it("handles corrupted/non-numeric persisted counts without string concatenation or NaN", async () => {
       const dir = path.dirname(usageFile);

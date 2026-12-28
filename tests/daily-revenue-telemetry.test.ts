@@ -55,7 +55,7 @@ test("Daily Revenue Telemetry & Draft Promoter", async (t) => {
       analytics: { totalHits: 20, humanHits: 20, agentHits: 0 },
       baseWallet: {
         chainId: 8453,
-        wallet: "0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C",
+        wallet: "0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b",
         usdcContract: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
         blockNumber: 65300000,
         usdcBalanceRaw: "150000",

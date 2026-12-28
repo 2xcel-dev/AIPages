@@ -251,6 +251,8 @@ export async function pinnedRequest(
     body?: Uint8Array;
     maxResponseBytes: number;
     timeoutMs?: number;
+    /** Only the status and headers matter: hang up once they arrive, within timeoutMs overall. */
+    discardBody?: boolean;
   },
 ): Promise<Response> {
   const mod = target.protocol === "https:" ? https : http;
@@ -276,6 +278,7 @@ export async function pinnedRequest(
         method: opts.method,
         headers,
         timeout: timeoutMs,
+        signal: opts.discardBody ? AbortSignal.timeout(timeoutMs) : undefined,
         // Pin the socket to the validated IP — no DNS lookup at connect time.
         // autoSelectFamily must be off: its Happy-Eyeballs path uses a different
         // lookup callback contract and would re-resolve / drop our pin.
@@ -295,8 +298,14 @@ export async function pinnedRequest(
     req.end();
   });
 
-  const webStream = Readable.toWeb(nodeRes) as unknown as ReadableStream<Uint8Array>;
-  const capped = await readBodyWithLimit(webStream, opts.maxResponseBytes);
+  let capped: Uint8Array | null = null;
+  if (opts.discardBody) {
+    nodeRes.on("error", () => {});
+    nodeRes.destroy();
+  } else {
+    const webStream = Readable.toWeb(nodeRes) as unknown as ReadableStream<Uint8Array>;
+    capped = await readBodyWithLimit(webStream, opts.maxResponseBytes);
+  }
 
   const responseHeaders: Record<string, string> = {};
   for (const [k, v] of Object.entries(nodeRes.headers)) {

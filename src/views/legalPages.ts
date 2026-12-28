@@ -1,5 +1,6 @@
 import {
   SHARED_DESIGN_SYSTEM_CSS,
+  renderPageJson,
   renderSharedNavbar,
   renderSharedFooter,
   renderGoogleAnalyticsHead,
@@ -8,239 +9,33 @@ import { renderWebMcpRuntimeScript } from "./agentDiscovery.js";
 
 const LEGAL_PAGE_STYLES = `
   ${SHARED_DESIGN_SYSTEM_CSS}
-
-  .legal-hero {
-    padding: 72px 0 40px;
-    text-align: center;
-    max-width: 820px;
-    margin: 0 auto;
-  }
-
-  .legal-title {
-    font-size: clamp(2.2rem, 4vw, 3.25rem);
-    font-weight: 800;
-    color: #FFFFFF;
-    line-height: 1.15;
-    margin-bottom: 16px;
-  }
-
-  .legal-title span {
-    color: var(--primary);
-  }
-
-  .legal-subtitle {
-    font-size: 1.1rem;
-    color: var(--text-muted);
-    line-height: 1.7;
-  }
-
-  .legal-nav-tabs {
-    display: flex;
-    justify-content: center;
-    flex-wrap: wrap;
-    gap: 10px;
-    margin-top: 28px;
-  }
-
-  .legal-tab {
-    padding: 10px 20px;
-    border-radius: 999px;
-    font-size: 1.08rem;
-    font-weight: 600;
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    background: rgba(255, 255, 255, 0.03);
-    color: #D4D4D8;
-    text-decoration: none;
-    transition: all 0.18s ease;
-  }
-
-  .legal-tab:hover {
-    border-color: rgba(245, 158, 11, 0.45);
-    color: #FFFFFF;
-    text-decoration: none;
-  }
-
-  .legal-tab.active {
-    background: var(--primary);
-    border-color: var(--primary-bright);
-    color: #060608;
-    font-weight: 700;
-  }
-
-  .legal-container {
-    max-width: 920px;
-    margin: 0 auto 96px;
-    padding: 0 24px;
-  }
-
-  .legal-card {
-    background: var(--card-bg);
-    border: 1px solid rgba(255, 255, 255, 0.09);
-    border-radius: 20px;
-    padding: 44px;
-    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
-    margin-bottom: 28px;
-  }
-
-  .legal-section {
-    margin-bottom: 36px;
-    padding-bottom: 32px;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.07);
-  }
-
-  .legal-section:last-child {
-    margin-bottom: 0;
-    padding-bottom: 0;
-    border-bottom: none;
-  }
-
-  .legal-section h2 {
-    font-size: 1.65rem;
-    font-weight: 700;
-    color: #FFFFFF;
-    margin-bottom: 12px;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-  }
-
-  .legal-section p {
-    color: #D4D4D8;
-    font-size: 1.12rem;
-    line-height: 1.75;
-    margin-bottom: 14px;
-  }
-
-  .legal-list {
-    list-style: none;
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    margin-top: 14px;
-  }
-
-  .legal-list li {
-    display: flex;
-    align-items: flex-start;
-    gap: 12px;
-    color: #D4D4D8;
-    font-size: 1.12rem;
-    line-height: 1.65;
-  }
-
-  .legal-list li svg {
-    flex-shrink: 0;
-    margin-top: 4px;
-    color: var(--primary);
-  }
-
-  .legal-highlight-grid {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 20px;
-    margin-bottom: 32px;
-  }
-
-  .legal-highlight-box {
-    background: var(--card-surface);
-    border: 1px solid rgba(245, 158, 11, 0.22);
-    border-radius: 16px;
-    padding: 24px;
-  }
-
-  .legal-highlight-box h3 {
-    font-size: 1.6rem;
-    color: #FFFFFF;
-    margin-bottom: 8px;
-  }
-
-  .legal-highlight-box p {
-    font-size: 1.08rem;
-    color: var(--text-muted);
-    line-height: 1.6;
-  }
-
-  /* Submit Tool Form */
-  .submit-form-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 20px;
-  }
-
-  .form-group {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    margin-bottom: 20px;
-  }
-
-  .form-group.full-width {
-    grid-column: 1 / -1;
-  }
-
-  .form-label {
-    font-size: 1.08rem;
-    font-weight: 600;
-    color: #E4E4E7;
-  }
-
-  .form-input,
-  .form-select,
-  .form-textarea {
-    width: 100%;
-    background: #050609;
-    border: 1px solid rgba(255, 255, 255, 0.14);
-    border-radius: 10px;
-    padding: 13px 16px;
-    color: #FFFFFF;
-    font-size: 1.12rem;
-    font-family: inherit;
-    outline: none;
-    transition: border-color 0.18s ease, box-shadow 0.18s ease;
-  }
-
-  .form-textarea {
-    font-family: 'JetBrains Mono', monospace;
-    min-height: 130px;
-    resize: vertical;
-  }
-
-  .form-input:focus,
-  .form-select:focus,
-  .form-textarea:focus {
-    border-color: var(--primary);
-    box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.15);
-  }
-
-  .btn-primary-amber {
-    background: var(--primary);
-    color: #060608;
-    border: 1px solid var(--primary-bright);
-    border-radius: 10px;
-    padding: 14px 28px;
-    font-size: 1.12rem;
-    font-weight: 700;
-    cursor: pointer;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    transition: all 0.18s ease;
-  }
-
-  .btn-primary-amber:hover {
-    background: var(--primary-bright);
-  }
-
-  @media (max-width: 768px) {
-    .legal-highlight-grid,
-    .submit-form-grid {
-      grid-template-columns: 1fr;
-    }
-    .legal-card {
-      padding: 28px 20px;
-    }
-  }
+  .legal-hero,.legal-container{padding-inline:var(--pad);max-width:1600px;margin-inline:auto}
+  .legal-hero{padding-top:clamp(120px,16vh,170px)}
+  .legal-title{font-size:clamp(48px,7.2vw,124px)}
+  .legal-subtitle{font-size:clamp(18px,1.5vw,22px);color:var(--muted);max-width:60ch;margin:24px 0 32px}
+  .legal-nav-tabs{display:flex;flex-wrap:wrap;gap:8px}
+  .legal-tab{border:1px solid var(--line);border-radius:99px;padding:9px 16px;font-size:15px}
+  .legal-tab:hover{border-color:var(--amber)}
+  .legal-tab.active{background:var(--amber);border-color:var(--amber);color:var(--ink);font-weight:600}
+  .legal-container{padding-block:64px 120px}
+  .legal-highlight-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin-bottom:72px}
+  .legal-highlight-box{border-radius:18px;padding:26px;color:var(--ink);background:var(--paper)}
+  .legal-highlight-box:nth-child(2){background:var(--yellow)}.legal-highlight-box:nth-child(3){background:var(--amber)}
+  .legal-highlight-box h3{font-size:26px;line-height:1.05;margin-bottom:14px}
+  .legal-section{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:8px 48px;padding:30px 0;border-top:1px solid var(--line)}
+  .legal-section h2{font-size:clamp(24px,2.6vw,38px);line-height:1.02;grid-row:span 9}
+  .legal-section>:not(h2){grid-column:2;max-width:64ch;color:var(--muted)}
+  .legal-section strong,.legal-section code{color:var(--paper)}
+  .legal-section a{color:var(--paper);text-decoration:underline;text-underline-offset:4px}
+  .legal-list{list-style:none;padding:0;display:grid;gap:12px;margin-top:8px}
+  .legal-list li{display:flex;gap:12px;align-items:start}
+  .legal-list svg{flex:none;color:var(--amber);margin-top:4px}
+  .schema-row{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}
+  .schema-row button{border:0;background:none;padding:6px 0;font-size:15px;font-weight:600;text-decoration:underline;text-underline-offset:4px;cursor:pointer}
+  #submit-result{border-radius:12px;padding:18px 22px;margin-top:8px;background:var(--paper);color:var(--ink);font-weight:600}
+  #submit-result.bad{background:#B3261E;color:#fff}
+  #submit-result a{text-decoration:underline;text-underline-offset:4px}
+  @media(max-width:820px){.legal-highlight-grid,.legal-section{grid-template-columns:minmax(0,1fr)}.legal-section>:not(h2){grid-column:1}}
 `;
 
 function renderCheckIcon(): string {
@@ -271,7 +66,7 @@ ${renderGoogleAnalyticsHead()}
   <style>${LEGAL_PAGE_STYLES}</style>
 </head>
 <body>
-  ${renderSharedNavbar("legal", false)}
+  ${renderSharedNavbar("legal")}
 
   <header class="legal-hero container">
     <h1 class="legal-title">Authorized <span>Privacy Policy</span></h1>
@@ -337,6 +132,7 @@ ${renderGoogleAnalyticsHead()}
     </div>
   </main>
 
+  ${renderPageJson({ page: "privacy", as_json: "https://aipages.tech/privacy?format=json" })}
   ${renderSharedFooter()}
   ${renderWebMcpRuntimeScript({ pageType: "legal" })}
 </body>
@@ -367,7 +163,7 @@ ${renderGoogleAnalyticsHead()}
   <style>${LEGAL_PAGE_STYLES}</style>
 </head>
 <body>
-  ${renderSharedNavbar("legal", false)}
+  ${renderSharedNavbar("legal")}
 
   <header class="legal-hero container">
     <h1 class="legal-title">USDC Settlement &amp; <span>Refund Policy</span></h1>
@@ -404,8 +200,8 @@ ${renderGoogleAnalyticsHead()}
           AIPages settles micro-payments in <strong>USDC on Base Mainnet (Chain ID 8453)</strong> with zero monthly subscriptions or minimum commitments:
         </p>
         <ul class="legal-list">
-          <li>${renderCheckIcon()} <span><strong>Core AUS Utilities (18 Engines):</strong> <code>0.05 - 0.25 USDC</code> per successful invocation.</span></li>
-          <li>${renderCheckIcon()} <span><strong>Extended AUS Mesh, Ledger and Motion Engines:</strong> <code>0.05 - 0.25 USDC</code> per successful invocation.</span></li>
+          <li>${renderCheckIcon()} <span><strong>Paid tools:</strong> <code>0.03 - 0.35 USDC</code> per successful call. Each tool's page shows its exact price.</span></li>
+          <li>${renderCheckIcon()} <span><strong>Free tools:</strong> <code>0.00 USDC</code>. Four tools are free to call.</span></li>
           <li>${renderCheckIcon()} <span><strong>Open Agent Frameworks &amp; Discovery Endpoints:</strong> <code>0.00 USDC</code> (Free open-source access).</span></li>
         </ul>
       </section>
@@ -430,6 +226,7 @@ ${renderGoogleAnalyticsHead()}
     </div>
   </main>
 
+  ${renderPageJson({ page: "refund-policy", as_json: "https://aipages.tech/refund-policy?format=json" })}
   ${renderSharedFooter()}
   ${renderWebMcpRuntimeScript({ pageType: "legal" })}
 </body>
@@ -460,7 +257,7 @@ ${renderGoogleAnalyticsHead()}
   <style>${LEGAL_PAGE_STYLES}</style>
 </head>
 <body>
-  ${renderSharedNavbar("legal", false)}
+  ${renderSharedNavbar("legal")}
 
   <header class="legal-hero container">
     <h1 class="legal-title">Terms of <span>Service</span></h1>
@@ -499,6 +296,7 @@ ${renderGoogleAnalyticsHead()}
     </div>
   </main>
 
+  ${renderPageJson({ page: "terms", as_json: "https://aipages.tech/terms?format=json" })}
   ${renderSharedFooter()}
   ${renderWebMcpRuntimeScript({ pageType: "legal" })}
 </body>
@@ -512,7 +310,7 @@ export function renderSubmitToolPage(): string {
     name: "Submit an Agent Tool - AIPages Agent Tool Registry",
     url: "https://aipages.tech/submit",
     description:
-      "Register your MCP server or HTTP API in the AIPages 3072-dimension vector registry for free and earn USDC micro-payments on Base Mainnet.",
+      "Register your MCP server or HTTP API with AIPages for free, so AI agents can find it.",
     potentialAction: {
       "@type": "RegisterAction",
       target: {
@@ -531,16 +329,16 @@ export function renderSubmitToolPage(): string {
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
 ${renderGoogleAnalyticsHead()}
   <title>Register Your AI Agent Tool - AIPages Agent Tool Registry</title>
-  <meta name="description" content="Register your MCP server or HTTP API in the AIPages 3072-dimension vector registry for free and earn USDC micro-payments on Base Mainnet.">
+  <meta name="description" content="Register your MCP server or HTTP API with AIPages for free, so AI agents can find it.">
   <meta property="og:site_name" content="AIPages">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Register Your AI Agent Tool - AIPages Agent Tool Registry">
-  <meta property="og:description" content="Register your MCP server or HTTP API in the AIPages 3072-dimension vector registry for free and earn USDC micro-payments on Base Mainnet.">
+  <meta property="og:description" content="Register your MCP server or HTTP API with AIPages for free, so AI agents can find it.">
   <meta property="og:url" content="https://aipages.tech/submit">
   <meta property="og:image" content="https://aipages.tech/assets/flow/flow-01-hero-marketplace.jpg">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Register Your AI Agent Tool - AIPages">
-  <meta name="twitter:description" content="Register your MCP server or HTTP API in the AIPages 3072-dimension vector registry for free and earn USDC micro-payments on Base Mainnet.">
+  <meta name="twitter:description" content="Register your MCP server or HTTP API with AIPages for free, so AI agents can find it.">
   <meta name="twitter:image" content="https://aipages.tech/assets/flow/flow-01-hero-marketplace.jpg">
   <link rel="canonical" href="https://aipages.tech/submit">
   <link rel="sitemap" type="application/xml" title="Sitemap" href="/sitemap.xml">
@@ -548,178 +346,49 @@ ${renderGoogleAnalyticsHead()}
   <style>${LEGAL_PAGE_STYLES}</style>
 </head>
 <body>
-  ${renderSharedNavbar("submit", false)}
+  ${renderSharedNavbar("submit")}
 
-  <header class="legal-hero container">
-    <h1 class="legal-title">List Your Tool in the <span>Agent Registry</span></h1>
-    <p class="legal-subtitle">
-      Indexing a tool in AIPages is 100% free. Your description is embedded into our 3072-dimension Gemini vector index so autonomous agents can discover and invoke your endpoint immediately.
-    </p>
-  </header>
-
-  <main class="legal-container">
-    <!-- Instant x402 Paywall Proxy Card -->
-    <div class="legal-card" style="margin-bottom: 32px; border: 1px solid rgba(245, 158, 11, 0.4); background: linear-gradient(180deg, rgba(245, 158, 11, 0.04) 0%, rgba(10, 12, 18, 0.98) 100%);">
-      <div style="margin-bottom: 16px;">
-        <span class="badge" style="background: rgba(245, 158, 11, 0.15); color: #FBBF24; border: 1px solid rgba(245, 158, 11, 0.3); font-size: 0.82rem; padding: 3px 8px; border-radius: 6px; font-weight: 700;">INSTANT ONBOARDING</span>
-        <h2 style="font-size: 1.5rem; font-weight: 800; color: #FFFFFF; margin: 8px 0 4px;">Instant x402 Paywall Proxy</h2>
-        <p style="font-size: 0.95rem; color: var(--text-muted); margin: 0;">Turn any existing API into an x402-paid agent endpoint on Base Mainnet in 30 seconds. No smart contracts or payment middleware needed.</p>
-      </div>
-
-      <div class="submit-form-grid">
-        <div class="form-group">
-          <label class="form-label" for="proxy-target">Your Existing API Endpoint (Target)</label>
-          <input id="proxy-target" type="url" class="form-input" placeholder="https://api.yourdomain.com/v1/analyze" oninput="updateProxyOutput()" />
-        </div>
-        <div class="form-group">
-          <label class="form-label" for="proxy-wallet">Your Payout Wallet (Base Mainnet)</label>
-          <input id="proxy-wallet" type="text" class="form-input" placeholder="0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C" oninput="updateProxyOutput()" />
-        </div>
-        <div class="form-group">
-          <label class="form-label" for="proxy-slug">Tool Slug / Name</label>
-          <input id="proxy-slug" type="text" class="form-input" placeholder="my_agent_service" oninput="updateProxyOutput()" />
-        </div>
-        <div class="form-group">
-          <label class="form-label" for="proxy-price">Price Per Invocation (USDC)</label>
-          <input id="proxy-price" type="number" step="0.01" min="0.01" value="0.05" class="form-input" oninput="updateProxyOutput()" />
-        </div>
-      </div>
-
-      <div style="margin-top: 16px; background: #040507; border: 1px solid var(--border-subtle); border-radius: 8px; padding: 14px;">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; flex-wrap: wrap; gap: 8px;">
-          <span style="font-size: 0.85rem; font-weight: 600; color: #FBBF24;">Generated Machine-Callable x402 Gateway URL:</span>
-          <button type="button" class="btn-schema-preset" onclick="copyProxySnippet()" style="background: rgba(245, 158, 11, 0.15); border: 1px solid rgba(245, 158, 11, 0.3); color: #FBBF24; padding: 4px 10px; border-radius: 4px; cursor: pointer; font-size: 0.8rem;">Copy Runnable cURL</button>
-        </div>
-        <pre style="margin: 0; font-family: monospace; font-size: 0.88rem; color: #A7F3D0; overflow-x: auto; white-space: pre-wrap;"><code id="proxy-code-preview">curl -X POST "https://aipages.tech/api/invoke/my_agent_service" \
-  -H "Content-Type: application/json" \
-  -H "PAYMENT-SIGNATURE: &lt;BASE_USDC_PAYMENT_PAYLOAD&gt;" \
-  -d '{"query": "sample"}'</code></pre>
-      </div>
-
-      <div style="display: flex; align-items: center; justify-content: space-between; margin-top: 16px; flex-wrap: wrap; gap: 12px;">
-        <span style="font-size: 0.85rem; color: var(--text-muted);">AIPages handles Base verification &amp; settles USDC directly to your payout wallet on success.</span>
-        <button type="button" class="btn-primary-amber" onclick="fillFormFromProxy()">Apply to Vector Registration Below &darr;</button>
-      </div>
-    </div>
-
-    <div class="legal-card">
-      <form id="submit-tool-form" method="POST" action="/api/tools/submit" toolname="register_agent_tool" tooldescription="Register a new MCP server or HTTP API tool in the AIPages 3072-dimension vector search index for free." data-mcp-action="submit-tool" onsubmit="handleToolSubmit(event)">
-        <div class="submit-form-grid">
-          <div class="form-group">
-            <label class="form-label" for="tool-name">Tool Name (slug)</label>
-            <input id="tool-name" name="name" type="text" class="form-input" toolparamdescription="Unique slug or snake_case name of the agent tool (e.g. solana_state_verifier)" placeholder="e.g. solana_state_verifier" required />
-          </div>
-
-          <div class="form-group">
-            <label class="form-label" for="tool-conn">Protocol / Connection Type</label>
-            <select id="tool-conn" name="connectionType" class="form-select" toolparamdescription="Transport protocol used by the tool (http, sse, stdio, websocket)" required>
-              <option value="http">HTTP / REST JSON</option>
-              <option value="sse">MCP over SSE</option>
-              <option value="stdio">MCP over Stdio</option>
-              <option value="websocket">WebSocket</option>
-            </select>
-          </div>
-
-          <div class="form-group full-width">
-            <label class="form-label" for="tool-desc">Detailed Description (used for 3072-dim semantic vector search)</label>
-            <input id="tool-desc" name="description" type="text" class="form-input" toolparamdescription="Detailed natural language description of what the tool does, its inputs, and deterministic outputs" placeholder="Describe what your tool does, its inputs, and deterministic outputs..." required />
-          </div>
-
-          <div class="form-group">
-            <label class="form-label" for="tool-endpoint">Live Endpoint URL</label>
-            <input id="tool-endpoint" name="endpointUrl" type="url" class="form-input" toolparamdescription="Public HTTPS endpoint URL where the tool accepts invocation requests" placeholder="https://api.yourdomain.com/v1/execute" />
-          </div>
-
-          <div class="form-group">
-            <label class="form-label" for="tool-wallet">Base Mainnet Developer Wallet (for USDC payouts)</label>
-            <input id="tool-wallet" name="developerAddress" type="text" class="form-input" toolparamdescription="0x-prefixed 40-hex Base Mainnet wallet address to receive HTTP 402 USDC payouts" placeholder="0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C" required />
-          </div>
-
-          <div class="form-group">
-            <label class="form-label" for="tool-pricing">Pricing Model</label>
-            <select id="tool-pricing" name="pricingModel" class="form-select" toolparamdescription="Pricing tier model (paid via HTTP 402 USDC, free, or freemium)" required>
-              <option value="paid">Paid via HTTP 402 (USDC on Base)</option>
-              <option value="free">Free Public Utility (0.00 USDC)</option>
-              <option value="freemium">Freemium</option>
-            </select>
-          </div>
-
-          <div class="form-group">
-            <label class="form-label" for="tool-cost">Cost Per Call (USDC)</label>
-            <input id="tool-cost" name="costPerCall" type="number" step="0.001" min="0" value="0.05" class="form-input" toolparamdescription="Per-call execution price in USDC on Base Mainnet (0 for free tools)" required />
-          </div>
-
-          <div class="form-group full-width">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; flex-wrap: wrap; gap: 8px;">
-              <label class="form-label" for="tool-schema" style="margin-bottom: 0;">Input JSON Schema</label>
-              <div style="display: flex; gap: 6px;">
-                <button type="button" class="btn-schema-preset" onclick="loadSchemaPreset('rest')" style="background: #14120C; border: 1px solid #3D3425; color: #A8906B; border-radius: 4px; padding: 4px 8px; font-size: 0.85rem; cursor: pointer;">REST Template</button>
-                <button type="button" class="btn-schema-preset" onclick="loadSchemaPreset('mcp')" style="background: #14120C; border: 1px solid #3D3425; color: #A8906B; border-radius: 4px; padding: 4px 8px; font-size: 0.85rem; cursor: pointer;">FastMCP Template</button>
-                <button type="button" class="btn-schema-preset" onclick="loadSchemaPreset('oracle')" style="background: #14120C; border: 1px solid #3D3425; color: #A8906B; border-radius: 4px; padding: 4px 8px; font-size: 0.85rem; cursor: pointer;">Oracle Template</button>
-              </div>
-            </div>
-            <textarea id="tool-schema" name="schema" class="form-textarea" toolparamdescription="JSON Schema object describing the expected request body parameters">{
+  <main class="wrap page">
+    <h1>List your tool.</h1>
+    <p class="lead">It's free. Tell agents what your tool does, what it costs and where to reach it.</p>
+    <form class="form" id="submit-tool-form" method="POST" action="/api/tools/submit" toolname="register_agent_tool" tooldescription="Register a new MCP server or HTTP API tool in the AIPages directory for free." data-mcp-action="submit-tool" onsubmit="handleToolSubmit(event)">
+      <label>Tool name<input id="tool-name" name="name" toolparamdescription="Unique slug or snake_case name of the agent tool (e.g. solana_state_verifier)" placeholder="my_tool" required></label>
+      <label>How agents connect<select id="tool-conn" name="connectionType" toolparamdescription="Transport protocol used by the tool (http, sse, stdio, websocket)" required>
+        <option value="http">HTTP, plain JSON</option><option value="sse">MCP over SSE</option><option value="stdio">MCP over stdio</option><option value="websocket">WebSocket</option>
+      </select></label>
+      <label class="full">What it does<input id="tool-desc" name="description" toolparamdescription="Detailed natural language description of what the tool does, its inputs, and deterministic outputs" placeholder="Agents search this text to find you" required></label>
+      <label class="full">Its web address<input id="tool-endpoint" name="endpointUrl" type="url" toolparamdescription="Public HTTPS endpoint URL where the tool accepts invocation requests" placeholder="https://"></label>
+      <label>Free or paid?<select id="tool-pricing" name="pricingModel" toolparamdescription="Pricing tier model (paid via HTTP 402 USDC, free, or freemium)" required>
+        <option value="paid">Paid per use</option><option value="free">Free</option><option value="freemium">Some free, some paid</option>
+      </select></label>
+      <label>Price per use, in USDC<input id="tool-cost" name="costPerCall" type="number" step="0.001" min="0" value="0.05" toolparamdescription="Per-call execution price in USDC on Base Mainnet (0 for free tools)" required></label>
+      <label class="full">Your Base wallet address<input id="tool-wallet" name="developerAddress" toolparamdescription="0x-prefixed 40-hex Base Mainnet wallet address of the tool's developer" placeholder="0x" required></label>
+      <div class="full">
+        <div class="schema-row"><label for="tool-schema">What it needs, as a JSON schema</label><button type="button" onclick="loadSchemaPreset('rest')">REST example</button><button type="button" onclick="loadSchemaPreset('mcp')">MCP example</button><button type="button" onclick="loadSchemaPreset('oracle')">Hash example</button></div>
+        <textarea id="tool-schema" name="schema" spellcheck="false" style="margin-top:8px" toolparamdescription="JSON Schema object describing the expected request body parameters">{
   "type": "object",
   "properties": {
     "payload": { "type": "string", "description": "Input data for processing" }
   },
   "required": ["payload"]
 }</textarea>
-          </div>
-        </div>
-
-        <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px; margin-top: 12px;">
-          <span style="font-size: 1.08rem; color: var(--text-muted);">Listing Fee: <strong style="color: var(--primary-bright);">0.00 USDC (Free)</strong></span>
-          <button type="submit" id="submit-btn" class="btn-primary-amber">Register Tool in Vector Index</button>
-        </div>
-
-        <div id="submit-result" style="display: none; margin-top: 20px; padding: 16px; border-radius: 12px; font-size: 1.08rem;"></div>
-      </form>
-    </div>
+      </div>
+      <p class="full" style="color:var(--muted);max-width:70ch">Payouts for calls that go through AIPages aren't switched on yet. If your tool takes x402 payments itself, agents that call it directly pay you directly.</p>
+      <div class="full"><button type="submit" id="submit-btn" class="btn">Submit tool</button></div>
+      <p class="full" id="submit-result" role="status" hidden></p>
+    </form>
   </main>
 
+  ${renderPageJson({
+    page: "submit",
+    submit: "POST https://aipages.tech/api/tools/submit",
+    required: ["name", "description", "connectionType", "pricingModel", "costPerCall", "developerAddress"],
+    optional: ["endpointUrl", "schema"],
+    listing_fee_usdc: "0.00",
+  })}
   ${renderSharedFooter()}
 
   <script>
-    function updateProxyOutput() {
-      var slug = (document.getElementById('proxy-slug')?.value || '').trim() || 'my_agent_service';
-      var price = (document.getElementById('proxy-price')?.value || '').trim() || '0.05';
-      var target = (document.getElementById('proxy-target')?.value || '').trim() || 'https://api.yourdomain.com/v1/analyze';
-      var preview = document.getElementById('proxy-code-preview');
-      if (preview) {
-        preview.textContent = 'curl -X POST "https://aipages.tech/api/invoke/' + slug + '" \\\n' +
-          '  -H "Content-Type: application/json" \\\n' +
-          '  -H "PAYMENT-SIGNATURE: <BASE_USDC_PAYMENT_PAYLOAD>" \\\n' +
-          '  -d \'{"query": "sample"}\'';
-      }
-    }
-
-    function copyProxySnippet() {
-      var preview = document.getElementById('proxy-code-preview');
-      if (!preview) return;
-      navigator.clipboard.writeText(preview.textContent).then(function() {
-        alert('cURL invocation snippet copied to clipboard!');
-      });
-    }
-
-    function fillFormFromProxy() {
-      var slug = (document.getElementById('proxy-slug')?.value || '').trim();
-      var wallet = (document.getElementById('proxy-wallet')?.value || '').trim();
-      var price = (document.getElementById('proxy-price')?.value || '').trim();
-      var target = (document.getElementById('proxy-target')?.value || '').trim();
-
-      if (slug) document.getElementById('tool-name').value = slug;
-      if (wallet) document.getElementById('tool-wallet').value = wallet;
-      if (price) {
-        document.getElementById('tool-cost').value = price;
-        document.getElementById('tool-pricing').value = 'paid';
-      }
-      if (target) document.getElementById('tool-endpoint').value = target;
-
-      var form = document.getElementById('submit-tool-form');
-      if (form) form.scrollIntoView({ behavior: 'smooth' });
-    }
-
     function loadSchemaPreset(type) {
       var nameEl = document.getElementById('tool-name');
       var descEl = document.getElementById('tool-desc');
@@ -768,39 +437,34 @@ ${renderGoogleAnalyticsHead()}
     async function handleToolSubmit(e) {
       e.preventDefault();
       var btn = document.getElementById('submit-btn');
-      var resBox = document.getElementById('submit-result');
-      btn.disabled = true;
-      btn.textContent = 'Indexing Embedding...';
-
-      var schemaObj = {};
+      var val = function(id) { return document.getElementById(id).value.trim(); };
+      var show = function(text, bad) {
+        var box = document.getElementById('submit-result');
+        box.hidden = false;
+        box.className = bad ? 'full bad' : 'full';
+        box.textContent = text;
+        return box;
+      };
+      var schema;
       try {
-        schemaObj = JSON.parse(document.getElementById('tool-schema').value);
+        schema = JSON.parse(val('tool-schema'));
       } catch (err) {
-        resBox.style.display = 'block';
-        resBox.style.background = 'rgba(239, 68, 68, 0.14)';
-        resBox.style.border = '1px solid rgba(239, 68, 68, 0.4)';
-        resBox.style.color = '#FCA5A5';
-        resBox.textContent = 'Invalid JSON Schema syntax. Please check your JSON formatting.';
-        btn.disabled = false;
-        btn.textContent = 'Register Tool in Vector Index';
+        show("The schema isn't valid JSON. Check for a missing comma or bracket.", true);
         return;
       }
-
       var payload = {
-        name: document.getElementById('tool-name').value.trim(),
-        description: document.getElementById('tool-desc').value.trim(),
-        connectionType: document.getElementById('tool-conn').value,
-        endpointUrl: document.getElementById('tool-endpoint').value.trim() || undefined,
-        developerAddress: document.getElementById('tool-wallet').value.trim(),
-        pricingModel: document.getElementById('tool-pricing').value,
-        costPerCall: Number(document.getElementById('tool-cost').value || 0),
-        schema: schemaObj
+        name: val('tool-name'),
+        description: val('tool-desc'),
+        connectionType: val('tool-conn'),
+        endpointUrl: val('tool-endpoint') || undefined,
+        developerAddress: val('tool-wallet'),
+        pricingModel: val('tool-pricing'),
+        costPerCall: Number(val('tool-cost') || 0),
+        schema: schema
       };
-
-      if (window.trackAipagesEvent) {
-        window.trackAipagesEvent('tool_submission_started', { tool_name: payload.name });
-      }
-
+      if (window.trackAipagesEvent) window.trackAipagesEvent('tool_submission_started', { tool_name: payload.name });
+      btn.disabled = true;
+      btn.textContent = 'Sending...';
       try {
         var response = await fetch('/api/tools/submit', {
           method: 'POST',
@@ -808,30 +472,24 @@ ${renderGoogleAnalyticsHead()}
           body: JSON.stringify(payload)
         });
         var data = await response.json();
-        resBox.style.display = 'block';
         if (response.ok) {
-          if (window.trackAipagesEvent) {
-            window.trackAipagesEvent('tool_submitted', { tool_name: payload.name });
+          if (window.trackAipagesEvent) window.trackAipagesEvent('tool_submitted', { tool_name: payload.name });
+          if (data.status === 'pending') {
+            show(data.message);
+            return;
           }
-          resBox.style.background = 'rgba(16, 185, 129, 0.12)';
-          resBox.style.border = '1px solid rgba(16, 185, 129, 0.35)';
-          resBox.style.color = '#6EE7B7';
-          resBox.innerHTML = 'Tool indexed! Namespace: <code>' + data.namespace + '</code>. <a href="/tool/' + encodeURIComponent(data.namespace) + '" style="color: #FFD000; font-weight: 700; margin-left: 8px;">View Tool Page &rarr;</a>';
+          var link = document.createElement('a');
+          link.href = '/tool/' + encodeURIComponent(data.namespace);
+          link.textContent = 'See its page';
+          show('Got it. Your tool was sent in. ').append(link);
         } else {
-          resBox.style.background = 'rgba(239, 68, 68, 0.14)';
-          resBox.style.border = '1px solid rgba(239, 68, 68, 0.4)';
-          resBox.style.color = '#FCA5A5';
-          resBox.textContent = data.error || 'Submission failed.';
+          show(data.error || "That didn't go through. Please check the form.", true);
         }
       } catch (err) {
-        resBox.style.display = 'block';
-        resBox.style.background = 'rgba(239, 68, 68, 0.14)';
-        resBox.style.border = '1px solid rgba(239, 68, 68, 0.4)';
-        resBox.style.color = '#FCA5A5';
-        resBox.textContent = 'Network error submitting tool.';
+        show("We couldn't reach the server. Please try again.", true);
       } finally {
         btn.disabled = false;
-        btn.textContent = 'Register Tool in Vector Index';
+        btn.textContent = 'Submit tool';
       }
     }
   </script>

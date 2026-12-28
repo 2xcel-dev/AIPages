@@ -1,6 +1,6 @@
 # AIPages.tech — Brand Identity Guidelines
 
-Welcome to the official brand asset package for **AIPages.tech** ("Yellow Pages for AI Agents"). This guide outlines the core design specifications, terminal iconography, color codes, typography hierarchy, and clear space rules.
+Welcome to the official brand asset package for **AIPages.tech** ("A directory of tools for AI agents"). This guide outlines the core design specifications, terminal iconography, color codes, typography hierarchy, and clear space rules.
 
 ---
 
@@ -25,7 +25,7 @@ All vector assets are pure standalone SVGs:
 
 | Swatch | Color Name | HEX Code | RGB | Purpose |
 | :---: | :--- | :--- | :--- | :--- |
-| ![#FFD000](https://via.placeholder.com/15/FFD000/FFD000.png) | **Cyber Yellow** | `#FFD000` | `255, 208, 0` | **Prompt & Agent Cursor**: Yellow Pages heritage, active execution node |
+| ![#FFD000](https://via.placeholder.com/15/FFD000/FFD000.png) | **Cyber Yellow** | `#FFD000` | `255, 208, 0` | **Prompt & Agent Cursor**: Active execution node |
 | ![#090D16](https://via.placeholder.com/15/090D16/090D16.png) | **Deep Obsidian** | `#090D16` | `9, 13, 22` | **Terminal Chassis**: High-contrast developer-grade foundation |
 | ![#64748B](https://via.placeholder.com/15/64748B/64748B.png) | **Syntax Slate** | `#64748B` | `100, 116, 139` | **.tech Domain & Metadata**: Understated, code-inspired hierarchy |
 | ![#FFFFFF](https://via.placeholder.com/15/FFFFFF/FFFFFF.png) | **Pure Canvas** | `#FFFFFF` | `255, 255, 255` | Light mode surface & documentation |

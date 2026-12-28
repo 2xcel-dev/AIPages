@@ -3,7 +3,7 @@
 Draft mode is enabled (`draft_mode: true`). Copy and post manually when ready.
 
 - Live Base Mainnet block: `66111575`
-- Wallet USDC balance (`0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C`): `$0.10 USDC`
+- Wallet USDC balance (`0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b`): `$0.10 USDC`
 - Live analytics hits: `135` (`125` human, `10` agent)
 - Pull-based discovery manifests healthy: `YES (6/6)`
 
