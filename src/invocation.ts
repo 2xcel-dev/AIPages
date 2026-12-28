@@ -25,7 +25,7 @@
 import { Hono } from "hono";
 import type { Context } from "hono";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
-import { config } from "./config.js";
+import { CONTACT_EMAIL, config } from "./config.js";
 import { slidingWindow } from "./rate-limit.js";
 import type { Tool } from "./types.js";
 import type { ToolStore } from "./db.js";
@@ -445,8 +445,8 @@ async function sendPaymentRequired(
       category: tool.capabilities?.[0] || "tools",
       tags: tool.capabilities || [],
       owner_url: "https://aipages.tech",
-      owner_contact: "contact@aipages.tech",
-      contact: "contact@aipages.tech",
+      owner_contact: CONTACT_EMAIL,
+      contact: CONTACT_EMAIL,
     },
   };
 

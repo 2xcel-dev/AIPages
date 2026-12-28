@@ -179,6 +179,7 @@ export function renderToolCard(tool: Tool, baseUrl: string = "/", activeCapabili
     unchecked: ["card-unchecked", "badge-unchecked", "Unchecked"],
   }[health.reliability];
   const standing = toolStanding(tool);
+  const upgrading = isUpgrading(tool);
   const active = activeCapability?.toLowerCase().trim();
   const caps = (tool.capabilities ?? []).slice(0, 3).map((c) => {
     const selected = active === c.toLowerCase().trim() ? " card-cap-selected" : "";
@@ -186,8 +187,9 @@ export function renderToolCard(tool: Tool, baseUrl: string = "/", activeCapabili
   });
 
   return `
-    <article class="tool-card item ${status}" data-namespace="${ns}" data-job="${toolJob(tool) ?? ""}"${isFree(tool) ? " data-free" : ""}>
-      <h3 class="top"><a href="/tool/${ns}">${escapeHtml(toolTitle(tool))}<span class="sr-only"> (${escapeHtml(tool.name)})</span></a><span class="dots"></span><span>${isUpgrading(tool) ? "Upgrading" : standing === "not-ready" ? "Not ready" : priceLabel(tool)}</span></h3>
+    <article class="tool-card item ${status}${upgrading ? " upgrading" : ""}" data-namespace="${ns}" data-job="${toolJob(tool) ?? ""}"${isFree(tool) ? " data-free" : ""}>
+      <h3 class="top"><a href="/tool/${ns}">${escapeHtml(toolTitle(tool))}<span class="sr-only"> (${escapeHtml(tool.name)})</span></a>${upgrading ? "" : `<span class="dots"></span><span>${standing === "not-ready" ? "Not ready" : priceLabel(tool)}</span>`}</h3>${upgrading ? `
+      <p class="upgrade-band">Upgrading</p>` : ""}
       <p class="card-description">${escapeHtml(toolSummary(tool))}</p>
       <div class="card-caps-row"><span class="reliability-badge ${badge}" title="${escapeHtml(formatTimestamp(checked))}">${label}<span class="sr-only">. Freshness: ${escapeHtml(formatRelativeTime(checked))}</span></span>${caps.join("")}</div>${
         health.reliability === "failing" && health.failureReason

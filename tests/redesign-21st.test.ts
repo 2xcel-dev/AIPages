@@ -27,7 +27,7 @@ describe("UI/UX Pro Max & 21st.dev MCP Redesign Verification Suite", () => {
   it("never shows a tool that cannot run as payable", () => {
     const upgrading = CANONICAL_AUS_TOOLS.filter((t) => t.status === "inactive").length;
     const html = renderDirectoryPage(everyTool, everyTool.length, { baseUrl: "/tool" });
-    assert.equal(html.match(/<span>Upgrading<\/span>/g)?.length, upgrading);
+    assert.equal(html.match(/class="upgrade-band">Upgrading</g)?.length, upgrading);
 
     const off = everyTool.find((t) => t.namespace === "net.2xcel.aus.rugcheck")!;
     const page = renderToolPage(off);
@@ -42,6 +42,8 @@ describe("UI/UX Pro Max & 21st.dev MCP Redesign Verification Suite", () => {
       ["/how-it-works", "Words you'll see"],
       ["/connect", "@aipages/mcp"],
       ["/faq", 'id="wallets"'],
+      ["/faq", 'id="contact"'],
+      ["/", 'href="mailto:'],
     ]) {
       const res = await app.request(route);
       assert.equal(res.status, 200, route);

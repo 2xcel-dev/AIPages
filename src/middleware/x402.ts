@@ -15,7 +15,7 @@ import {
   type TypedDataDomain,
 } from "viem";
 import { base } from "viem/chains";
-import { config } from "../config.js";
+import { CONTACT_EMAIL, config } from "../config.js";
 import { DATA_DIR } from "../dataDir.js";
 
 export const USDC_CONTRACT_BASE = "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913" as const;
@@ -459,8 +459,8 @@ function returnPaymentChallenge(
       category: "tools",
       tags: ["x402", "base-usdc", "agent-tools", "micropayments"],
       owner_url: "https://aipages.tech",
-      owner_contact: "contact@aipages.tech",
-      contact: "contact@aipages.tech",
+      owner_contact: CONTACT_EMAIL,
+      contact: CONTACT_EMAIL,
     },
   };
 

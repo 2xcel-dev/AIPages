@@ -276,6 +276,8 @@ ${renderGoogleAnalyticsHead()}
     .cards-grid{column-gap:72px;columns:2 480px;margin-top:28px}
     .item{position:relative}
     .item .top{line-height:1.35}
+    .item.upgrading{overflow:hidden;border:2px solid var(--amber);border-radius:16px;padding:20px 24px;margin:0 0 20px}
+    .item .upgrade-band{max-width:none;margin:16px -40px;padding:7px 0;background:var(--amber);color:var(--ink);font-weight:800;font-size:20px;letter-spacing:.12em;text-transform:uppercase;text-align:center;transform:rotate(-1.5deg)}
     .item .top a::after{content:"";position:absolute;inset:0}
     .item .top>span:last-child{white-space:nowrap}
     .card-caps-row{position:relative;z-index:1;width:fit-content;max-width:100%;display:flex;flex-wrap:wrap;gap:2px 14px;margin-top:6px;font-size:14px;color:var(--muted)}

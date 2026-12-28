@@ -1,4 +1,5 @@
 /** Plain-language pages for people: how it works, connecting an AI app, and questions. */
+import { CONTACT_EMAIL } from "../config.js";
 import type { Tool } from "../types.js";
 import {
   SHARED_DESIGN_SYSTEM_CSS,
@@ -272,11 +273,12 @@ export function renderFaqPage(tools: Tool[]): string {
       page: "faq",
       questions: everyQuestion.map(({ q, a }) => ({ q, a: a.replace(/<[^>]+>/g, "") })),
       wallets: WALLETS.map(({ name, href }) => ({ name, url: href })),
+      contact: CONTACT_EMAIL,
     },
     body: `
     <h1>Questions?</h1>
     <p class="lead">This is new to most people, so here it is in plain words.</p>
-    <nav class="chips" aria-label="On this page"><a class="chip" href="#start">The basics</a><a class="chip" href="#pages">Using this site</a><a class="chip" href="#tools">What the tools do</a><a class="chip" href="#paying">Paying</a><a class="chip" href="#wallets">Agent wallets</a><a class="chip" href="#builders">For developers</a></nav>
+    <nav class="chips" aria-label="On this page"><a class="chip" href="#start">The basics</a><a class="chip" href="#pages">Using this site</a><a class="chip" href="#tools">What the tools do</a><a class="chip" href="#paying">Paying</a><a class="chip" href="#wallets">Agent wallets</a><a class="chip" href="#builders">For developers</a><a class="chip" href="#contact">Contact us</a></nav>
     <h2 class="sub" id="start">The basics</h2>
     ${renderQuestions(START)}
     <h2 class="sub" id="pages">Using this site</h2>
@@ -304,6 +306,10 @@ export function renderFaqPage(tools: Tool[]): string {
     </div>
     <p style="color:var(--muted);max-width:70ch">These wallets are made by other companies, and we aren't paid to mention them. Where they work and what they charge can change, so check their site first.</p>
     <h2 class="sub" id="builders">For developers</h2>
-    ${renderQuestions(BUILDERS)}`,
+    ${renderQuestions(BUILDERS)}
+    <h2 class="sub" id="contact">Contact us</h2>
+    <p class="lead">Didn't find your answer? Email us at <a class="textlink" href="mailto:${CONTACT_EMAIL}">${CONTACT_EMAIL}</a>.</p>
+    <p style="color:var(--muted);max-width:70ch;margin-bottom:24px">If it's about a payment, include the tool's name and the transaction ID. Never send us a private key or recovery phrase.</p>
+    <a class="btn" href="mailto:${CONTACT_EMAIL}">Email us</a>`,
   });
 }

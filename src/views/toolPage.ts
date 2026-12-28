@@ -1,3 +1,4 @@
+import { CONTACT_EMAIL } from "../config.js";
 import { type Tool, deriveReliability } from "../types.js";
 import { isHidden, type ToolStore } from "../db.js";
 import { TOOL_RESPONSE_SCHEMA } from "../middleware/x402.js";
@@ -746,7 +747,7 @@ export function renderToolPage(tool: Tool, relatedTools: Tool[] = []): string {
         category: tool.capabilities?.[0] || "tools",
         tags: tool.capabilities || [],
         owner_url: "https://aipages.tech",
-        owner_contact: "contact@aipages.tech",
+        owner_contact: CONTACT_EMAIL,
       },
     },
   };

@@ -4,6 +4,9 @@
  */
 import "dotenv/config";
 
+/** The one address we publish. It must be a mailbox someone reads. */
+export const CONTACT_EMAIL = "contact@2xcel.net";
+
 function required(key: string): string {
   const val = process.env[key];
   if (!val) throw new Error(`Missing required env var: ${key}`);

@@ -1,6 +1,6 @@
 import { deriveReliability, type Tool } from "../types.js";
 import { generateSamplePayload, generateRequestExample } from "./toolPage.js";
-import { config } from "../config.js";
+import { CONTACT_EMAIL, config } from "../config.js";
 import { EXPECTED_RECIPIENT, TOOL_RESPONSE_SCHEMA, USDC_CONTRACT_BASE } from "../middleware/x402.js";
 import { CANONICAL_AUS_TOOLS } from "../data/ausTools.js";
 
@@ -460,8 +460,8 @@ export function generateX402Manifest(
       "Machine-native discovery registry, 3072-dim vector search index, and Base Mainnet x402 execution gateway for autonomous AI agent tools.",
     homepage: base,
     owner_url: base,
-    owner_contact: "contact@aipages.tech",
-    contact: "contact@aipages.tech",
+    owner_contact: CONTACT_EMAIL,
+    contact: CONTACT_EMAIL,
     mcp_remote_url: `${base}/mcp.json`,
     mcp_server_json_url: `${base}/server.json`,
     mcp_server_name: "io.github.2xcel-dev/aipages-mcp-gateway",
@@ -525,7 +525,7 @@ export function generateAgentCardManifest(
     provider: {
       name: "2XCEL",
       url: "https://2xcel.net",
-      contact: "ops@2xcel.net",
+      contact: CONTACT_EMAIL,
     },
     supportedInterfaces: [
       {
@@ -1077,7 +1077,7 @@ export function generateAiPluginManifest(
       is_user_authenticated: false,
     },
     logo_url: `${base}/assets/aipages-banner.svg`,
-    contact_email: "support@aipages.tech",
+    contact_email: CONTACT_EMAIL,
     legal_info_url: `${base}/terms`,
   };
 }
