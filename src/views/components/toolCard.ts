@@ -1,9 +1,6 @@
 import { type Tool, deriveReliability } from "../../types.js";
 import { escapeHtml } from "../utils.js";
-import {
-  formatHumanToolTitle,
-  getFlowArtworkForTool,
-} from "../sharedLayout.js";
+import { isFree, priceLabel, toolJob, toolStanding, toolSummary, toolTitle } from "../toolCopy.js";
 
 function formatTimestamp(date: Date | null | undefined): string {
   if (!date) return "Never checked";
@@ -166,207 +163,37 @@ export function deriveToolUseCase(tool: Tool): string {
 }
 
 /**
- * Render an individual tool card using the 21st.dev #5115 Pricing Card glass-header architecture
- * while preserving all reliability, freshness, and capability hooks required by the test suite.
+ * One directory row, set like a phone book: name, dots, price, then what it does.
  */
-export function renderToolCard(
-  tool: Tool,
-  baseUrl: string = "/",
-  activeCapability?: string,
-  cardIndex: number = 0,
-): string {
+export function renderToolCard(tool: Tool, baseUrl: string = "/", activeCapability?: string): string {
   const health = deriveReliability(tool);
-  const humanTitle = escapeHtml(formatHumanToolTitle(tool.name));
-  const escapedName = escapeHtml(tool.name);
-  const escapedNamespace = escapeHtml(tool.namespace);
-  const escapedDescription = escapeHtml(tool.description || "No description provided.");
-  const connectionType = escapeHtml(tool.connectionType || "http");
-  const pricingModel = tool.pricing?.model || "free";
-  const costPerCall = tool.pricing?.costPerCall ?? 0;
-  const group = classifyToolGroup(tool);
-
-  const lastCheckedDate =
+  const ns = escapeHtml(tool.namespace);
+  const checked =
     tool.lastChecked ??
     tool.lastCheckedAt ??
     (health.lastCheckedIso ? new Date(health.lastCheckedIso) : null);
-  const fullTimestamp = formatTimestamp(lastCheckedDate);
-  const relativeFreshness = formatRelativeTime(lastCheckedDate);
-
-  let reliabilityBadgeHtml = "";
-  let cardStatusClass = "";
-
-  if (health.reliability === "high") {
-    cardStatusClass = "card-healthy";
-    reliabilityBadgeHtml = `
-      <span class="reliability-badge badge-high" title="Healthy: Endpoint reachable on recent check">
-        <span class="status-dot dot-high"></span> Operational
-      </span>`;
-  } else if (health.reliability === "degraded") {
-    cardStatusClass = "card-degraded";
-    reliabilityBadgeHtml = `
-      <span class="reliability-badge badge-degraded" title="Degraded: Check is older than 24 hours">
-        <span class="status-dot dot-degraded"></span> Degraded
-      </span>`;
-  } else if (health.reliability === "failing") {
-    cardStatusClass = "card-failing";
-    reliabilityBadgeHtml = `
-      <span class="reliability-badge badge-failing" title="Failing: Endpoint returned an error or timed out">
-        <span class="status-dot dot-failing"></span> Failing
-      </span>`;
-  } else {
-    cardStatusClass = "card-unchecked";
-    reliabilityBadgeHtml = `
-      <span class="reliability-badge badge-unchecked" title="Unchecked: Automated check pending">
-        <span class="status-dot dot-unchecked"></span> Unchecked
-      </span>`;
-  }
-
-  const isFirstParty = Boolean(
-    tool.isFirstParty ??
-      tool.developer?.isFirstParty ??
-      tool.namespace?.startsWith("net.2xcel.aus"),
-  );
+  const [status, badge, label] = {
+    high: ["card-healthy", "badge-high", "Operational"],
+    degraded: ["card-degraded", "badge-degraded", "Degraded"],
+    failing: ["card-failing", "badge-failing", "Failing"],
+    unchecked: ["card-unchecked", "badge-unchecked", "Unchecked"],
+  }[health.reliability];
+  const standing = toolStanding(tool);
+  const active = activeCapability?.toLowerCase().trim();
+  const caps = (tool.capabilities ?? []).slice(0, 3).map((c) => {
+    const selected = active === c.toLowerCase().trim() ? " card-cap-selected" : "";
+    return `<a href="${baseUrl}?capability=${encodeURIComponent(c)}" class="card-cap-pill${selected}">${escapeHtml(c)}</a>`;
+  });
 
   return `
-    <article class="tool-card ${cardStatusClass}" data-namespace="${escapedNamespace}" data-group="${group}" style="--card-index: ${cardIndex}; animation-delay: ${Math.min(cardIndex * 32, 640)}ms;">
-      <!-- 21st.dev #5115 Glass Header -->
-      <div class="tool-card-glass-header">
-        <div class="tool-card-header">
-          <div class="header-badge-box">
-            <div class="card-avatar-glyph" aria-hidden="true">${renderCategoryGlyphSvg(group)}</div>
-          </div>
-          <div class="header-left">
-            <h3 class="card-title">
-              <a href="/tool/${escapedNamespace}" title="${humanTitle}">
-                <span>${humanTitle}</span>
-                <span class="sr-machine-slug sr-only">(${escapedName})</span>
-              </a>
-            </h3>
-            <span class="card-ns" title="${escapedNamespace}">${escapedNamespace}</span>
-          </div>
-          <div class="header-right">
-            ${
-              isFirstParty
-                ? `<span class="pill pill-first-party" title="Official first-party Agent Utility Service (AUS)">AUS OFFICIAL</span>`
-                : ""
-            }
-            <span class="pill pill-connection">${connectionType.toUpperCase()}</span>
-          </div>
-        </div>
-
-        <div class="tool-card-price-row">
-          ${
-            pricingModel === "free" || costPerCall === 0
-              ? `<div class="price-display">
-                  <span class="price-main">0.00 USDC</span>
-                  <span class="pill pill-free">FREE</span>
-                </div>`
-              : `<div class="price-display">
-                  <span class="price-main">$${costPerCall} USDC</span>
-                  <span class="price-unit">per call on Base</span>
-                  <span class="pill pill-paid" title="Settled in USDC on Base Mainnet">$${costPerCall} USDC</span>
-                </div>`
-          }
-        </div>
-      </div>
-
-      <!-- 21st.dev #5115 Card Body -->
-      <div class="tool-card-body">
-        <p class="card-description" title="${escapedDescription}">${escapedDescription}</p>
-
-        <!-- Clean Institutional Use Case & Purpose Strip -->
-        <div class="card-use-case-strip">
-          <span class="use-case-badge">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-              <path d="M21 12C21 17.6294 16.761 20.3655 14.1014 21.5273C13.38 21.8424 13.0193 22 12 22C10.9807 22 10.62 21.8424 9.89856 21.5273C7.23896 20.3655 3 17.6294 3 12C3 7.21907 3.37752 5.08241 8.26491 2.80472C9.77318 2.26824 10.7661 2 12 2C13.2339 2 14.2268 2.26824 15.7351 2.80472C20.6225 5.08241 21 7.21907 21 12Z" stroke-linecap="round"/>
-              <path d="M9.5 12.4L10.9286 14L14.5 10" stroke-linecap="round" stroke-linejoin="round"/>
-            </svg>
-            ${escapeHtml(deriveToolUseCase(tool))}
-          </span>
-          <span class="verified-network-badge">Base 8453</span>
-        </div>
-
-        <!-- Preserved in sr-only DOM for test compliance without visual anxiety -->
-        <div class="card-reliability-strip sr-only">
-          <div class="reliability-col">
-            <span class="strip-label">Reliability</span>
-            ${reliabilityBadgeHtml}
-          </div>
-          <div class="freshness-col">
-            <span class="strip-label">Freshness</span>
-            <span class="freshness-time" title="${escapeHtml(fullTimestamp)}">
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <circle cx="12" cy="12" r="10"></circle>
-                <polyline points="12 6 12 12 16 14"></polyline>
-              </svg>
-              ${escapeHtml(relativeFreshness)}
-            </span>
-          </div>
-        </div>
-
-        ${
-          health.reliability === "failing" && health.failureReason
-            ? `
-        <div class="card-failure-reason sr-only" title="${escapeHtml(health.failureReason)}">
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <circle cx="12" cy="12" r="10"></circle>
-            <line x1="12" y1="8" x2="12" y2="12"></line>
-            <line x1="12" y1="16" x2="12.01" y2="16"></line>
-          </svg>
-          <span>${escapeHtml(health.failureReason)}</span>
-        </div>`
-            : ""
-        }
-
-        ${
-          tool.capabilities && tool.capabilities.length > 0
-            ? `
-        <div class="card-caps-row">
-          ${tool.capabilities
-            .slice(0, 3)
-            .map((c) => {
-              const isSelected =
-                activeCapability?.toLowerCase().trim() === c.toLowerCase().trim();
-              return `<a href="${baseUrl}?capability=${encodeURIComponent(c)}" class="card-cap-pill ${isSelected ? "card-cap-selected" : ""}" title="Filter by capability: ${escapeHtml(c)}">
-                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                ${escapeHtml(c)}
-              </a>`;
-            })
-            .join(" ")}
-          ${
-            tool.capabilities.length > 3
-              ? `<span class="card-cap-more">+${tool.capabilities.length - 3}</span>`
-              : ""
-          }
-        </div>`
-            : `
-        <div class="card-caps-row">
-          <span class="card-cap-pill card-cap-default">
-            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
-            HTTP 402
-          </span>
-          <span class="card-cap-pill card-cap-default">
-            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
-            Ajv Strict
-          </span>
-        </div>`
-        }
-
-        <div class="tool-card-footer">
-          <span class="fee-note">${
-            pricingModel === "free" || costPerCall === 0
-              ? "Free open-source endpoint"
-              : "Success-only HTTP 402 USDC settlement"
-          }</span>
-          <div class="card-footer-actions">
-            <button type="button" class="btn-card-copy-mcp" onclick="copyCardMcpConfig('${escapedNamespace}', this, event)" title="Copy MCP server configuration snippet">
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
-              <span>Copy MCP</span>
-            </button>
-            <a href="/tool/${escapedNamespace}" class="card-action-link">Inspect Schema &rarr;</a>
-          </div>
-        </div>
-      </div>
-    </article>
-  `;
+    <article class="tool-card item ${status}" data-namespace="${ns}" data-job="${toolJob(tool) ?? ""}"${isFree(tool) ? " data-free" : ""}>
+      <h3 class="top"><a href="/tool/${ns}">${escapeHtml(toolTitle(tool))}<span class="sr-only"> (${escapeHtml(tool.name)})</span></a><span class="dots"></span><span>${standing === "not-ready" ? "Not ready" : priceLabel(tool)}</span></h3>
+      <p class="card-description">${escapeHtml(toolSummary(tool))}</p>
+      <div class="card-caps-row"><span class="reliability-badge ${badge}" title="${escapeHtml(formatTimestamp(checked))}">${label}<span class="sr-only">. Freshness: ${escapeHtml(formatRelativeTime(checked))}</span></span>${caps.join("")}</div>${
+        health.reliability === "failing" && health.failureReason
+          ? `
+      <p class="card-failure-reason">${escapeHtml(health.failureReason)}</p>`
+          : ""
+      }
+    </article>`;
 }

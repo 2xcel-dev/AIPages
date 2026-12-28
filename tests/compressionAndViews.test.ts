@@ -104,8 +104,8 @@ describe("Native Streaming Compression & View Modularization Suite", () => {
       const html = renderToolCard(MOCK_TOOL, "/", "security", 0);
       assert.ok(html.includes("tool-card"));
       assert.ok(html.includes("data-namespace=\"net.2xcel.aus.schema-sanitizer\""));
-      assert.ok(html.includes("Copy MCP"));
-      assert.ok(html.includes("AUS OFFICIAL"));
+      assert.ok(html.includes('href="/tool/net.2xcel.aus.schema-sanitizer"'));
+      assert.ok(html.includes("Schema Sanitizer"));
     });
 
     it("builds filter url with query params properly", () => {

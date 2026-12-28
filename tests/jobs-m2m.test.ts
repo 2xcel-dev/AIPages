@@ -98,34 +98,27 @@ describe("Phase 3: Autonomous M2M Work Protocol & Worker Engine", () => {
       assert.equal(body.status, "error");
     });
 
-    it("POST /api/jobs enforces x402 payment requirements in non-playground mode", async () => {
-      const originalEnv = process.env.NODE_ENV;
+    it("never asks for or accepts bounty money while payouts are off", async () => {
       process.env.NODE_ENV = "production";
       try {
-        const res = await app.request("/api/jobs", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            title: "Normalize Unstructured Contact Records",
-            task: "Parse contact details and return canonical structure",
-            capabilities: ["data-normalization"],
-            requester: testRequester,
-            bountyUsdc: 2.50,
-            acceptanceCriteria: {
-              type: "keys",
-              requiredKeys: ["fullName", "email", "phone"],
-            },
-          }),
-        });
-
-        assert.equal(res.status, 402, "Expected 402 Payment Required when payment header missing");
-        const body = await res.json();
-        assert.equal(body.status, "payment_required");
-        assert.ok(body.x402);
-        assert.equal(body.x402.token, "USDC");
-        assert.equal(body.x402.amountUsdc, 2.50);
+        for (const headers of [{}, { "x-payment": "anything" }, { "x-payment-receipt": `0x${"ab".repeat(32)}` }]) {
+          const res = await app.request("/api/jobs", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", ...headers } as Record<string, string>,
+            body: JSON.stringify({
+              title: "Normalize contact records",
+              task: "Return tidy contact details",
+              capabilities: ["data-normalization"],
+              requester: testRequester,
+              bountyUsdc: 2.5,
+              acceptanceCriteria: { type: "keys", requiredKeys: ["email"] },
+            }),
+          });
+          assert.equal(res.status, 503);
+          assert.ok(!(await res.text()).includes("0x"), "Must not show a wallet to pay");
+        }
       } finally {
-        process.env.NODE_ENV = originalEnv;
+        process.env.NODE_ENV = "test";
       }
     });
 

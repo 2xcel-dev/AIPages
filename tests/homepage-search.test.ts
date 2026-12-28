@@ -56,11 +56,12 @@ describe("Homepage Directory Keyword Search & Content Negotiation", () => {
       assert.ok(res.headers.get("content-type")?.includes("text/html"));
       const body = await res.text();
 
-      assert.ok(body.includes('action="/"'), "Search form should submit to /");
+      assert.ok(body.includes('action="/tool"'), "Search form should open the directory");
       assert.ok(body.includes('name="q"'), "Search form should have input name q");
       assert.ok(body.includes("schema-sanitizer"), "Should render seeded AUS tools");
       assert.ok(body.includes("financial-audit"), "Should render seeded AUS tools");
-      assert.ok(body.includes("reliability="), "Should include reliability filter links");
+      const list = await (await app.request("/tools", { headers: { Accept: "text/html" } })).text();
+      assert.ok(list.includes("reliability="), "Directory should include reliability filter links");
     });
 
     it("matches tools by name and preserves entered query in search input value and URL", async () => {

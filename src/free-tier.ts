@@ -1,8 +1,9 @@
 import fs from "node:fs";
 import path from "node:path";
+import { DATA_DIR } from "./dataDir.js";
 
 const FREE_TIER_LIMIT = 25;
-const STORAGE_FILE = path.join(process.cwd(), ".data", "free_tier_usage.json");
+const STORAGE_FILE = path.join(DATA_DIR, "free_tier_usage.json");
 
 export interface FreeTierResult {
   allowed: boolean;

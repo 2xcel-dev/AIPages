@@ -122,7 +122,7 @@ describe("Directory Cards - Reliability & Freshness", () => {
       assert.ok(html.includes("Freshness"), "Should include Freshness label");
       assert.ok(html.includes("2h ago"), "Should render relative freshness timestamp");
       assert.ok(html.includes("/tool/net.2xcel.card.healthy"), "Should link to tool detail page");
-      assert.ok(html.includes("$0.1 USDC"), "Should display pricing badge");
+      assert.ok(html.includes("$0.10"), "Should display pricing badge");
     });
 
     it("renders failing reliability badge and concise failure reason snippet for failing tools", () => {
@@ -156,9 +156,9 @@ describe("Directory Cards - Reliability & Freshness", () => {
 
   describe("Directory Page Component (renderDirectoryPage)", () => {
     it("renders complete directory layout with filter chips and search form", () => {
-      const html = renderDirectoryPage(allTools, allTools.length, { reliability: "all" });
+      const html = renderDirectoryPage(allTools, allTools.length, { reliability: "all", baseUrl: "/tool" });
 
-      assert.ok(html.includes("AI Agent Tool Directory"));
+      assert.ok(html.includes("<h1>Directory</h1>"));
       assert.ok(html.includes('class="cards-grid"'));
       assert.ok(html.includes('name="q"'));
       assert.ok(html.includes("Operational"));
@@ -183,7 +183,7 @@ describe("Directory Cards - Reliability & Freshness", () => {
       assert.ok(res.headers.get("content-type")?.includes("text/html"));
 
       const body = await res.text();
-      assert.ok(body.includes("AI Agent Tool Directory"));
+      assert.ok(body.includes("<h1>Directory</h1>"));
       assert.ok(body.includes("net.2xcel.card.healthy"));
       assert.ok(body.includes("net.2xcel.card.failing"));
     });

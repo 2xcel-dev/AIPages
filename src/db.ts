@@ -62,6 +62,8 @@ export interface ToolListFilter {
 export interface ToolStore {
   /** Insert or upsert a tool by namespace (unique key). */
   upsert(tool: Tool): Promise<void>;
+  /** Save a tool only if its namespace is free. Returns false, changing nothing, when it is taken. */
+  insertIfNew(tool: Tool): Promise<boolean>;
   /** Bulk upsert. */
   upsertMany(tools: Tool[]): Promise<number>;
   /** Get total document count (optionally filtered). */
@@ -70,7 +72,7 @@ export interface ToolStore {
   search(queryEmbedding: number[], limit: number): Promise<SearchResult[]>;
   /** Get a single tool by namespace (full document). */
   getByNamespace(namespace: string): Promise<Tool | null>;
-  /** List tools, optionally filtering by endpoint, status, connectionType, etc. */
+  /** List tools, optionally filtering by endpoint, status, connectionType, etc. Held and rejected tools appear only when asked for by status. */
   list(filter?: ToolListFilter): Promise<Tool[]>;
   /** Update health check status and diagnostic failure metadata. */
   updateHealth(namespace: string, update: HealthUpdate): Promise<void>;
@@ -82,6 +84,13 @@ export interface ToolStore {
   ping(): Promise<boolean>;
   /** Close connections. */
   close(): Promise<void>;
+}
+
+/** Held for review or turned down: never shown to the public. */
+export const HIDDEN_STATUSES = ["pending", "rejected"];
+
+export function isHidden(tool: { status?: string }): boolean {
+  return HIDDEN_STATUSES.includes(tool.status ?? "");
 }
 
 function escapeMongoRegex(raw: string): string {
@@ -135,6 +144,17 @@ export class MongoToolStore implements ToolStore {
     );
   }
 
+  async insertIfNew(tool: Tool): Promise<boolean> {
+    const { _id, ...fields } = tool as any;
+    try {
+      await this.collection.insertOne({ ...fields, createdAt: new Date() }, { ignoreUndefined: true });
+      return true;
+    } catch (err: any) {
+      if (err?.code === 11000) return false;
+      throw err;
+    }
+  }
+
   getClient(): MongoClient {
     return this.client;
   }
@@ -148,9 +168,7 @@ export class MongoToolStore implements ToolStore {
     if (filter?.hasEndpoint) {
       query.endpointUrl = { $exists: true, $nin: [null, ""] };
     }
-    if (filter?.status) {
-      query.status = filter.status;
-    }
+    query.status = filter?.status ?? { $nin: HIDDEN_STATUSES };
     if (filter?.connectionType) {
       query.connectionType = filter.connectionType;
     }
@@ -282,9 +300,11 @@ export class MongoToolStore implements ToolStore {
           path: "embedding",
           queryVector: queryEmbedding,
           numCandidates: Math.min(limit * 10, 200),
-          limit,
+          limit: Math.min(limit * 10, 200),
         },
       },
+      { $match: { status: { $nin: HIDDEN_STATUSES } } },
+      { $limit: limit },
       {
         $project: {
           namespace: 1,
@@ -394,6 +414,12 @@ export class InMemoryToolStore implements ToolStore {
     }
   }
 
+  async insertIfNew(tool: Tool): Promise<boolean> {
+    if (this.tools.has(tool.namespace)) return false;
+    await this.upsert(tool);
+    return true;
+  }
+
   async upsertMany(tools: Tool[]): Promise<number> {
     for (const tool of tools) {
       await this.upsert(tool);
@@ -412,7 +438,7 @@ export class InMemoryToolStore implements ToolStore {
   async search(queryEmbedding: number[], limit: number): Promise<SearchResult[]> {
     const all: Array<{ tool: Tool; score: number }> = [];
     for (const tool of this.tools.values()) {
-      if (!tool.embedding) continue;
+      if (!tool.embedding || isHidden(tool)) continue;
       const score = cosineSimilarity(queryEmbedding, tool.embedding);
       all.push({ tool, score });
     }
@@ -431,9 +457,7 @@ export class InMemoryToolStore implements ToolStore {
         (t) => typeof t.endpointUrl === "string" && t.endpointUrl.trim().length > 0,
       );
     }
-    if (filter?.status) {
-      result = result.filter((t) => t.status === filter.status);
-    }
+    result = result.filter((t) => (filter?.status ? t.status === filter.status : !isHidden(t)));
     if (filter?.connectionType) {
       result = result.filter((t) => t.connectionType === filter.connectionType);
     }

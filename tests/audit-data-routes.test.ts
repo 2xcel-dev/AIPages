@@ -293,7 +293,7 @@ describe("Audit Suite 2: Data Layer, Routes, Jobs, and Tickets", () => {
     });
 
     it("recovers gracefully when .data/jobs.json contains JSON null", () => {
-      const jobsPath = path.resolve(process.cwd(), ".data", "jobs.json");
+      const jobsPath = path.join(process.env.AIPAGES_DATA_DIR!, "jobs.json");
       fs.mkdirSync(path.dirname(jobsPath), { recursive: true });
       fs.writeFileSync(jobsPath, "null", "utf-8");
       try {

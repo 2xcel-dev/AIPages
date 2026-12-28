@@ -5,7 +5,7 @@
  * - GET  /api/jobs          - List available jobs and bounties (filtered by capability, status, minBounty)
  * - GET  /api/jobs/stream   - Real-time Server-Sent Events (SSE) stream for worker nodes
  * - GET  /api/jobs/:id      - Get single job record and acceptance criteria
- * - POST /api/jobs          - Post a new job/bounty with x402 escrow or sandbox verification
+ * - POST /api/jobs          - Post a sample job (paid jobs are not open yet)
  * - POST /api/jobs/:id/claim    - Atomically claim/lease a job (30-600s lease window)
  * - POST /api/jobs/:id/complete - Submit worker output with two-phase verification before payout release
  * - POST /api/jobs/:id/cancel   - Cancel an open job before it is leased
@@ -250,26 +250,11 @@ router.post("/", async (c) => {
     );
   }
 
-  // Verification Gate: x402 Payment Settlement or Playground Sandbox
-  const isPlayground = c.req.header("x-playground-test") === "true";
-  const isTestEnv = process.env.NODE_ENV === "test";
-  const paymentHeader = c.req.header("x-payment") || c.req.header("x-payment-receipt");
-
-  if (!isPlayground && !isTestEnv && !paymentHeader) {
+  // Nothing pays workers yet, so never ask for or accept bounty money. Only unpaid samples can be posted.
+  if (c.req.header("x-playground-test") !== "true" && process.env.NODE_ENV !== "test") {
     return c.json(
-      {
-        status: "payment_required",
-        error: "USDC escrow payment receipt or voucher required to post funded bounty on Base Mainnet",
-        x402: {
-          chain: "base",
-          chainId: 8453,
-          token: "USDC",
-          contract: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
-          escrowRecipient: "0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C",
-          amountUsdc: bountyUsdc,
-        },
-      },
-      402
+      { status: "error", error: "jobs_not_open", message: "Paid jobs are not open yet. Please do not send any payment." },
+      503
     );
   }
 

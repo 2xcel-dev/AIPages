@@ -91,6 +91,22 @@ export async function alertOnFailure(
   }
 }
 
+/** Tells the owner that the tool inspector held a submitted listing. */
+export async function alertListingHeld(namespace: string, reasons: string[]): Promise<void> {
+  await sendTelegramMessage(
+    `AIPages held a submitted tool\n\n${namespace}\n${reasons.map((r) => `- ${r}`).join("\n")}\n\nIt is hidden until you review it.`,
+  );
+}
+
+/** Tells the owner which tools worked at the last check and do not work now. */
+export async function alertToolsDown(tools: { namespace: string; failureReason?: string | null }[]): Promise<void> {
+  await sendTelegramMessage(
+    `AIPages: ${tools.length} tool${tools.length === 1 ? "" : "s"} stopped working\n\n${tools
+      .map((t) => `- ${t.namespace}: ${t.failureReason ?? "no reason recorded"}`)
+      .join("\n")}`,
+  );
+}
+
 /**
  * Health check alert: fires when the service health endpoint reports
  * a degraded state.

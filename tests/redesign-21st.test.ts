@@ -4,58 +4,53 @@ import fs from "node:fs";
 import path from "node:path";
 import { app } from "../src/index.js";
 import { renderDirectoryPage } from "../src/views/directoryPage.js";
+import { renderToolPage } from "../src/views/toolPage.js";
 import { CANONICAL_AUS_TOOLS } from "../src/data/ausTools.js";
 import { DISCOVERED_GEMINI_TOOLS } from "../src/data/discoveredTools.js";
 import type { Tool } from "../src/types.js";
 
 describe("UI/UX Pro Max & 21st.dev MCP Redesign Verification Suite", () => {
-  it("renders all 7 21st.dev MCP component sections and Google Flow artworks in renderDirectoryPage", () => {
-    const sampleTools = [
-      ...(CANONICAL_AUS_TOOLS as unknown as Tool[]),
-      ...(DISCOVERED_GEMINI_TOOLS as unknown as Tool[]),
-    ];
-    const html = renderDirectoryPage(sampleTools, sampleTools.length, {
-      baseUrl: "/",
-    });
+  const everyTool = [
+    ...(CANONICAL_AUS_TOOLS as unknown as Tool[]),
+    ...(DISCOVERED_GEMINI_TOOLS as unknown as Tool[]),
+  ];
 
-    // 1. #8948 SaaS Hero + USDC settlement
-    assert.ok(html.includes("The API Marketplace <span>Built for AI Agents</span>"), "Missing SaaS Hero headline");
-    assert.ok(html.includes("instant USDC micro-payments on Base Mainnet"), "Missing USDC subheadline");
+  it("renders the home page: search, card drawer, payment steps, listing, questions, agent data", () => {
+    const html = renderDirectoryPage(everyTool, everyTool.length, { baseUrl: "/" });
+    assert.ok(html.includes("If the tool fails, your agent doesn't pay."));
+    assert.ok(html.includes('id="drawer"'));
+    assert.ok(html.includes('class="faq"'));
+    assert.ok(html.includes('id="page-json"'));
+    assert.ok(html.includes('id="aipages-agent-manifest"'));
+  });
 
-    // 2. #29870 Stats Section
-    assert.ok(html.includes("class=\"stats-block-grid\""), "Missing 21st.dev #29870 stats grid");
-    assert.ok(html.includes("0.00 USDC"), "Missing 0.00 USDC metric");
+  it("never shows a tool that cannot run as payable", () => {
+    const working = CANONICAL_AUS_TOOLS.filter((t) => t.status !== "inactive").length;
+    const html = renderDirectoryPage(everyTool, everyTool.length, { baseUrl: "/tool" });
+    assert.equal(html.match(/<span>Not ready<\/span>/g)?.length, everyTool.length - working);
 
-    // 3. #10025 Elegant Split-Panel Carousel with 7 Google Flow slides
-    assert.ok(html.includes("id=\"flow-showcase\""), "Missing 21st.dev #10025 carousel showcase");
-    assert.ok(html.includes("/assets/flow/flow-01-hero-marketplace.jpg"), "Missing Flow slide 1");
-    assert.ok(html.includes("/assets/flow/flow-07-scale-workflows.jpg"), "Missing Flow slide 7");
-    assert.ok(html.includes("object-fit: contain;"), "Carousel image sizing must use contain to prevent cutting off top/bottom");
-    assert.ok(html.includes("startFlowAutoPlay();"), "Missing auto-rotation loop for Google Flow carousel");
+    const off = everyTool.find((t) => t.namespace === "net.2xcel.aus.sandbox-runner")!;
+    const page = renderToolPage(off);
+    assert.ok(page.includes("can't be used or paid for yet"));
+    assert.ok(!page.includes('id="test-console"'));
+    assert.ok(!page.includes("claude mcp add aipages -- npx"), "No install steps for a tool that is off");
+    assert.ok(!page.includes('id="x402-specification"'), "No payment terms for a tool that is off");
+  });
 
-    // 3b. 3D Tumble Rolodex Tool Deck Showcase
-    assert.ok(html.includes("id=\"rolodex-showcase\""), "Missing 3D Tumble Rolodex showcase section");
-    assert.ok(html.includes("id=\"td-container\""), "Missing 3D Tumble Deck container");
-    assert.ok(html.includes("Autonomous Tool Rolodex"), "Missing Rolodex heading");
-    assert.ok(html.includes("initTumbleRolodex"), "Missing Rolodex client engine script");
-
-    // 4. Category Tabs + #5115 Pricing Cards
-    assert.ok(html.includes("class=\"category-tabs-bar\""), "Missing 4-tab category switcher");
-    assert.ok(html.includes("Core AUS Utilities"), "Missing Core AUS Utilities tab");
-    assert.ok(html.includes("AUS Mesh, Ledger &amp; Motion"), "Missing Extended AUS tab");
-    assert.ok(html.includes("Open Agent Frameworks"), "Missing Open Agent Frameworks tab");
-
-    // 5. #9309 Split Feature Showcase
-    assert.ok(html.includes("id=\"protocol\" class=\"showcase-section\""), "Missing 21st.dev #9309 feature showcase section");
-    assert.ok(html.includes("Agent JSON Feed"), "Missing showcase tab");
-
-    // 6. #31986 FAQ Accordion Section
-    assert.ok(html.includes("class=\"faq-section\""), "Missing 21st.dev #31986 FAQ section");
-    assert.ok(html.includes("Frequently Asked Questions"), "Missing FAQ heading");
-
-    // 7. #7264 Minimal Footer + Embedded Agent JSON
-    assert.ok(html.includes("class=\"minimal-footer-frame\""), "Missing 21st.dev #7264 minimal footer");
-    assert.ok(html.includes("id=\"aipages-agent-manifest\""), "Missing inline application/agent+json manifest");
+  it("serves the help pages and links the wallet guide", async () => {
+    for (const [route, expected] of [
+      ["/how-it-works", "Words you'll see"],
+      ["/connect", "@aipages/mcp"],
+      ["/faq", 'id="wallets"'],
+    ]) {
+      const res = await app.request(route);
+      assert.equal(res.status, 200, route);
+      const html = await res.text();
+      assert.ok(html.includes(expected), `Expected ${expected} on ${route}`);
+      assert.ok(html.includes("application/ld+json"), route);
+      assert.ok(!/yellow\s*pages/i.test(html), `${route} must not use another company's trademark`);
+      assert.ok(!html.includes("@aipages/worker"), `${route} must not advertise an unpublished package`);
+    }
   });
 
   it("serves authorized legal and developer pages (/privacy, /refund-policy, /terms, /submit)", async () => {
@@ -63,7 +58,7 @@ describe("UI/UX Pro Max & 21st.dev MCP Redesign Verification Suite", () => {
       { path: "/privacy", expected: "Privacy Policy" },
       { path: "/refund-policy", expected: "USDC Refund Policy" },
       { path: "/terms", expected: "Terms of Service" },
-      { path: "/submit", expected: "List Your Tool in the" },
+      { path: "/submit", expected: "List your tool." },
     ];
 
     for (const r of routes) {
@@ -87,6 +82,7 @@ describe("UI/UX Pro Max & 21st.dev MCP Redesign Verification Suite", () => {
       "src/views/directoryPage.ts",
       "src/views/capabilitiesPage.ts",
       "src/views/legalPages.ts",
+      "src/views/infoPages.ts",
     ];
     for (const rel of files) {
       const content = fs.readFileSync(path.resolve(process.cwd(), rel), "utf8");

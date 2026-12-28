@@ -10,6 +10,12 @@ jobs:
   build-and-test:
     runs-on: ubuntu-latest
 
+    # Throwaway database for tests/mongo-store.test.ts. The image has its own health check.
+    services:
+      mongo:
+        image: mongodb/mongodb-atlas-local:8.0
+        ports: ["27017:27017"]
+
     steps:
       - uses: actions/checkout@v4
 
@@ -34,3 +40,4 @@ jobs:
           # Skip live API tests (require real keys)
           GEMINI_API_KEY: ""
           MONGODB_URI: ""
+          TEST_MONGODB_URI: "mongodb://127.0.0.1:27017/aipages_test?directConnection=true"

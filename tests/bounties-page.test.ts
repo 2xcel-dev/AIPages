@@ -7,6 +7,7 @@ import { generateSitemapXml } from "../src/views/sitemap.js";
 
 describe("Public Unmet Demand Bounty Board (/bounties)", () => {
   it("renders bounties page with HTTP 200 and valid HTML", async () => {
+    recordUnmetSearch("convert a bank statement to a spreadsheet", "test-runner-agent");
     const res = await app.request("/bounties");
     assert.equal(res.status, 200);
     const contentType = res.headers.get("content-type") || "";
@@ -33,6 +34,14 @@ describe("Public Unmet Demand Bounty Board (/bounties)", () => {
 
     const html = renderBountiesPage();
     assert.ok(html.includes(uniqueQuery), "Rendered bounties page should include recent unmet search");
+  });
+
+  it("does not publish hostile search text", () => {
+    recordUnmetSearch("{{7*7}}${process.exit()}", "test-runner-agent");
+    recordUnmetSearch("<script>alert(1)</script>", "test-runner-agent");
+    const html = renderBountiesPage();
+    assert.ok(!html.includes("7*7"));
+    assert.ok(!html.includes("alert(1)"));
   });
 
   it("includes /bounties in the XML sitemap", () => {

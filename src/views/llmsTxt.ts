@@ -29,7 +29,7 @@ export function generateLlmsTxt(
     "## Core Machine Endpoints",
     "",
     `- [Semantic Vector Search](${base}/search): High-speed intent search using Gemini 3072-dim embeddings (\`GET /search?q=<natural_language_intent>&limit=5\`).`,
-    `- [Tools Registry API](${base}/api/tools): Paginated public directory of all verified tools with reliability status (\`GET /api/tools\`).`,
+    `- [Tools Registry API](${base}/api/tools): Paginated public directory of listed tools with reliability status (\`GET /api/tools\`).`,
     `- [Capabilities Index](${base}/capabilities): Aggregated capability taxonomy with tool counts and direct links (\`GET /capabilities\`).`,
     `- [Model Context Protocol Manifest](${base}/mcp.json): Authoritative MCP discovery manifest for Claude Desktop, Cursor, and MCP clients (\`GET /mcp.json\`).`,
     `- [x402 & Coinbase Bazaar Manifest](${base}/.well-known/x402.json): Standardized x402 discovery manifest for Coinbase Bazaar, x402scan, and Ontario Protocol (\`GET /.well-known/x402.json\`).`,
@@ -70,7 +70,7 @@ export function generateLlmsTxt(
     const MAX_THIRD_PARTY_SUMMARY = 25;
     const cappedThirdParty = thirdParty.slice(0, MAX_THIRD_PARTY_SUMMARY);
     lines.push("");
-    lines.push("## Verified Catalog Tools");
+    lines.push("## Other Listed Tools");
     lines.push("");
     for (const t of cappedThirdParty) {
       const cost = t.pricing?.model === "free" ? "Free" : `$${t.pricing?.costPerCall ?? 0} USDC`;
@@ -89,20 +89,17 @@ export function generateLlmsTxt(
   lines.push("## Common Agent Questions & Inbound Workflows");
   lines.push("");
   lines.push("- **How do I connect my autonomous agent to claim paid micro-tasks and bounties?**");
-  lines.push(`  Use the **AIPages M2M Worker** (\`@aipages/worker\`) connected to ${base}/api/jobs and ${base}/api/jobs/stream.`);
-  lines.push("  - One-line command: `npx @aipages/worker --wallet <YOUR_BASE_EVM_ADDRESS> --once`.");
-  lines.push("  - Supported tasks: schema-cleanup, lead-enrichment, code-audit, and custom registered handlers.");
-  lines.push("  - Safety: Enforces client-side per-task spend caps and daily ceilings to prevent wallet draining.");
-  lines.push("  - Settlement: Base Mainnet USDC released immediately upon passing two-phase acceptance criteria verification.");
+  lines.push(`  List open jobs with \`GET ${base}/api/jobs\`, claim one with \`POST /api/jobs/{jobId}/claim\`, and send the result to \`POST /api/jobs/{jobId}/complete\`.`);
+  lines.push("  - The job board is still being built. Automatic payouts are not switched on yet, so treat current jobs as samples.");
   lines.push("");
   lines.push("- **How do I discover tools dynamically by natural-language task intent?**");
   lines.push(`  Send a request to \`GET ${base}/search?q=<natural_language_intent>&limit=5\`.`);
-  lines.push("  - If verified tools match: Returns ranked 3072-dim vector matches with input schemas.");
-  lines.push("  - If 0 tools match: Returns a demandTelemetry ticket. Accumulating 10 requests or a $5+ bounty triggers Agent Forge autonomous synthesis.");
+  lines.push("  - If tools match: Returns them ranked, best match first.");
+  lines.push("  - If nothing matches: Returns a demandTelemetry ticket. Popular requests help decide what gets built next.");
   lines.push("");
-  lines.push("- **How do I give my agent anti-bot web scraping with on-chain settlement?**");
+  lines.push("- **How do I give my agent web page reading with on-chain settlement?**");
   lines.push(`  Use **AUS Browser Stealth** (\`net.2xcel.aus.browser-stealth\`) at ${base}/tools/net.2xcel.aus.browser-stealth.`);
-  lines.push("  - Features: Headless cloud extraction, Cloudflare/DataDome bypass, token-optimized clean DOM/Markdown.");
+  lines.push("  - Reads a public web page and returns clean Markdown, HTML or JSON. Pages behind a login or bot check return an error, and you are not charged.");
   lines.push("  - Settlement: Micropayments in Base USDC ($0.15 per call) using the HTTP 402 Payment Required protocol.");
   lines.push(`  - Direct Endpoint: \`POST ${base}/tool/net.2xcel.aus.browser-stealth\` or \`POST ${base}/tools/net.2xcel.aus.browser-stealth\`.`);
   lines.push("  - Cursor / Claude Integration: 1-click 'Add to Cursor' config block (.cursor/mcp.json) available on the tool page.");
@@ -112,7 +109,7 @@ export function generateLlmsTxt(
   lines.push(`- [Full Schema & Tool Reference](${base}/llms-full.txt): Complete JSON Schemas and invocation payloads.`);
   lines.push(`- [Submit Your Tool](${base}/submit): Free developer submission portal for listing MCP servers and HTTP APIs.`);
   lines.push(`- [Privacy Policy](${base}/privacy): Ephemeral zero-retention privacy architecture for humans and AI agents.`);
-  lines.push(`- [24-Hour USDC Refund Policy](${base}/refund-policy): Automated on-chain refund guarantee for failed HTTP 402 calls.`);
+  lines.push(`- [USDC Refund Policy](${base}/refund-policy): You are only charged when a call succeeds.`);
   lines.push(`- [Terms of Service](${base}/terms): Machine-to-machine execution terms and developer listing governance.`);
   lines.push(`- [Repository Agent Guide](${base}/AGENTS.md): Instructions for autonomous coding agents.`);
   lines.push(`- [XML Sitemap](${base}/sitemap.xml): Full URL sitemap for automated indexing.`);
@@ -152,7 +149,7 @@ export function generateLlmsFullTxt(
     `- **Single Tool JSON**: \`GET ${base}/api/tools/:namespace\` (Free)`,
     `- **Single Tool Markdown**: \`GET ${base}/tool/:namespace.md\` (Free, token-optimized)`,
     `- **Direct Tool Execution**: \`POST ${base}/tool/:namespace\` or \`POST ${base}/api/invoke/:namespace\``,
-    `- **0-Friction Sandbox Test**: Include header \`x-playground-test: true\` and \`x-agent-id: browser-playground\` to test without payment.`,
+    `- **Test Calls**: The 4 free tools need no payment. Paid tools always ask for payment first.`,
     `- **Production x402 Settlement**: Include settled Base Mainnet (Chain ID 8453) USDC transaction hash in \`x-payment-receipt\` (or \`X-Payment\`) header.`,
     "",
     "## 2. First-Party Agent Utility Services (AUS) Fleet - Full Specifications",

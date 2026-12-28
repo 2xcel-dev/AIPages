@@ -13,6 +13,7 @@ import path from "node:path";
 import crypto from "node:crypto";
 import { EventEmitter } from "node:events";
 import Ajv from "ajv";
+import { DATA_DIR } from "../dataDir.js";
 import type {
   JobRecord,
   JobStatus,
@@ -24,7 +25,6 @@ import type {
 } from "../types/jobs.js";
 
 const ajv = new Ajv({ allErrors: true, strict: false });
-const DATA_DIR = path.resolve(process.cwd(), ".data");
 const JOBS_FILE_PATH = path.resolve(DATA_DIR, "jobs.json");
 
 /** Global event emitter for Server-Sent Events (SSE) broadcasting */

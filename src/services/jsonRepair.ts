@@ -1,9 +1,8 @@
 /**
  * AUS Malformed JSON Repair Service
  *
- * Recovers and parses LLM-truncated or syntax-broken JSON payloads by stripping
- * markdown code fences, removing trailing commas, converting single-quoted keys
- * or strings where unambiguous, and closing unclosed brackets/braces.
+ * Recovers and parses LLM-truncated or syntax-broken JSON payloads. It repairs only
+ * what has one sensible meaning and refuses the rest: a refusal is free, a wrong answer is not.
  */
 
 export interface JsonRepairRequest {
@@ -20,308 +19,279 @@ export interface JsonRepairResult {
   error?: string;
 }
 
-function addFix(fixes: string[], name: string): void {
-  if (!fixes.includes(name)) {
-    fixes.push(name);
-  }
-}
+/** Raised when the text has no single sensible reading. */
+class Unrepairable extends Error {}
 
-/**
- * Single-pass quote-aware JSON token normalizer:
- * - Preserves all characters inside double-quoted strings except literal control newlines/CRs.
- * - Converts single-quoted strings/keys to double-quoted strings, escaping inner `"` and unescaping `\'`.
- * - Quotes unquoted object keys only at valid `{` / `,` object-key boundaries.
- * - Strips trailing commas only outside strings before `}`, `]`, or EOF.
- */
-function normalizeJsonSyntax(input: string, fixes: string[]): string {
+const CLOSING_QUOTES: Record<string, string> = { '"': '"', "'": "'", "\u201c": "\u201d\u201c\"", "\u2018": "\u2019\u2018'" };
+const LITERALS: Record<string, string> = { True: "true", False: "false", None: "null", NaN: "null", undefined: "null", Infinity: "null", "-Infinity": "null" };
+const NUMBER = /^-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?$/;
+
+/** One pass over the text, left to right, so the time taken grows in step with its length. */
+function repairSyntax(text: string, fixes: Set<string>): string {
+  const len = text.length;
   const out: string[] = [];
-  const containers: Array<"{" | "["> = [];
-  let quote: '"' | "'" | null = null;
-  let lastSig = "";
-  const len = input.length;
+  /** What each open bracket is waiting for. "first" is a value or key that no comma came before. */
+  const stack: Array<{ close: "}" | "]"; next: "first" | "item" | "colon" | "value" | "comma"; comma: boolean }> = [];
+  let rootDone = false;
+  let i = 0;
 
-  for (let i = 0; i < len; i++) {
-    const ch = input[i];
+  const isSpace = (ch: string | undefined) => ch !== undefined && /\s/.test(ch);
+  const skipSpace = (from: number) => {
+    while (from < len && isSpace(text[from])) from++;
+    return from;
+  };
 
-    if (quote === '"') {
+  /** Does the quote at `at` end the string, or is it a stray quote inside it? */
+  const endsString = (at: number, closers: string): boolean => {
+    const next = skipSpace(at + 1);
+    if (next >= len || ",:}]".includes(text[next])) return true;
+    if (text[next] === "/" && (text[next + 1] === "/" || text[next + 1] === "*")) return true;
+    if (next === at + 1) {
+      // Two quotes in a row: if the second one ends the string, this one is inside it.
+      if (!closers.includes(text[next])) return false;
+      const after = skipSpace(next + 1);
+      return !(after >= len || ",:}]".includes(text[after]));
+    }
+    return text[next] in CLOSING_QUOTES;
+  };
+
+  const readString = (isKey = false): string => {
+    const open = text[i++];
+    const closers = CLOSING_QUOTES[open];
+    if (open === "'") fixes.add("normalized_single_quotes");
+    else if (open !== '"') fixes.add("normalized_smart_quotes");
+    const str: string[] = ['"'];
+    let strayQuotes = 0;
+    for (; i < len; i++) {
+      const ch = text[i];
       if (ch === "\\") {
-        if (i + 1 >= len) {
-          // Dangling escape at EOF; omit backslash so balanceDelimiters can close string cleanly
-          addFix(fixes, "stripped_dangling_escape");
-          break;
-        }
-        const next = input[i + 1];
-        if (next === "\r" || next === "\n") {
-          if (next === "\r" && input[i + 2] === "\n") i++;
-          out.push("\\n");
-          i++;
-          addFix(fixes, "escaped_literal_newlines");
+        const next = text[i + 1];
+        if (next === undefined) {
+          fixes.add("stripped_dangling_escape");
           continue;
         }
-        if ('"\\/bfnrtu'.includes(next)) {
-          out.push("\\", next);
-          i++;
-          continue;
-        }
-        if (next === "'") {
-          out.push("'");
-          i++;
-          continue;
-        }
-        out.push("\\\\", next);
         i++;
-        continue;
-      }
-      if (ch === '"') {
-        out.push('"');
-        quote = null;
-        lastSig = '"';
-        continue;
-      }
-      if (ch === "\r") {
-        if (input[i + 1] === "\n") i++;
-        out.push("\\n");
-        addFix(fixes, "escaped_literal_newlines");
-        continue;
-      }
-      if (ch === "\n") {
-        out.push("\\n");
-        addFix(fixes, "escaped_literal_newlines");
-        continue;
-      }
-      out.push(ch);
-      continue;
-    }
-
-    if (quote === "'") {
-      if (ch === "\\") {
-        if (i + 1 >= len) {
-          addFix(fixes, "stripped_dangling_escape");
-          break;
-        }
-        const next = input[i + 1];
-        if (next === "'") {
-          out.push("'");
-          i++;
-          continue;
-        }
-        if (next === '"') {
-          out.push('\\"');
-          i++;
-          continue;
-        }
         if (next === "\r" || next === "\n") {
-          if (next === "\r" && input[i + 2] === "\n") i++;
-          out.push("\\n");
-          i++;
-          addFix(fixes, "escaped_literal_newlines");
-          continue;
+          if (next === "\r" && text[i + 1] === "\n") i++;
+          str.push("\\n");
+          fixes.add("escaped_literal_newlines");
+        } else if (next === "u" && !/^[0-9a-fA-F]{4}$/.test(text.slice(i + 1, i + 5))) {
+          if (i + 5 > len && /^[0-9a-fA-F]*$/.test(text.slice(i + 1))) {
+            fixes.add("stripped_dangling_escape");
+            i = len;
+          } else {
+            str.push("\\\\u");
+          }
+        } else if ('"\\/bfnrtu'.includes(next)) {
+          str.push("\\", next);
+        } else if (next === "'") {
+          str.push("'");
+        } else {
+          str.push("\\\\", next);
         }
-        if ('\\/bfnrtu'.includes(next)) {
-          out.push("\\", next);
+      } else if (closers.includes(ch)) {
+        // A stray quote in a key means a quote is missing, which would merge two fields.
+        if (isKey || endsString(i, closers)) {
+          if (open !== "'" && strayQuotes % 2 === 1) throw new Unrepairable(`Unpaired quote before position ${i}`);
           i++;
-          continue;
+          str.push('"');
+          return str.join("");
         }
-        out.push("\\\\", next);
-        i++;
-        continue;
+        str.push(ch === '"' ? '\\"' : ch);
+        fixes.add("escaped_inner_quotes");
+        strayQuotes++;
+      } else if (ch === '"') {
+        str.push('\\"');
+      } else if (ch === "\r" || ch === "\n") {
+        if (ch === "\r" && text[i + 1] === "\n") i++;
+        str.push("\\n");
+        fixes.add("escaped_literal_newlines");
+      } else if (ch < " ") {
+        str.push(JSON.stringify(ch).slice(1, -1));
+        fixes.add("escaped_control_characters");
+      } else {
+        str.push(ch);
       }
-      if (ch === "'") {
-        out.push('"');
-        quote = null;
-        lastSig = '"';
-        continue;
+    }
+    // Cut off, or just missing its quote? In the second case the string has swallowed what came after it.
+    if (isKey ? /[:,{}[\]]/.test(str.slice(1).join("")) : "}]".includes(text.at(-1)!)) {
+      throw new Unrepairable("A closing quote is missing");
+    }
+    fixes.add("closed_unterminated_string");
+    str.push('"');
+    return str.join("");
+  };
+
+  const readWord = (): string => {
+    const start = i;
+    while (i < len && !/[\s,:{}[\]"'\u201c\u201d\u2018\u2019/]/.test(text[i])) i++;
+    if (i === start) throw new Unrepairable(`Unexpected character '${text[i]}' at position ${i}`);
+    return text.slice(start, i);
+  };
+
+  const wordToValue = (word: string): string => {
+    if (NUMBER.test(word) || word === "true" || word === "false" || word === "null") return word;
+    if (Object.hasOwn(LITERALS, word)) {
+      fixes.add("replaced_non_json_literals");
+      return LITERALS[word];
+    }
+    if (i >= len) {
+      // The text was cut off in the middle of this word.
+      const whole = ["true", "false", "null", "True", "False", "None"].find((w) => w.startsWith(word));
+      const number = word.replace(/[eE][+-]?$|\.$/, "");
+      if (whole || word === "-" || NUMBER.test(number)) {
+        fixes.add("filled_truncated_value");
+        return whole ? LITERALS[whole] ?? whole : word === "-" ? "null" : number;
       }
-      if (ch === '"') {
-        out.push('\\"');
-        continue;
-      }
-      if (ch === "\r") {
-        if (input[i + 1] === "\n") i++;
-        out.push("\\n");
-        addFix(fixes, "escaped_literal_newlines");
-        continue;
-      }
-      if (ch === "\n") {
-        out.push("\\n");
-        addFix(fixes, "escaped_literal_newlines");
-        continue;
-      }
-      out.push(ch);
+    }
+    throw new Unrepairable(`Unexpected text '${word.slice(0, 40)}' at position ${i - word.length}`);
+  };
+
+  /** Called before each key or value, to place the comma and check that something may go here. */
+  const begin = (): void => {
+    const top = stack.at(-1);
+    if (!top) return;
+    if (top.next === "colon") throw new Unrepairable(`Expected ':' at position ${i}`);
+    if (top.next === "comma") {
+      if (!isSpace(text[i - 1]) && text[i - 1] !== "/") throw new Unrepairable(`Expected ',' at position ${i}`);
+      fixes.add("inserted_missing_commas");
+      top.comma = true;
+      top.next = "item";
+    }
+    if (top.comma) out.push(",");
+    top.comma = false;
+  };
+
+  const finished = (): void => {
+    const top = stack.at(-1);
+    if (top) top.next = "comma";
+    else rootDone = true;
+  };
+
+  const close = (): void => {
+    const top = stack.pop()!;
+    if (top.comma) fixes.add("removed_trailing_commas");
+    out.push(top.close);
+    finished();
+  };
+
+  while (i < len) {
+    const ch = text[i];
+    if (isSpace(ch)) {
+      i++;
+      continue;
+    }
+    if (ch === "/" && (text[i + 1] === "/" || text[i + 1] === "*")) {
+      const end = text[i + 1] === "/" ? text.indexOf("\n", i) : text.indexOf("*/", i + 2);
+      i = end < 0 ? len : text[end] === "\n" ? end : end + 2;
+      fixes.add("removed_comments");
       continue;
     }
 
-    // Outside any string literal
-    if (ch === '"') {
-      quote = '"';
-      out.push('"');
-      continue;
+    if (rootDone) {
+      if (!"}]".includes(out.at(-1)!)) throw new Unrepairable("More than one value found");
+      let rest = i;
+      while (rest < len && (isSpace(text[rest]) || "}];".includes(text[rest]))) rest++;
+      if (rest > i) fixes.add("removed_extra_brackets");
+      if (rest < len) {
+        // Plain words after the JSON are chatter. Anything that looks like data must not be dropped.
+        const tail = text.slice(rest);
+        if (/^[,:"']/.test(tail) || /[{}[\]]/.test(tail)) throw new Unrepairable("More data found after the first JSON value");
+        fixes.add("removed_surrounding_text");
+      }
+      break;
     }
 
-    if (ch === "'") {
-      quote = "'";
-      out.push('"');
-      addFix(fixes, "normalized_single_quotes");
-      continue;
-    }
-
-    if (ch === "{") {
-      containers.push("{");
-      lastSig = "{";
-      out.push(ch);
-      continue;
-    }
-
-    if (ch === "[") {
-      containers.push("[");
-      lastSig = "[";
-      out.push(ch);
-      continue;
-    }
-
+    const top = stack.at(-1);
     if (ch === "}" || ch === "]") {
-      const expectedOpen = ch === "}" ? "{" : "[";
-      if (containers.length > 0 && containers[containers.length - 1] === expectedOpen) {
-        containers.pop();
+      if (!stack.some((open) => open.close === ch)) throw new Unrepairable(`Unexpected '${ch}' at position ${i}`);
+      for (;;) {
+        const inner = stack.at(-1)!;
+        if (inner.next === "colon" || inner.next === "value") throw new Unrepairable(`Missing value before position ${i}`);
+        const matches = inner.close === ch;
+        if (!matches) fixes.add("closed_unbalanced_brackets");
+        close();
+        if (matches) break;
       }
-      lastSig = ch;
-      out.push(ch);
-      continue;
-    }
-
-    if (ch === ",") {
-      let j = i + 1;
-      while (j < len && /\s/.test(input[j])) j++;
-      if (j >= len || input[j] === "}" || input[j] === "]") {
-        addFix(fixes, "removed_trailing_commas");
-        continue;
+      i++;
+    } else if (ch === ",") {
+      if (top?.next === "comma") {
+        top.next = "item";
+        top.comma = true;
+      } else if (top?.close === "}" && top.comma) {
+        fixes.add("removed_extra_commas");
+      } else {
+        throw new Unrepairable(`Unexpected ',' at position ${i}`);
       }
-      lastSig = ",";
-      out.push(",");
-      continue;
-    }
-
-    // Unquoted object key check: inside `{` after `{` or `,`, followed by `:`
-    const inObject = containers.length > 0 && containers[containers.length - 1] === "{";
-    if (inObject && (lastSig === "{" || lastSig === ",") && /[a-zA-Z_$]/.test(ch)) {
-      let end = i + 1;
-      while (end < len && /[a-zA-Z0-9_$-]/.test(input[end])) end++;
-      let after = end;
-      while (after < len && /\s/.test(input[after])) after++;
-      if (after < len && input[after] === ":") {
-        const key = input.slice(i, end);
-        out.push(`"${key}"`);
-        addFix(fixes, "quoted_unquoted_keys");
-        lastSig = '"';
-        i = end - 1;
-        continue;
+      i++;
+    } else if (ch === ":") {
+      if (top?.next !== "colon") throw new Unrepairable(`Unexpected ':' at position ${i}`);
+      out.push(":");
+      top.next = "value";
+      i++;
+    } else if (top?.close === "}" && top.next !== "value") {
+      begin();
+      if (ch in CLOSING_QUOTES) {
+        out.push(readString(true));
+      } else {
+        const word = readWord();
+        if (!/^[a-zA-Z_$][\w$-]*$/.test(word) || text[skipSpace(i)] !== ":") {
+          throw new Unrepairable(`Expected a key, found '${word.slice(0, 40)}'`);
+        }
+        out.push(`"${word}"`);
+        fixes.add("quoted_unquoted_keys");
+      }
+      top.next = "colon";
+    } else {
+      begin();
+      if (ch === "{" || ch === "[") {
+        out.push(ch);
+        stack.push({ close: ch === "{" ? "}" : "]", next: "first", comma: false });
+        i++;
+      } else {
+        out.push(ch in CLOSING_QUOTES ? readString() : wordToValue(readWord()));
+        finished();
       }
     }
-
-    if (!/\s/.test(ch)) {
-      lastSig = ch;
-    }
-    out.push(ch);
   }
 
+  // The text ended early: finish what was started.
+  const last = stack.at(-1);
+  if (last?.next === "colon" && fixes.has("closed_unterminated_string")) {
+    // A half-written key could match, and overwrite, a finished one.
+    out.pop();
+    if (out.at(-1) === ",") out.pop();
+    fixes.delete("closed_unterminated_string");
+    fixes.add("removed_truncated_key");
+  } else if (last?.next === "colon" || last?.next === "value") {
+    out.push(last.next === "colon" ? ":null" : "null");
+    fixes.add("filled_truncated_value");
+  }
+  if (stack.length > 0) fixes.add("closed_unbalanced_brackets");
+  while (stack.length > 0) close();
+
+  // Guessing where a stray quote belongs and also guessing at an end or a comma can shift data between fields.
+  if (fixes.has("escaped_inner_quotes") && (fixes.has("closed_unterminated_string") || fixes.has("inserted_missing_commas"))) {
+    throw new Unrepairable("Quotes inside the text make its meaning unclear");
+  }
   return out.join("");
 }
 
-export function balanceDelimiters(input: string, fixes: string[]): string {
-  const stack: Array<"}" | "]"> = [];
-  // Track per-object member state so truncated keys/colons can be closed into valid JSON
-  const objStates: Array<"expect_key" | "got_key" | "expect_val" | "got_val"> = [];
-  let inString = false;
-  let escaped = false;
+/** Digits that matter, to tell whether a number survived being read as a JavaScript number. */
+const digits = (n: string) => n.replace(/[eE].*$/, "").replace(/[-.]/g, "").replace(/^0+/, "").replace(/0+$/, "");
 
-  for (let i = 0; i < input.length; i++) {
-    const ch = input[i];
-    if (escaped) {
-      escaped = false;
-      continue;
-    }
-    if (ch === "\\" && inString) {
-      escaped = true;
-      continue;
-    }
-    if (ch === '"') {
-      inString = !inString;
-      if (!inString && stack.length > 0 && stack[stack.length - 1] === "}") {
-        const topIdx = objStates.length - 1;
-        if (objStates[topIdx] === "expect_key") objStates[topIdx] = "got_key";
-        else if (objStates[topIdx] === "expect_val") objStates[topIdx] = "got_val";
-      }
-      continue;
-    }
-    if (inString) continue;
-
-    if (ch === "{") {
-      if (stack.length > 0 && stack[stack.length - 1] === "}") {
-        const topIdx = objStates.length - 1;
-        if (objStates[topIdx] === "expect_val") objStates[topIdx] = "got_val";
-      }
-      stack.push("}");
-      objStates.push("expect_key");
-    } else if (ch === "[") {
-      if (stack.length > 0 && stack[stack.length - 1] === "}") {
-        const topIdx = objStates.length - 1;
-        if (objStates[topIdx] === "expect_val") objStates[topIdx] = "got_val";
-      }
-      stack.push("]");
-    } else if ((ch === "}" || ch === "]") && stack.length > 0 && stack[stack.length - 1] === ch) {
-      stack.pop();
-      if (ch === "}") objStates.pop();
-    } else if (ch === ":" && stack.length > 0 && stack[stack.length - 1] === "}") {
-      objStates[objStates.length - 1] = "expect_val";
-    } else if (ch === ",") {
-      if (stack.length > 0 && stack[stack.length - 1] === "}") {
-        objStates[objStates.length - 1] = "expect_key";
-      }
-    } else if (!/\s/.test(ch) && stack.length > 0 && stack[stack.length - 1] === "}") {
-      const topIdx = objStates.length - 1;
-      if (objStates[topIdx] === "expect_val") objStates[topIdx] = "got_val";
-    }
-  }
-
-  let out = input;
-  if (inString) {
-    if (escaped && out.endsWith("\\")) {
-      out = out.slice(0, -1);
-      addFix(fixes, "stripped_dangling_escape");
-    }
-    out += '"';
-    addFix(fixes, "closed_unterminated_string");
-    if (stack.length > 0 && stack[stack.length - 1] === "}") {
-      const topIdx = objStates.length - 1;
-      if (objStates[topIdx] === "expect_key") objStates[topIdx] = "got_key";
-      else if (objStates[topIdx] === "expect_val") objStates[topIdx] = "got_val";
-    }
-  }
-
-  // Clean up truncated trailing `,` or `:` outside strings before closing brackets/braces
-  const trimmedOut = out.trimEnd();
-  if (!inString && trimmedOut.endsWith(",")) {
-    out = trimmedOut.slice(0, -1);
-    addFix(fixes, "removed_trailing_commas");
-    if (stack.length > 0 && stack[stack.length - 1] === "}") {
-      objStates[objStates.length - 1] = "got_val";
-    }
-  } else if (stack.length > 0 && stack[stack.length - 1] === "}") {
-    const topState = objStates[objStates.length - 1];
-    if (topState === "expect_val" && trimmedOut.endsWith(":")) {
-      out = `${trimmedOut} null`;
-      addFix(fixes, "filled_truncated_value");
-    } else if (topState === "got_key") {
-      out = `${trimmedOut}: null`;
-      addFix(fixes, "filled_truncated_value");
-    }
-  }
-
-  if (stack.length > 0) {
-    out += stack.reverse().join("");
-    addFix(fixes, "closed_unbalanced_brackets");
-  }
-  return out;
+/** Long numbers (order IDs, wei amounts) lose digits in JavaScript, so repaired_json keeps their exact text. */
+function parseExact(text: string, fixes: Set<string>): { parsed: unknown; repaired_json: string } {
+  const parsed = JSON.parse(text);
+  const { rawJSON } = JSON as unknown as { rawJSON: (source: string) => unknown };
+  const exact = (JSON.parse as any)(text, (_key: string, value: unknown, context: { source?: string }) => {
+    const source = context.source;
+    if (typeof value !== "number" || !source) return value;
+    if (source.length < 400 && digits(source) === digits(String(value))) return value;
+    fixes.add("long_numbers_exact_only_in_repaired_json");
+    return rawJSON(source);
+  });
+  return { parsed, repaired_json: JSON.stringify(exact, null, 2) };
 }
 
 export function repairJson(req: JsonRepairRequest): JsonRepairResult {
@@ -350,55 +320,43 @@ export function repairJson(req: JsonRepairRequest): JsonRepairResult {
     };
   }
 
-  const fixes: string[] = [];
+  const fixes = new Set<string>();
   let candidate = raw.trim();
 
-  // 1. Strip markdown code fences if present
-  const fenceMatch = candidate.match(/^```(?:json)?\s*([\s\S]*?)\s*```$/i);
-  if (fenceMatch) {
-    candidate = fenceMatch[1].trim();
-    addFix(fixes, "stripped_markdown_fence");
-  } else if (candidate.startsWith("```")) {
-    candidate = candidate.replace(/^```(?:json)?\s*/i, "").replace(/```$/, "").trim();
-    addFix(fixes, "stripped_partial_markdown_fence");
+  if (candidate.startsWith("```")) {
+    const closed = candidate.length > 3 && candidate.endsWith("```");
+    candidate = candidate.slice(3, closed ? -3 : undefined).replace(/^json/i, "").trim();
+    fixes.add(closed ? "stripped_markdown_fence" : "stripped_partial_markdown_fence");
   }
 
   try {
-    const parsed = JSON.parse(candidate);
-    return {
-      success: true,
-      utility: "json-repair",
-      repaired_json: JSON.stringify(parsed, null, 2),
-      parsed,
-      fixes_applied: fixes,
-    };
-  } catch {
-    // Continue deterministic quote-aware repairs
-  }
-
-  // 2. Quote-aware syntax normalization (newlines, single quotes, unquoted keys, trailing commas)
-  candidate = normalizeJsonSyntax(candidate, fixes);
-
-  // 3. Balance truncated/unclosed strings, trailing punctuation, braces, and brackets
-  candidate = balanceDelimiters(candidate, fixes);
-
-  try {
-    const parsed = JSON.parse(candidate);
-    return {
-      success: true,
-      utility: "json-repair",
-      repaired_json: JSON.stringify(parsed, null, 2),
-      parsed,
-      fixes_applied: fixes,
-    };
+    let result: { parsed: unknown; repaired_json: string };
+    try {
+      result = parseExact(candidate, fixes);
+    } catch {
+      if (/^[{[]\s*\\"/.test(candidate)) {
+        // The whole text was escaped once too often: {\"a\": 1}
+        candidate = candidate.replace(/\\(["\\])/g, "$1");
+        fixes.add("removed_extra_escaping");
+      }
+      // Chatter before the JSON, such as "Here is the result:"
+      const start = candidate.search(/[{[]/);
+      const before = candidate.slice(0, Math.max(start, 0));
+      if (/^[^\s\d"'\u201c\u2018/-]/.test(before) && !/[}\]]|["']\s*:/.test(before)) {
+        candidate = candidate.slice(start);
+        fixes.add("removed_surrounding_text");
+      }
+      result = parseExact(repairSyntax(candidate, fixes), fixes);
+    }
+    return { success: true, utility: "json-repair", ...result, fixes_applied: [...fixes] };
   } catch (err: unknown) {
     return {
       success: false,
       statusCode: 400,
       utility: "json-repair",
-      repaired_json: candidate,
+      repaired_json: "",
       parsed: null,
-      fixes_applied: fixes,
+      fixes_applied: [],
       error: `Unable to repair malformed JSON: ${err instanceof Error ? err.message : String(err)}`,
     };
   }

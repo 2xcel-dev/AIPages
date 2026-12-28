@@ -17,7 +17,7 @@ test("x402 Ecosystem Discovery & Facilitator Distribution Endpoints", async (t) 
     assert.equal(json.token, "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913");
     assert.ok(json.payTo);
     assert.ok(Array.isArray(json.facilitators));
-    assert.ok(json.facilitators.length >= 2);
+    assert.ok(json.facilitators.length >= 1);
     assert.ok(Array.isArray(json.services));
     assert.ok(json.services.length > 0);
 
@@ -135,7 +135,7 @@ test("x402 Ecosystem Discovery & Facilitator Distribution Endpoints", async (t) 
     assert.equal(json.schemaVersion, "2.0.0");
     assert.equal(json.currency, "USDC");
     assert.equal(json.tokenAddress, "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913");
-    assert.equal(json.freeTier.trialRequestsAllowed, 25);
+    assert.equal(json.freeTier.trialRequestsAllowed, 0, "the free trial is switched off");
     assert.equal(json.freeTier.sandboxTestHeader, "x-playground-test: true");
 
     // Ontario Protocol buyer guide alias

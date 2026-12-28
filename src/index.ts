@@ -18,6 +18,7 @@
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
+import { isDeepStrictEqual } from "node:util";
 import { fileURLToPath } from "node:url";
 import { parseUnits } from "viem";
 import { MongoClient } from "mongodb";
@@ -26,11 +27,11 @@ import { cors } from "hono/cors";
 import { compress } from "hono/compress";
 import { serve } from "@hono/node-server";
 import { config } from "./config.js";
-import { createStore, type ToolStore, type RawToolManifest } from "./db.js";
+import { createStore, isHidden, type ToolStore, type RawToolManifest } from "./db.js";
 import { embed } from "./embedding.js";
 import { ingestManifests, scrapeGitHub, scrapeNpm, type GitHubSearchItem, type NpmSearchObject } from "./scraper.js";
 import { openapi } from "./openapi.js";
-import { setStore, getFirstPartyHandlerCount, default as ingestionRouter } from "./invocation.js";
+import { setStore, callPriceUsdc, getFirstPartyHandlerCount, FIRST_PARTY_HANDLERS, default as ingestionRouter } from "./invocation.js";
 import { setRateLimitStore, MongoRateStore, startRateLimitCleanup, tokenBucket } from "./rate-limit.js";
 import { metrics } from "./metrics.js";
 import { trackSubmission, trackSearch, shutdownAnalytics, getUnmetSearches } from "./analytics.js";
@@ -46,6 +47,11 @@ import { generateLlmsTxt, generateLlmsFullTxt, generateToolMarkdown } from "./vi
 import { getCapabilityIndex, renderCapabilitiesPage, generateCapabilitiesMarkdown } from "./views/capabilitiesPage.js";
 import { renderPlaygroundPage } from "./views/playgroundPage.js";
 import { renderBountiesPage } from "./views/bountiesPage.js";
+import { toolSummary } from "./views/toolCopy.js";
+import { inspectListing } from "./listingInspector.js";
+import { DATA_DIR } from "./dataDir.js";
+import { alertListingHeld } from "./notify.js";
+import { renderConnectPage, renderFaqPage, renderHowItWorksPage } from "./views/infoPages.js";
 import { renderDashboardPage } from "./views/dashboardPage.js";
 import { renderPrivacyPolicyPage, renderRefundPolicyPage, renderTermsPage, renderSubmitToolPage } from "./views/legalPages.js";
 import {
@@ -68,6 +74,11 @@ export const app = new Hono();
 // ── Globals ─────────────────────────────────────────────────
 let store: ToolStore;
 let invokeRoutesMounted = false;
+// Tools disabled pending micro-VM isolation: return 503 and never issue a payment challenge.
+const DISABLED_NAMESPACES = new Set([
+  "net.2xcel.aus.sandbox-execution",
+  "net.2xcel.aus.sandbox-runner",
+]);
 let cachedAllTools: Tool[] | null = null;
 let cachedAllToolsExpiry = 0;
 
@@ -103,6 +114,10 @@ function maskIpAddress(ip: string): string {
   return "redacted";
 }
 
+function isUnwiredAusTool(namespace: string): boolean {
+  return namespace.startsWith("net.2xcel.aus.") && !(namespace in FIRST_PARTY_HANDLERS);
+}
+
 function ensureInvokeRoutesMounted() {
   if (invokeRoutesMounted) return;
   invokeRoutesMounted = true;
@@ -110,24 +125,28 @@ function ensureInvokeRoutesMounted() {
   // /api/invoke/:namespace and /api/invoke/:namespace/... (prevents double-execution replay self-collision).
   app.use("/api/invoke/:namespace/*", async (c, next) => {
     const activeStore = await getActiveStore();
+    const rawNs = c.req.param("namespace") || "";
+    let decodedNs = rawNs;
+    try {
+      decodedNs = decodeURIComponent(rawNs);
+    } catch {
+      // keep rawNs
+    }
+    // Disabled tools, and our own tools with no code behind them, stop before any payment challenge.
+    if (DISABLED_NAMESPACES.has(decodedNs) || isUnwiredAusTool(decodedNs)) {
+      return c.json({ error: "tool_disabled", message: "This tool is temporarily unavailable and is not payable." }, 503);
+    }
     if (c.req.method === "POST") {
-      const rawNs = c.req.param("namespace") || "";
-      let decodedNs = rawNs;
-      try {
-        decodedNs = decodeURIComponent(rawNs);
-      } catch {
-        // keep rawNs
-      }
       const tool =
         (await activeStore.getByNamespace(decodedNs)) ??
         (await findToolBySlug(activeStore, decodedNs));
-      if (
-        tool &&
-        tool.pricing?.model !== "free" &&
-        typeof tool.pricing?.costPerCall === "number" &&
-        tool.pricing.costPerCall > 0
-      ) {
-        (c as any).set("x402.requiredAmountUnits", parseUnits(String(tool.pricing.costPerCall), 6));
+      // Held or rejected: stop before the payment step so nobody's payment is touched.
+      if (tool && isHidden(tool)) {
+        return c.json({ error: "Tool not found" }, 404);
+      }
+      const price = tool ? callPriceUsdc(tool) : 0;
+      if (price > 0) {
+        (c as any).set("x402.requiredAmountUnits", parseUnits(String(price), 6));
       }
 
       const paymentHeader =
@@ -142,9 +161,8 @@ function ensureInvokeRoutesMounted() {
         c.req.header("x-payment-voucher") ||
         c.req.header("X-Payment-Voucher");
 
-      // Dispatch on-chain tx hashes and EIP-712 vouchers through x402PaymentMiddleware;
-      // let JSON x402 facilitator payloads fall through to invocation.ts.
-      if (voucherHeader || (paymentHeader && !paymentHeader.trim().startsWith("{"))) {
+      // Free and unknown tools must never take a payment, even when one is attached.
+      if (price > 0 && (voucherHeader || paymentHeader)) {
         return x402PaymentMiddleware(c, next);
       }
     }
@@ -214,7 +232,7 @@ export const DISCOVERY_MANIFEST = {
     toolDetail: "GET /api/tools/:namespace",
     toolPage: "GET /tool/:slug",
     bounties: "GET /bounties (live agent unmet-demand bounty board)",
-    tickets: "GET /api/tickets (Machine-native capability demand tickets & Agent Forge build status)",
+    tickets: "GET /api/tickets (tools agents have asked for)",
     capabilities: "GET /capabilities (functional capability index)",
     sitemap: "GET /sitemap.xml (XML sitemap)",
     llms: "GET /llms.txt (Standard Markdown manifest for LLM crawlers)",
@@ -336,7 +354,7 @@ app.post("/api/telemetry", async (c) => {
     if (modeVal) event.mode = modeVal;
     if (visitorId) event.visitorId = visitorId;
 
-    const logDir = path.join(process.cwd(), ".data");
+    const logDir = DATA_DIR;
     if (!fs.existsSync(logDir)) fs.mkdirSync(logDir, { recursive: true });
     fs.appendFileSync(path.join(logDir, "analytics_events.jsonl"), JSON.stringify(event) + "\n", "utf-8");
 
@@ -348,7 +366,7 @@ app.post("/api/telemetry", async (c) => {
 });
 
 app.get("/api/analytics/stats", async (c) => {
-  const logFile = path.join(process.cwd(), ".data", "analytics_events.jsonl");
+  const logFile = path.join(DATA_DIR, "analytics_events.jsonl");
   let totalHits = 0;
   let humanHits = 0;
   let agentHits = 0;
@@ -551,7 +569,7 @@ app.get("/search", async (c) => {
       lastChecked: t.lastChecked,
       failureReason: t.failureReason,
       reliability: deriveReliability(t).reliability,
-      score: 0.88,
+      score: null, // keyword match: there is no similarity score
     }));
   }
 
@@ -572,8 +590,7 @@ app.get("/search", async (c) => {
         demandCount: unmetRecord.count,
         synthesisThreshold: unmetRecord.synthesisThreshold || 10,
         remainingRequestsToTrigger: remaining,
-        estimatedBuildEtaMinutes: 15,
-        instructions: `This capability is logged as an autonomous demand ticket. Reaching ${unmetRecord.synthesisThreshold || 10} accumulated requests triggers Agent Forge to build, test, and deploy it. Post a bounty for immediate priority build.`,
+        instructions: "This search was recorded. Popular requests help decide what gets built next. You can add what you would pay for it. That records interest only, and no money is taken.",
         retryEndpoint: `https://aipages.tech/api/tickets/${unmetRecord.ticketId}`,
         bountyOption: {
           action: "fund_priority_synthesis",
@@ -606,7 +623,8 @@ app.post("/api/tools/submit", async (c) => {
   c.header("RateLimit-Remaining", String(limitRes.remaining));
   c.header("RateLimit-Reset", String(Math.ceil(limitRes.resetAt / 1000)));
 
-  if (!limitRes.allowed) {
+  // The IP header can be faked, so cap everyone together as well (each submission costs an embedding call).
+  if (!limitRes.allowed || !tokenBucket("submit:all", 60, 60_000).allowed) {
     c.header("Retry-After", String(limitRes.retryAfterSec || 1));
     return c.json(
       { error: "Rate limit exceeded. Tool submission is limited to 15 requests per minute per IP." },
@@ -699,6 +717,13 @@ app.post("/api/tools/submit", async (c) => {
       return c.json({ error: `Missing required field(s): ${missing}` }, 400);
     }
 
+    if (
+      [name, description, connectionType, pricingModel, developerAddress].some((v) => typeof v !== "string") ||
+      (body.endpointUrl != null && typeof body.endpointUrl !== "string")
+    ) {
+      return c.json({ error: "name, description, connectionType, pricingModel, developerAddress and endpointUrl must be text" }, 400);
+    }
+
     if (!["sse", "stdio", "http", "websocket"].includes(connectionType)) {
       return c.json(
         { error: "Invalid connectionType. Must be one of: sse, stdio, http, websocket" },
@@ -720,6 +745,14 @@ app.post("/api/tools/submit", async (c) => {
 
     // Build the tool document
     const namespace = `listing.${name.toLowerCase().replace(/[^a-z0-9.-]/g, "_")}`;
+    const nameTaken = { error: "That name is already taken. Choose another one.", namespace };
+
+    const activeStore = await getActiveStore();
+    if (await activeStore.getByNamespace(namespace)) return c.json(nameTaken, 409);
+
+    const inspection = await inspectListing({ name, description, endpointUrl: body.endpointUrl, developerAddress, schema });
+    if (inspection.verdict === "refuse") return c.json({ error: inspection.reasons.join(" ") }, 400);
+    const held = inspection.verdict === "hold";
 
     const tool: Tool = {
       namespace,
@@ -732,7 +765,8 @@ app.post("/api/tools/submit", async (c) => {
       },
       connectionType: connectionType as Tool["connectionType"],
       endpointUrl: body.endpointUrl,
-      healthStatus: "active",
+      healthStatus: "unknown", // nobody has probed it yet
+      failureReason: held ? inspection.reasons.join(" ") : null,
       pricing: {
         model: pricingModel,
         costPerCall,
@@ -742,7 +776,7 @@ app.post("/api/tools/submit", async (c) => {
         listingFeePaid: false,
         listingFeeAmount: 0,
       },
-      status: "active",
+      status: held ? "pending" : "active",
       updatedAt: new Date(),
     };
 
@@ -751,8 +785,15 @@ app.post("/api/tools/submit", async (c) => {
     tool.embedding = embedding;
 
     // Persist to Atlas (or in-memory dev store)
-    const activeStore = await getActiveStore();
-    await activeStore.upsert(tool);
+    if (!(await activeStore.insertIfNew(tool))) return c.json(nameTaken, 409);
+
+    if (held) {
+      void alertListingHeld(namespace, inspection.reasons);
+      return c.json(
+        { namespace, name, status: "pending", message: "Thanks. We need to look at this one before it's listed." },
+        202,
+      );
+    }
     invalidateCatalogCache();
 
     // Real-time IndexNow delta notification (Bing, Microsoft Copilot, Yandex)
@@ -918,7 +959,7 @@ export async function handleDirectoryRequest(
     const q = searchQuery.toLowerCase().trim();
     const terms = q.split(/\s+/).filter((term: string) => term.length > 1);
     tools = tools.filter((t) => {
-      const corpus = `${t.name} ${t.namespace} ${t.description ?? ""} ${(t.capabilities || []).join(" ")}`.toLowerCase();
+      const corpus = `${t.name} ${t.namespace} ${t.description ?? ""} ${toolSummary(t)} ${(t.capabilities || []).join(" ")}`.toLowerCase();
       if (corpus.includes(q)) return true;
       if (terms.length > 1 && terms.some((term: string) => corpus.includes(term))) return true;
       return false;
@@ -957,8 +998,10 @@ export async function handleDirectoryRequest(
     });
   }
 
+  // The page has no next button, so show people the most we allow in one go.
+  const pageTools = limitParam ? paginatedTools : tools.slice(offset, offset + 100);
   return c.html(
-    renderDirectoryPage(paginatedTools, total, {
+    renderDirectoryPage(pageTools, total, {
       search: searchQuery,
       reliability,
       connectionType,
@@ -1308,7 +1351,7 @@ async function handleApiCatalog(c: any) {
   const allTools = await activeStore.list();
   const base = "https://aipages.tech";
   const catalog = {
-    linkset: allTools.map((t) => ({
+    linkset: allTools.filter((t) => t.status === "active").map((t) => ({
       anchor: `${base}/api/invoke/${t.namespace}`,
       rel: "service-desc",
       type: "application/json",
@@ -1424,7 +1467,7 @@ async function handleA2ARpc(c: any) {
             return terms.length === 0 || terms.some((term) => fullText.includes(term));
           })
           .slice(0, limit)
-          .map((t) => ({ tool: t, score: 0.95 }));
+          .map((t) => ({ tool: t, score: null })); // keyword match: there is no similarity score
       }
       return c.json({
         jsonrpc: "2.0",
@@ -1548,7 +1591,7 @@ export const MCP_ACTIONS_MANIFEST = {
     {
       id: "search-tools",
       name: "Search Autonomous Agent Tools",
-      description: "Perform semantic vector search across indexed agent tools. Unmet queries log demand tickets; reaching 10 requests or posting an x402 bounty triggers autonomous Agent Forge synthesis.",
+      description: "Search agent tools by meaning. Searches with no match are recorded as demand tickets, which help decide what gets built next.",
       method: "GET",
       endpoint: "https://aipages.tech/search",
       selector: 'form[data-mcp-action="search-tools"]',
@@ -1561,13 +1604,13 @@ export const MCP_ACTIONS_MANIFEST = {
     {
       id: "post-demand-ticket",
       name: "Post Capability Demand Ticket",
-      description: "Submit or upvote an unfulfilled capability ticket to queue autonomous Agent Forge tool generation, optionally pledging a Base USDC bounty.",
+      description: "Ask for a tool that does not exist yet. A pledge only records interest: no money is taken or paid out.",
       method: "POST",
       endpoint: "https://aipages.tech/api/tickets/demand",
       authentication: "none",
       parameters: {
         query: { type: "string", required: true, description: "Natural-language specification of the tool or API needed" },
-        bountyUsdc: { type: "number", required: false, description: "Base USDC bounty amount to fund priority build" },
+        bountyUsdc: { type: "number", required: false, description: "Amount in USDC you would pay for this tool. It records interest only." },
         callerAddress: { type: "string", required: false, description: "Base wallet address of the calling agent" },
         callbackUrl: { type: "string", required: false, description: "Webhook callback URL notified when deployed" },
       },
@@ -1575,7 +1618,7 @@ export const MCP_ACTIONS_MANIFEST = {
     {
       id: "check-demand-ticket",
       name: "Check Demand Ticket Status",
-      description: "Query the build and verification status of a demand ticket in the Agent Forge synthesis pipeline.",
+      description: "Check the status of a demand ticket.",
       method: "GET",
       endpoint: "https://aipages.tech/api/tickets/{ticketId}",
       authentication: "none",
@@ -1659,7 +1702,7 @@ app.get("/capabilities", async (c) => {
   const activeStore = await getActiveStore();
   const allTools = await activeStore.list();
   const publicTools = allTools.filter(
-    (t) => t.status !== "rejected" && t.status !== "pending",
+    (t) => t.status !== "rejected" && t.status !== "inactive" && t.status !== "pending",
   );
   const capabilities = getCapabilityIndex(publicTools);
 
@@ -1691,11 +1734,16 @@ app.get("/playground", async (c) => {
   const activeStore = await getActiveStore();
   const allTools = await activeStore.list();
   const publicTools = allTools.filter(
-    (t) => t.status !== "rejected" && t.status !== "pending",
+    (t) => t.status !== "rejected" && t.status !== "inactive" && t.status !== "pending",
   );
   const selectedTool = c.req.query("tool");
   return c.html(renderPlaygroundPage(publicTools, selectedTool));
 });
+
+// ── Public routes: plain-language help pages ──
+app.get("/how-it-works", async (c) => c.html(renderHowItWorksPage(await (await getActiveStore()).list())));
+app.get("/faq", async (c) => c.html(renderFaqPage(await (await getActiveStore()).list())));
+app.get("/connect", (c) => c.html(renderConnectPage()));
 
 // ── Public route: Live Agent Unmet-Demand Bounty Board ──
 app.get("/bounties", (c) => {
@@ -1869,13 +1917,6 @@ export async function initApp(): Promise<{ store: ToolStore; app: Hono }> {
     }
     startRateLimitCleanup();
 
-    // Auto-seed in dev mode or fresh store if empty
-    if (total === 0) {
-      console.log("[db] Empty store - auto-seeding sample tools...");
-      await seedDevTools(store);
-      total = await store.count();
-    }
-
     // Always ensure all canonical first-party AUS tools and discovered tools exist in store
     const ausSynced = await syncCanonicalAusTools(store);
     if (ausSynced > 0) {
@@ -1912,140 +1953,6 @@ async function main() {
   });
 }
 
-const DEV_SEED_TOOLS: Omit<Tool, "embedding" | "updatedAt">[] = [
-  ...CANONICAL_AUS_TOOLS,
-  {
-    namespace: "net.2xcel.agent-utility",
-    name: "web_scraper",
-    description:
-      "Extracts clean Markdown and structured text from target URLs. Supports JavaScript-rendered pages and returns semantic HTML content.",
-    schema: {
-      type: "object",
-      properties: {
-        url: { type: "string", description: "Target website URL" },
-      },
-      required: ["url"],
-    },
-    connectionType: "sse",
-    endpointUrl: "https://api.example.com/mcp",
-    healthStatus: "active",
-    lastChecked: new Date(),
-    failureReason: null,
-    pricing: { model: "free", costPerCall: 0 },
-    capabilities: ["web-scraping", "markdown-extraction"],
-  },
-  {
-    namespace: "io.github.crewai.file-reader",
-    name: "file_reader",
-    description:
-      "Reads files from the local filesystem. Supports text, PDF, and structured data extraction with encoding detection.",
-    schema: {
-      type: "object",
-      properties: {
-        path: { type: "string", description: "Absolute file path" },
-      },
-      required: ["path"],
-    },
-    connectionType: "stdio",
-    healthStatus: "active",
-    lastChecked: new Date(),
-    failureReason: null,
-    pricing: { model: "free", costPerCall: 0 },
-    capabilities: ["file-reading", "pdf-parsing"],
-  },
-  {
-    namespace: "com.google.gemini-code-assist",
-    name: "gemini_code_assist",
-    description:
-      "Gemini-powered code generation and assistance. Generates code with inline comments, suggests completions, and explains code snippets across multiple programming languages.",
-    schema: {
-      type: "object",
-      properties: {
-        prompt: {
-          type: "string",
-          description: "Code generation or assistance request",
-        },
-        language: {
-          type: "string",
-          description: "Target programming language",
-        },
-      },
-      required: ["prompt"],
-    },
-    connectionType: "http",
-    endpointUrl: "https://gemini.google.com/code-assist",
-    healthStatus: "active",
-    lastChecked: new Date(),
-    failureReason: null,
-    pricing: { model: "free", costPerCall: 0 },
-    capabilities: ["code-generation", "inline-assistance"],
-  },
-  {
-    namespace: "net.huggingface.inference",
-    name: "text_classifier",
-    description:
-      "Classifies text into predefined categories using transformer models. Supports zero-shot classification and sentiment analysis.",
-    schema: {
-      type: "object",
-      properties: {
-        text: { type: "string" },
-        model: { type: "string" },
-      },
-      required: ["text"],
-    },
-    connectionType: "http",
-    endpointUrl: "https://api-inference.huggingface.co",
-    healthStatus: "active",
-    lastChecked: new Date(),
-    failureReason: null,
-    pricing: { model: "free", costPerCall: 0 },
-    capabilities: ["text-classification", "sentiment-analysis"],
-  },
-  {
-    namespace: "io.github.anthropic.mcp-filesystem",
-    name: "filesystem",
-    description:
-      "Model Context Protocol server for filesystem operations: read, write, list, and search files on the local machine.",
-    schema: {
-      type: "object",
-      properties: {
-        operation: {
-          type: "string",
-          enum: ["read", "write", "list", "search"],
-        },
-      },
-      required: ["operation"],
-    },
-    connectionType: "stdio",
-    healthStatus: "active",
-    lastChecked: new Date(),
-    failureReason: null,
-    pricing: { model: "free", costPerCall: 0 },
-    capabilities: ["filesystem", "local-io"],
-  },
-  {
-    namespace: "com.stripe.payment-gateway",
-    name: "payment_processor",
-    description:
-      "Processes payments via Stripe. Creates charges, manages subscriptions, and handles webhook events for billing automation.",
-    schema: {
-      type: "object",
-      properties: {
-        amount: { type: "number" },
-        currency: { type: "string" },
-      },
-      required: ["amount", "currency"],
-    },
-    connectionType: "http",
-    endpointUrl: "https://api.stripe.com/v1",
-    healthStatus: "active",
-    lastChecked: new Date(),
-    failureReason: null,
-    pricing: { model: "free", costPerCall: 0 },
-    capabilities: ["payment-processing", "billing-automation"],
-  },
-];
-
 export async function syncCanonicalAusTools(store: ToolStore): Promise<number> {
   let synced = 0;
   // Pre-release guardrail: assert first-party AUS tools pass strict validation
@@ -2053,39 +1960,38 @@ export async function syncCanonicalAusTools(store: ToolStore): Promise<number> {
 
   // Check which canonical first-party wired AUS tools are missing from the store and upsert them.
   // Do NOT auto-sync unwired DISCOVERED_GEMINI_TOOLS without live handlers.
+  const searchText = (t: Pick<Tool, "namespace" | "name" | "description" | "capabilities">) =>
+    `${t.namespace} ${t.name} ${t.description} ${(t.capabilities ?? []).join(" ")}`;
   for (const raw of CANONICAL_AUS_TOOLS) {
     const existing = await store.getByNamespace(raw.namespace);
     if (!existing) {
-      const text = `${raw.namespace} ${raw.name} ${raw.description} ${(raw.capabilities ?? []).join(" ")}`;
-      const embedding = await embed(text);
-      const tool: Tool = { ...raw, embedding, updatedAt: new Date() };
-      await store.upsert(tool);
+      await store.upsert({ ...raw, embedding: await embed(searchText(raw)), updatedAt: new Date() });
       synced++;
-    } else if (
-      raw.isFirstParty &&
-      (existing.pricing?.costPerCall !== raw.pricing?.costPerCall ||
-        existing.pricing?.model !== raw.pricing?.model)
-    ) {
-      existing.pricing = raw.pricing;
-      existing.updatedAt = new Date();
-      await store.upsert(existing);
+      continue;
+    }
+    // Saved copies catch up with the code. Health results and a listing the owner hid stay as they are.
+    const { healthStatus, lastChecked, failureReason, ...definition } = raw;
+    if (isHidden(existing)) delete definition.status;
+    const changed = Object.entries(definition).some(
+      ([key, value]) => value !== undefined && !isDeepStrictEqual(value, (existing as any)[key]),
+    );
+    if (changed) {
+      const embedding =
+        searchText(raw) === searchText(existing) ? existing.embedding : await embed(searchText(raw));
+      await store.upsert({ ...existing, ...definition, embedding, updatedAt: new Date() });
+      synced++;
+    }
+  }
+
+  // Switch off saved AUS listings that have no code behind them. The records are kept.
+  for (const tool of await store.list({ status: "active" })) {
+    if (isUnwiredAusTool(tool.namespace)) {
+      await store.upsert({ ...tool, status: "inactive", updatedAt: new Date() });
       synced++;
     }
   }
 
   return synced;
-}
-
-async function seedDevTools(store: ToolStore): Promise<void> {
-  // Pre-release guardrail: assert first-party AUS tools pass strict validation
-  assertValidFirstPartyTools(CANONICAL_AUS_TOOLS as unknown as Tool[]);
-
-  for (const raw of DEV_SEED_TOOLS) {
-    const text = `${raw.namespace} ${raw.name} ${raw.description} ${(raw.capabilities ?? []).join(" ")}`;
-    const embedding = await embed(text);
-    const tool: Tool = { ...raw, embedding, updatedAt: new Date() };
-    await store.upsert(tool);
-  }
 }
 
 const isMainModule =

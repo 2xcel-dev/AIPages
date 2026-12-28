@@ -71,7 +71,7 @@ describe("Agentic Search & WebMCP Readiness Suite", () => {
         name: "webmcp_form_verifier",
         description: "Verifies native URL-encoded form submission for Declarative WebMCP browser agents.",
         connectionType: "http",
-        endpointUrl: "https://api.example.com/v1/webmcp-verify",
+        endpointUrl: "https://example.com/v1/webmcp-verify",
         developerAddress: "0xE57cB8C73c4000EA04ba0eb607228CbAec7f8e9C",
         pricingModel: "free",
         costPerCall: "0",

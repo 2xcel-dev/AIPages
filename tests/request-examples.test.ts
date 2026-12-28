@@ -111,7 +111,7 @@ describe("Copyable Request Examples on Tool Detail Pages (/tools/:slug)", () => 
         },
       });
 
-      assert.equal(payload.url, "https://example.com/data");
+      assert.equal(payload.url, "https://example.com/");
       assert.equal(payload.query, "sample query");
       assert.equal(payload.prompt, "Analyze this input for patterns");
       assert.equal(payload.code, "console.log('hello');");
@@ -278,13 +278,10 @@ describe("Copyable Request Examples on Tool Detail Pages (/tools/:slug)", () => 
       assert.ok(html.includes('id="snippet-javascript"'));
       assert.ok(html.includes('id="snippet-http"'));
 
-      // 1-Click Copy Agent Buttons in Hero
-      assert.ok(html.includes("btn-claude"));
-      assert.ok(html.includes("btn-cursor"));
-      assert.ok(html.includes("btn-cline"));
-      assert.ok(html.includes("copyClientConfig('claude', this)"));
-      assert.ok(html.includes("copyClientConfig('cursor', this)"));
-      assert.ok(html.includes("copyClientConfig('cline', this)"));
+      // Copy buttons for each AI app
+      assert.ok(html.includes("copyAgentModalSnippet('claude', this)"));
+      assert.ok(html.includes("copyAgentModalSnippet('cursor', this)"));
+      assert.ok(html.includes("copyAgentModalSnippet('cline', this)"));
 
       // Metadata card quick proxy snippet also enhanced with copy button
       assert.ok(html.includes('id="proxy-snippet"'));

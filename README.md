@@ -103,22 +103,29 @@ The server implements the Model Context Protocol JSON-RPC specification over `st
 
 The following core micro-utilities are natively hosted on the AUS node (`aus.2xcel.net`) and indexed within the AIPages directory. Each tool is gated by the `x402` micropayment protocol utilizing USDC on the Base Mainnet:
 
-| Tool ID | Namespace | Price (USDC) | Capabilities & Description |
-| :--- | :--- | :--- | :--- |
-| **`aus.schema.sanitizer`** | `net.2xcel.aus.schema-sanitizer` | **Free** ($0.00) | `sanitization`, `security`, `lead-magnet` — Strips HTML/XSS and normalizes payload keys. |
-| **`aus.parse.markdown`** | `net.2xcel.aus.parse-markdown` | **Free** ($0.00) | `web-scraping`, `markdown-extraction` — Cleans and structures web pages into LLM-ready markdown. |
-| **`aus.gas.optimizer`** | `net.2xcel.aus.gas-optimizer` | **Free** ($0.00) | `gas-routing`, `congestion-analysis` — Predicts L2 base and priority fee envelopes. |
-| **`aus.markdown.distill`** | `net.2xcel.aus.markdown-distill` | **Free** ($0.00) | `markdown-cleaning`, `token-budget` — Strips navigational noise and retains core technical text. |
-| **`aus.verification.oracle`** | `net.2xcel.aus.verification-oracle` | $0.05 | `cryptographic-attestation`, `hash-verification` — Generates cryptographic hashes and proof attestation. |
-| **`aus.geospatial.verifier`** | `net.2xcel.aus.geospatial-verifier` | $0.08 | `haversine`, `geofence`, `spatial-validation` — Computes distances and verifies boundary constraints. |
-| **`aus.claude.reason`** | `net.2xcel.aus.claude-reason` | $0.12 | `deep-reasoning`, `inference`, `analysis` — Executes deep reasoning and analytical tasks. |
-| **`aus.browser.stealth`** | `net.2xcel.aus.browser-stealth` | $0.15 | `web-scraping`, `stealth-browser`, `anti-bot` — Anti-bot cloud extraction for autonomous AI agents. |
-| **`aus.media.transcoder`** | `net.2xcel.aus.media-transcoder` | $0.15 | `mime-inspection`, `transcoding`, `payload-hashing` — Inspects MIME types and normalizes media payloads. |
-| **`aus.financial.audit`** | `net.2xcel.aus.financial-audit` | $0.20 | `financial-ledger`, `audit`, `anomaly-detection` — Reconciles batch ledgers and performs risk-indexing. |
-| **`aus.token.rugcheck`** | `net.2xcel.aus.rugcheck` | $0.25 | `smart-contract`, `security-audit`, `base-network` — Audits EVM smart contract bytecode for risk indicators on Base. |
-| **`aus.agentic.audit`** | `net.2xcel.aus.agentic-audit` | $0.25 | `action-loop-detection`, `budget-limit` — Evaluates step loops and budget thresholds. |
-| **`aus.code.sandbox_runner`** | `net.2xcel.aus.sandbox-runner` | $0.25 | `code-execution`, `python-runtime`, `secure-sandbox` — Executes code inside a secure micro-VM runtime. |
-| **`aus.sandbox.execution`** | `net.2xcel.aus.sandbox-execution` | $0.25 | `container-sandbox`, `micro-vm`, `zero-trust` — Sandboxed isolated container execution for agents. |
+| Tool | Price per call | What it does |
+| :--- | :--- | :--- |
+| `net.2xcel.aus.schema-sanitizer` | Free | XSS, AST injection & prototype pollution neutralization |
+| `net.2xcel.aus.parse-markdown` | Free | Fetches target URL, strips DOM bloat, returns clean Markdown |
+| `net.2xcel.aus.gas-optimizer` | Free | Live Base RPC EIP-1559 gas routing and priority fee estimation |
+| `net.2xcel.aus.markdown-distill` | Free | Strips web clutter and navigation chrome into minimal Markdown |
+| `net.2xcel.aus.json-repair` | $0.10 USDC | Recovers and repairs truncated or syntax-broken JSON payloads |
+| `net.2xcel.aus.context-compressor` | $0.03 USDC | Token-budget compression and entity preservation |
+| `net.2xcel.aus.semantic-chunker` | $0.03 USDC | Sentence-aware RAG text chunking with token budgets |
+| `net.2xcel.aus.verification-oracle` | $0.05 USDC | SHA-256/384/512 state attestation and constant-time hash comparison |
+| `net.2xcel.aus.serp-intent` | $0.08 USDC | Search intent classification and query entity extraction |
+| `net.2xcel.aus.geospatial-verifier` | $0.10 USDC | Haversine distance calculation and geofence boundary checks |
+| `net.2xcel.aus.github-summarizer` | $0.10 USDC | Live GitHub REST API repo/PR analysis and unified diff parser |
+| `net.2xcel.aus.lead-enrich` | $0.10 USDC | Live HTTPS domain inspection for metadata and tech stack detection |
+| `net.2xcel.aus.claude-reason` | $0.12 USDC | Deep analytical reasoning via Anthropic Messages API |
+| `net.2xcel.aus.browser-stealth` | $0.15 USDC | Live public web extraction to Markdown, HTML, or JSON |
+| `net.2xcel.aus.media-transcoder` | $0.15 USDC | Base64 payload verification, size audit, and SHA-256 hashing |
+| `net.2xcel.aus.secret-scan` | $0.20 USDC | Credential, API key, and private key leak scanner |
+| `net.2xcel.aus.financial-audit` | $0.25 USDC | Batch transaction volume reconciliation and threshold flagging |
+| `net.2xcel.aus.rugcheck` | $0.25 USDC | Live Base Mainnet RPC bytecode, EIP-1967 proxy, and GoPlus audit |
+| `net.2xcel.aus.agentic-audit` | $0.35 USDC | Autonomous workflow trace auditing, loop detection, and spend check |
+
+`net.2xcel.aus.sandbox-execution` and `net.2xcel.aus.sandbox-runner` are switched off until they can run code in full isolation. They cannot be called or paid for.
 
 ---
 

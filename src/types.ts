@@ -76,7 +76,7 @@ export interface SearchResult {
   lastChecked?: Date;
   failureReason?: string | null;
   reliability?: ReliabilityIndicator;
-  score: number;
+  /** null when the result came from keyword matching. */ score: number | null;
 }
 
 /**

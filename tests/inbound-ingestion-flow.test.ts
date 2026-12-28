@@ -17,14 +17,15 @@ describe("Inbound Ingestion & Autonomous Agent Workflow Loop", () => {
   });
 
   describe("Stage 1: LLM Discovery via llms.txt & Automated Syndication", () => {
-    it("GET /llms.txt surfaces anti-bot web scraping with on-chain Base USDC settlement", async () => {
+    it("GET /llms.txt surfaces web page reading with on-chain Base USDC settlement", async () => {
       const res = await app.request("http://localhost/llms.txt");
       assert.equal(res.status, 200);
       assert.ok(res.headers.get("content-type")?.includes("text/markdown"));
 
       const text = await res.text();
       assert.ok(text.includes("net.2xcel.aus.browser-stealth"));
-      assert.ok(text.includes("anti-bot web scraping with on-chain settlement"));
+      assert.ok(text.includes("web page reading with on-chain settlement"));
+      for (const claim of ["@aipages/worker", "Agent Forge", "0-Friction"]) assert.ok(!text.includes(claim), claim);
       assert.ok(text.includes("https://aipages.tech/tools/net.2xcel.aus.browser-stealth"));
       assert.ok(text.includes("Base USDC"));
       assert.ok(text.includes(".cursor/mcp.json"));
@@ -32,21 +33,18 @@ describe("Inbound Ingestion & Autonomous Agent Workflow Loop", () => {
   });
 
   describe("Stage 2: User Lands on Tool Landing Page (/tools/net.2xcel.aus.browser-stealth)", () => {
-    it("renders tool detail page with 'Add to Cursor' button and Interactive Playground", async () => {
+    it("renders tool detail page with app setup and an honest test console", async () => {
       const res = await app.request("http://localhost/tools/net.2xcel.aus.browser-stealth");
       assert.equal(res.status, 200);
       assert.ok(res.headers.get("content-type")?.includes("text/html"));
 
       const html = await res.text();
-      // Hero & 1-Click Agent Copy Buttons (Claude Desktop, Cursor, Cline)
+      // Setup pop-up with a copy button for each AI app
       assert.ok(html.includes("browser_stealth") || html.includes("browser-stealth"));
-      assert.ok(html.includes("Add to Claude"));
-      assert.ok(html.includes("Add to Cursor"));
-      assert.ok(html.includes("Add to Cline"));
-      assert.ok(html.includes("copyClientConfig('claude', this)"));
-      assert.ok(html.includes("copyClientConfig('cursor', this)"));
-      assert.ok(html.includes("copyClientConfig('cline', this)"));
-      assert.ok(html.includes("openCursorModal()"));
+      assert.ok(html.includes("Add to your AI app"));
+      assert.ok(html.includes("copyAgentModalSnippet('claude', this)"));
+      assert.ok(html.includes("copyAgentModalSnippet('cursor', this)"));
+      assert.ok(html.includes("copyAgentModalSnippet('cline', this)"));
       assert.ok(html.includes('id="cursor-modal"'));
       assert.ok(html.includes(".cursor/mcp.json"));
       assert.ok(html.includes("claude_desktop_config.json"));
@@ -55,10 +53,10 @@ describe("Inbound Ingestion & Autonomous Agent Workflow Loop", () => {
       // Interactive Playground surfaced front-and-center
       assert.ok(html.includes('id="test-console"'));
       assert.ok(html.includes("Interactive Test Console"));
-      assert.ok(html.includes("0-Friction Test"));
-      assert.ok(html.includes("btn-mode-sandbox"));
-      assert.ok(html.includes("btn-mode-production"));
-      assert.ok(html.includes("Run 0-Friction Test"));
+      // A paid tool must not promise a free run: the server answers 402 until it is paid
+      assert.ok(html.includes("Send request"));
+      assert.ok(html.includes("currentPlaygroundMode = 'production'"));
+      assert.ok(!html.includes("0-Friction"));
 
       // Integration Tabs & Snippets for Cursor, Claude, and Cline
       assert.ok(html.includes('data-tab="cursor"'));
@@ -74,8 +72,8 @@ describe("Inbound Ingestion & Autonomous Agent Workflow Loop", () => {
       const res = await app.request("http://localhost/tool/net.2xcel.aus.browser-stealth");
       assert.equal(res.status, 200);
       const html = await res.text();
-      assert.ok(html.includes("Add to Cursor"));
-      assert.ok(html.includes("0-Friction Test"));
+      assert.ok(html.includes("Add to your AI app"));
+      assert.ok(html.includes("Interactive Test Console"));
     });
   });
 

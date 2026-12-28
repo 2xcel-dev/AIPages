@@ -86,6 +86,24 @@ export function generateSitemapXml(
       priority: 0.9,
     },
     {
+      loc: `${normalizedBase}/how-it-works`,
+      lastmod: directoryLastmod,
+      changefreq: "weekly",
+      priority: 0.8,
+    },
+    {
+      loc: `${normalizedBase}/faq`,
+      lastmod: directoryLastmod,
+      changefreq: "weekly",
+      priority: 0.8,
+    },
+    {
+      loc: `${normalizedBase}/connect`,
+      lastmod: directoryLastmod,
+      changefreq: "weekly",
+      priority: 0.8,
+    },
+    {
       loc: `${normalizedBase}/submit`,
       lastmod: directoryLastmod,
       changefreq: "weekly",

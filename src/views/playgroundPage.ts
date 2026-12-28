@@ -1,28 +1,43 @@
 /**
- * Autonomous Tool Sandbox Playground View
- *
- * Full-featured interactive in-browser execution console for 51+ vector-indexed agent tools.
- * Supports zero-friction sandbox testing (x-playground-test: true) and Base Mainnet x402 settlement.
- * Strict zero-emoji compliance with SVG vector iconography.
+ * Playground: four free jobs anyone can run in plain language, plus the raw console
+ * for developers, which can also pay for a call from a browser wallet.
  */
 import type { Tool } from "../types.js";
 import {
   SHARED_DESIGN_SYSTEM_CSS,
+  renderPageJson,
+  renderRoloCards,
   renderSharedNavbar,
   renderSharedFooter,
   renderGoogleAnalyticsHead,
 } from "./sharedLayout.js";
 import { generateSamplePayload } from "./toolPage.js";
+import { priceLabel, sortForShow, toolStanding, toolTitle } from "./toolCopy.js";
 import { escapeHtml } from "./utils.js";
 
-export function renderPlaygroundPage(tools: Tool[], selectedNamespace?: string): string {
+const FREE_JOBS = [
+  { slug: "parse-markdown", job: "Read a web page", about: "Gives you just the words from a page, without the page layout around them.", label: "Paste a web address", kind: "url", sample: "https://example.com" },
+  { slug: "markdown-distill", job: "Tidy copied text", about: "Takes out clutter, like cookie notices, from text you copied off a website.", label: "Paste your text", kind: "text", sample: "# Banana bread\n\nMash 3 bananas. Bake for 50 minutes.\n\nAccept all cookies" },
+  { slug: "schema-sanitizer", job: "Strip out web code", about: "Removes web page code that got mixed in with your text.", label: "Paste your text", kind: "text", sample: "Hi <b>Ada</b>, see you at <i>3</i>." },
+  { slug: "gas-optimizer", job: "Check a network fee", about: "Shows what it costs right now to send a payment on Base, the network we use.", label: "How fast should it go?", kind: "pick", sample: "standard" },
+];
+
+export function renderPlaygroundPage(allTools: Tool[], selectedNamespace?: string): string {
+  const tools = allTools.filter((t) => toolStanding(t) !== "not-ready");
   const selectedTool =
     tools.find((t) => t.namespace === selectedNamespace) ||
     tools.find((t) => t.namespace === "net.2xcel.aus.schema-sanitizer") ||
     tools[0];
 
-  const firstPartyTools = tools.filter((t) => t.isFirstParty || t.namespace.startsWith("net.2xcel.aus."));
-  const communityTools = tools.filter((t) => !t.isFirstParty && !t.namespace.startsWith("net.2xcel.aus."));
+  const ours = sortForShow(tools.filter((t) => toolStanding(t) === "ours"));
+  const others = tools.filter((t) => toolStanding(t) === "other");
+  const options = (list: Tool[]) =>
+    list
+      .map(
+        (t) =>
+          `<option value="${escapeHtml(t.namespace)}"${t.namespace === selectedTool?.namespace ? " selected" : ""}>${escapeHtml(toolTitle(t))}, ${priceLabel(t)}</option>`,
+      )
+      .join("");
 
   // Build tool dictionary for dynamic client-side sample payload swapping
   const toolPayloadMap: Record<string, { payload: string; endpoint: string; isX402: boolean; costUsdc: number; name: string; description: string }> = {};
@@ -48,561 +63,92 @@ export function renderPlaygroundPage(tools: Tool[], selectedNamespace?: string):
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
 ${renderGoogleAnalyticsHead()}
-  <title>Interactive Agent Tool Playground | AIPages</title>
-  <meta name="description" content="Test and execute 51+ vector-indexed AI agent tools live in your browser. Zero-friction test sandbox and Base Mainnet x402 micropayments.">
+  <title>Playground: try AI agent tools free | AIPages</title>
+  <meta name="description" content="Run four AI agent tools free in your browser. No account, no code and no payment.">
   <link rel="canonical" href="https://aipages.tech/playground">
   <style>
     ${SHARED_DESIGN_SYSTEM_CSS}
-
-    .playground-container {
-      max-width: 1280px;
-      margin: 0 auto;
-      padding: 32px 20px 60px;
-    }
-
-    .pg-header {
-      margin-bottom: 28px;
-    }
-
-    .pg-title {
-      font-size: 2.2rem;
-      font-weight: 800;
-      letter-spacing: -0.03em;
-      margin: 0 0 10px;
-      color: #FFFFFF;
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
-
-    .pg-title svg {
-      color: var(--primary);
-    }
-
-    .pg-subtitle {
-      font-size: 1.12rem;
-      color: var(--text-muted);
-      max-width: 820px;
-      margin: 0 0 20px;
-      line-height: 1.6;
-    }
-
-    .pg-toolbar {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 16px;
-      background: var(--surface-base);
-      border: 1px solid var(--border-subtle);
-      border-radius: 12px;
-      padding: 16px 20px;
-      margin-bottom: 24px;
-    }
-
-    .pg-tool-selector-group {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      flex: 1;
-      min-width: 280px;
-    }
-
-    .pg-select-label {
-      font-size: 0.95rem;
-      font-weight: 600;
-      color: var(--text-muted);
-      white-space: nowrap;
-    }
-
-    .pg-select {
-      background: var(--surface-raised);
-      color: #FFFFFF;
-      border: 1px solid var(--border-strong);
-      border-radius: 8px;
-      padding: 10px 14px;
-      font-size: 0.95rem;
-      font-family: var(--font-mono, monospace);
-      width: 100%;
-      max-width: 480px;
-      outline: none;
-      cursor: pointer;
-      transition: border-color 0.15s ease;
-    }
-
-    .pg-select:focus {
-      border-color: var(--primary);
-    }
-
-    .pg-mode-toggle {
-      display: inline-flex;
-      background: var(--surface-raised);
-      border: 1px solid var(--border-strong);
-      border-radius: 8px;
-      padding: 3px;
-    }
-
-    .pg-mode-btn {
-      background: transparent;
-      border: none;
-      color: var(--text-muted);
-      padding: 8px 16px;
-      font-size: 0.88rem;
-      font-weight: 600;
-      border-radius: 6px;
-      cursor: pointer;
-      transition: all 0.15s ease;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-    }
-
-    .pg-mode-btn.active {
-      background: var(--surface-overlay);
-      color: #FFFFFF;
-      box-shadow: 0 1px 3px rgba(0,0,0,0.4);
-    }
-
-    .pg-mode-btn.active.sandbox {
-      color: #34D399;
-    }
-
-    .pg-mode-btn.active.prod {
-      color: #FBBF24;
-    }
-
-    .pg-dot {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-    }
-
-    .pg-dot-green { background: #10B981; }
-    .pg-dot-amber { background: #F59E0B; }
-
-    /* Split-Pane Execution Grid */
-    .pg-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 24px;
-    }
-
-    @media (max-width: 900px) {
-      .pg-grid {
-        grid-template-columns: 1fr;
-      }
-    }
-
-    .pg-card {
-      background: var(--surface-base);
-      border: 1px solid var(--border-subtle);
-      border-radius: 12px;
-      overflow: hidden;
-      display: flex;
-      flex-direction: column;
-    }
-
-    .pg-card-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 14px 18px;
-      background: var(--surface-raised);
-      border-bottom: 1px solid var(--border-subtle);
-    }
-
-    .pg-card-title {
-      font-size: 0.95rem;
-      font-weight: 700;
-      color: #FFFFFF;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .pg-card-actions {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .pg-action-btn {
-      background: transparent;
-      border: 1px solid var(--border-subtle);
-      border-radius: 6px;
-      color: var(--text-muted);
-      padding: 4px 10px;
-      font-size: 0.82rem;
-      font-weight: 500;
-      cursor: pointer;
-      transition: all 0.15s ease;
-    }
-
-    .pg-action-btn:hover {
-      background: var(--surface-overlay);
-      color: #FFFFFF;
-      border-color: var(--border-strong);
-    }
-
-    .pg-editor-body {
-      padding: 16px;
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-    }
-
-    .pg-textarea {
-      width: 100%;
-      height: 380px;
-      box-sizing: border-box;
-      background: #020305;
-      color: #E2E8F0;
-      font-family: var(--font-mono, monospace);
-      font-size: 0.9rem;
-      line-height: 1.5;
-      padding: 14px;
-      border: 1px solid var(--border-subtle);
-      border-radius: 8px;
-      resize: vertical;
-      outline: none;
-    }
-
-    .pg-textarea:focus {
-      border-color: var(--primary);
-    }
-
-    .pg-auth-section {
-      background: rgba(245, 158, 11, 0.05);
-      border: 1px dashed rgba(245, 158, 11, 0.25);
-      border-radius: 8px;
-      padding: 12px 14px;
-    }
-
-    .pg-auth-label {
-      font-size: 0.85rem;
-      font-weight: 600;
-      color: #FBBF24;
-      display: block;
-      margin-bottom: 6px;
-    }
-
-    .pg-auth-input {
-      width: 100%;
-      box-sizing: border-box;
-      background: #040507;
-      border: 1px solid var(--border-subtle);
-      border-radius: 6px;
-      padding: 8px 12px;
-      font-family: var(--font-mono, monospace);
-      font-size: 0.85rem;
-      color: #FFFFFF;
-      outline: none;
-    }
-
-    .pg-auth-input:focus {
-      border-color: var(--primary);
-    }
-
-    .pg-footer-bar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      padding: 14px 18px;
-      background: var(--surface-raised);
-      border-top: 1px solid var(--border-subtle);
-    }
-
-    .pg-exec-btn {
-      background: var(--primary);
-      color: #040507;
-      border: none;
-      border-radius: 8px;
-      padding: 10px 22px;
-      font-size: 0.95rem;
-      font-weight: 700;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      transition: all 0.15s ease;
-    }
-
-    .pg-exec-btn:hover {
-      background: #FBBF24;
-      box-shadow: 0 2px 10px rgba(245, 158, 11, 0.35);
-    }
-
-    .pg-exec-btn:disabled {
-      opacity: 0.6;
-      cursor: not-allowed;
-    }
-
-    .pg-wallet-btn {
-      background: linear-gradient(135deg, rgba(245, 158, 11, 0.15) 0%, rgba(217, 119, 6, 0.25) 100%);
-      color: #FBBF24;
-      border: 1px solid rgba(245, 158, 11, 0.45);
-      border-radius: 8px;
-      padding: 10px 18px;
-      font-size: 0.92rem;
-      font-weight: 700;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      transition: all 0.18s ease;
-    }
-
-    .pg-wallet-btn:hover {
-      background: linear-gradient(135deg, rgba(245, 158, 11, 0.3) 0%, rgba(217, 119, 6, 0.4) 100%);
-      border-color: #F59E0B;
-      color: #FFFFFF;
-      box-shadow: 0 0 15px rgba(245, 158, 11, 0.25);
-    }
-
-    .pg-wallet-btn:disabled {
-      opacity: 0.6;
-      cursor: not-allowed;
-    }
-
-    .pg-response-box {
-      width: 100%;
-      height: 480px;
-      box-sizing: border-box;
-      background: #020305;
-      color: #A7F3D0;
-      font-family: var(--font-mono, monospace);
-      font-size: 0.88rem;
-      line-height: 1.5;
-      padding: 16px;
-      border: 1px solid var(--border-subtle);
-      border-radius: 8px;
-      overflow: auto;
-      white-space: pre;
-    }
-
-    .pg-status-pill {
-      font-size: 0.82rem;
-      font-weight: 700;
-      padding: 4px 10px;
-      border-radius: 6px;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-    }
-
-    .pg-status-200 { background: rgba(16, 185, 129, 0.15); color: #34D399; border: 1px solid rgba(16, 185, 129, 0.3); }
-    .pg-status-402 { background: rgba(245, 158, 11, 0.15); color: #FBBF24; border: 1px solid rgba(245, 158, 11, 0.3); }
-    .pg-status-err { background: rgba(239, 68, 68, 0.15); color: #F87171; border: 1px solid rgba(239, 68, 68, 0.3); }
-    .pg-status-idle { background: rgba(148, 163, 184, 0.1); color: #94A3B8; border: 1px solid rgba(148, 163, 184, 0.2); }
-
-    .pg-latency {
-      font-size: 0.82rem;
-      font-family: var(--font-mono, monospace);
-      color: var(--text-dim);
-    }
-
-    .pg-presets {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-top: 14px;
-      align-items: center;
-    }
-
-    .pg-preset-label {
-      font-size: 0.82rem;
-      color: var(--text-dim);
-      font-weight: 600;
-    }
-
-    .pg-preset-pill {
-      background: var(--surface-raised);
-      border: 1px solid var(--border-subtle);
-      color: var(--text-muted);
-      border-radius: 6px;
-      padding: 4px 10px;
-      font-size: 0.82rem;
-      cursor: pointer;
-      transition: all 0.15s ease;
-    }
-
-    .pg-preset-pill:hover {
-      color: #FFFFFF;
-      border-color: var(--primary);
-    }
+    .dev{margin-top:80px;border-top:1px solid var(--line);padding-top:40px}
+    .dev summary{cursor:pointer;font-size:clamp(24px,2.6vw,38px);font-weight:800;letter-spacing:-.04em;line-height:1.1}
+    .dev summary::marker{color:var(--amber)}
+    .pg-row{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between;margin-bottom:14px}
+    .pane .pg-link{border:0;background:none;padding:8px 0;font-weight:600;font-size:15px;text-decoration:underline;text-underline-offset:4px;cursor:pointer}
+    .pg-links{display:flex;gap:18px}
+    .pg-receipt{width:100%;border:2px solid #000;border-radius:12px;background:#fff;padding:13px 16px;font-family:var(--mono);font-size:15px;margin-top:8px}
+    .pg-status-pill{border-radius:8px;padding:5px 11px;font-weight:700;font-size:15px;background:var(--line)}
+    .pg-status-200{background:#7EE2A8;color:#06200F}.pg-status-402{background:var(--yellow);color:var(--ink)}.pg-status-err{background:#B3261E;color:#fff}
+    #pg-response{font:500 15px/1.65 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;max-height:460px;overflow:auto}
+    .result.bad{border:3px solid var(--rust)}
   </style>
 </head>
 <body>
   ${renderSharedNavbar("playground")}
 
-  <main class="playground-container">
-    <div class="pg-header">
-      <h1 class="pg-title">
-        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <polygon points="5 3 19 12 5 21 5 3"/>
-        </svg>
-        Autonomous Tool Sandbox Playground
-      </h1>
-      <p class="pg-subtitle">
-        Execute and test 51+ registered agent tools live directly from your browser. Try in <strong>0-Friction Test Mode (Free)</strong> with simulated executions or test production settlement via <strong>Base Mainnet x402 (USDC)</strong>.
-      </p>
+  <main class="wrap page">
+    <h1>Try one now.</h1>
+    <p class="lead">Each tool here does one small job. Pick one and see what it does. It's free, and you don't need an account or any code.</p>
+    <form id="p-form">
+      <h2 class="stepname" id="s1"><span>1</span>Pick a job</h2>
+      <div class="rolo" id="p-jobs" role="group" aria-labelledby="s1">${renderRoloCards(FREE_JOBS.map((j) => ({ title: j.job, body: `<p>${j.about}</p>` })))}</div>
+      <h2 class="stepname"><span>2</span>Fill in the box</h2>
+      <label class="field"><span id="p-label">${FREE_JOBS[0].label}</span><span id="p-field"><input id="p-val" type="url" required value="${FREE_JOBS[0].sample}"></span></label>
+      <p style="margin-top:12px;color:var(--muted)">We've put in an example, so you can go straight to step 3.</p>
+      <h2 class="stepname"><span>3</span>Press the button</h2>
+      <button class="btn" id="p-run">Run it</button>
+    </form>
+    <div class="result" id="p-result" style="margin-top:28px" aria-live="polite"><p id="p-out">Your result will show up here.</p></div>
+    <details class="codeview"><summary>See what an agent sends and gets back</summary>
+      <div class="split"><div class="pane"><h2 class="sr-only">Request and answer</h2><h3>Sent</h3><pre id="p-in"></pre></div><div class="pane"><h3>Received</h3><pre id="p-raw">Nothing yet.</pre></div></div>
+    </details>
+    <p style="margin-top:56px"><a class="textlink" href="/how-it-works">New to all this? Read how it works</a></p>
 
-      <div class="pg-presets">
-        <span class="pg-preset-label">Quick Presets:</span>
-        <button type="button" class="pg-preset-pill" onclick="selectToolByNamespace('net.2xcel.aus.schema-sanitizer')">Schema Sanitizer</button>
-        <button type="button" class="pg-preset-pill" onclick="selectToolByNamespace('net.2xcel.aus.semantic-chunker')">Semantic Chunker</button>
-        <button type="button" class="pg-preset-pill" onclick="selectToolByNamespace('net.2xcel.aus.browser-stealth')">Browser Stealth</button>
-        <button type="button" class="pg-preset-pill" onclick="selectToolByNamespace('net.2xcel.aus.sandbox-execution')">Sandbox Execution</button>
-        <button type="button" class="pg-preset-pill" onclick="selectToolByNamespace('net.2xcel.aus.financial-audit')">Financial Audit</button>
-      </div>
-    </div>
-
-    <!-- Toolbar -->
-    <div class="pg-toolbar">
-      <div class="pg-tool-selector-group">
-        <label for="pg-tool-select" class="pg-select-label">Select Tool:</label>
-        <select id="pg-tool-select" class="pg-select" onchange="handleToolChange(this.value)">
-          <optgroup label="First-Party Agent Utility Services (AUS Fleet)">
-            ${firstPartyTools
-              .map(
-                (t) =>
-                  `<option value="${escapeHtml(t.namespace)}"${t.namespace === selectedTool?.namespace ? " selected" : ""}>${escapeHtml(t.name)} (${escapeHtml(t.namespace)})</option>`,
-              )
-              .join("\n")}
-          </optgroup>
-          ${
-            communityTools.length > 0
-              ? `<optgroup label="Vector-Indexed Community Tools">
-            ${communityTools
-              .map(
-                (t) =>
-                  `<option value="${escapeHtml(t.namespace)}"${t.namespace === selectedTool?.namespace ? " selected" : ""}>${escapeHtml(t.name)} (${escapeHtml(t.namespace)})</option>`,
-              )
-              .join("\n")}
-          </optgroup>`
-              : ""
-          }
+    <details class="dev"${selectedNamespace && selectedTool?.namespace === selectedNamespace ? " open" : ""} id="console"><summary>For developers: call any tool</summary>
+      <p class="lead">Edit the JSON and send a real request. Free tools run straight away. Paid tools answer with their price until you attach a payment.</p>
+      <div class="picker">
+        <label for="pg-tool-select">Select Tool:</label>
+        <select id="pg-tool-select" onchange="handleToolChange(this.value)">
+          <optgroup label="Run by AIPages">${options(ours)}</optgroup>${others.length ? `<optgroup label="Listed by others">${options(others)}</optgroup>` : ""}
         </select>
+        <code id="pg-endpoint-badge">POST /tool/${escapeHtml(selectedTool?.namespace || "")}</code>
       </div>
-
-      <div class="pg-mode-toggle" role="radiogroup" aria-label="Playground Mode">
-        <button type="button" id="btn-mode-sandbox" class="pg-mode-btn active sandbox" onclick="setMode('sandbox')">
-          <span class="pg-dot pg-dot-green"></span> 0-Friction Test Mode
-        </button>
-        <button type="button" id="btn-mode-prod" class="pg-mode-btn prod" onclick="setMode('prod')">
-          <span class="pg-dot pg-dot-amber"></span> Base x402 Settlement
-        </button>
+      <div class="split">
+        <section class="pane lite" aria-label="Request">
+          <div class="pg-row"><h3 style="margin:0">Request</h3><div class="pg-links"><button type="button" class="pg-link" onclick="formatPayload()">Format</button><button type="button" class="pg-link" onclick="resetPayload()">Reset</button><button type="button" class="pg-link" onclick="copyCurlSnippet(this)">Copy cURL</button></div></div>
+          <textarea id="pg-payload" spellcheck="false" aria-label="Request JSON">${escapeHtml(initialPayload)}</textarea>
+          <div id="pg-auth-box" style="${initialIsX402 ? "display: block;" : "display: none;"}">
+            <label for="pg-receipt-input"><b>Already paid?</b> Paste the Base USDC transaction hash</label>
+            <input type="text" id="pg-receipt-input" class="pg-receipt" placeholder="0x..." />
+          </div>
+          <div class="acts" style="margin-top:20px">
+            <button type="button" id="btn-execute" class="btn" onclick="executeTool()"><span id="btn-execute-text">Send request</span></button>
+            <button type="button" id="btn-wallet-pay" class="btn alt" onclick="connectWalletAndRunLive()" style="${initialIsX402 && initialCostUsdc > 0 ? "" : "display: none;"}"><span id="btn-wallet-pay-text">Pay from wallet and run ($${initialCostUsdc.toFixed(2)} USDC)</span></button>
+          </div>
+        </section>
+        <section class="pane" aria-label="Response">
+          <div class="pg-row"><h3 style="margin:0">Response</h3><span id="pg-status" class="pg-status-pill pg-status-idle">Not sent yet</span><span id="pg-latency"></span><button type="button" id="btn-copy-response" class="pg-link" onclick="copyResponse()">Copy</button></div>
+          <div id="pg-response" tabindex="0" aria-live="polite">The answer will show up here.</div>
+        </section>
       </div>
-    </div>
-
-    <!-- Execution Split-Pane -->
-    <div class="pg-grid">
-      <!-- Request Panel -->
-      <section class="pg-card" aria-label="Request Payload Editor">
-        <div class="pg-card-header">
-          <div class="pg-card-title">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
-              <polyline points="14 2 14 8 20 8"/>
-            </svg>
-            Request Payload (JSON)
-          </div>
-          <div class="pg-card-actions">
-            <button type="button" class="pg-action-btn" onclick="formatPayload()">Format</button>
-            <button type="button" class="pg-action-btn" onclick="resetPayload()">Reset</button>
-            <button type="button" class="pg-action-btn" onclick="copyCurlSnippet()">Copy cURL</button>
-          </div>
-        </div>
-
-        <div class="pg-editor-body">
-          <textarea id="pg-payload" class="pg-textarea" spellcheck="false" aria-label="JSON Request Payload">${escapeHtml(initialPayload)}</textarea>
-
-          <div id="pg-auth-box" class="pg-auth-section" style="${initialIsX402 ? "display: block;" : "display: none;"}">
-            <label for="pg-receipt-input" class="pg-auth-label">
-              x-payment-receipt (Base USDC Tx Hash)
-            </label>
-            <input type="text" id="pg-receipt-input" class="pg-auth-input" placeholder="0x... (leave empty to view 402 challenge directive)" />
-          </div>
-        </div>
-
-        <div class="pg-footer-bar" style="display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap;">
-          <span id="pg-endpoint-badge" style="font-family: var(--font-mono); font-size: 0.85rem; color: var(--text-dim);">
-            POST /tool/${escapeHtml(selectedTool?.namespace || "")}
-          </span>
-          <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
-            <button type="button" id="btn-wallet-pay" class="pg-wallet-btn" onclick="connectWalletAndRunLive()" style="${initialIsX402 && initialCostUsdc > 0 ? "" : "display: none;"}" title="Connect Web3 Wallet and execute live Base Mainnet payment">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <rect x="2" y="4" width="20" height="16" rx="2"/>
-                <circle cx="16" cy="12" r="2"/>
-              </svg>
-              <span id="btn-wallet-pay-text">Connect Wallet &amp; Run Live x402 Call ($${initialCostUsdc.toFixed(2)} USDC)</span>
-            </button>
-            <button type="button" id="btn-execute" class="pg-exec-btn" onclick="executeTool()">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
-                <polygon points="5 3 19 12 5 21 5 3"/>
-              </svg>
-              <span id="btn-execute-text">Run 0-Friction Test</span>
-            </button>
-          </div>
-        </div>
-      </section>
-
-      <!-- Response Panel -->
-      <section class="pg-card" aria-label="Response Inspector">
-        <div class="pg-card-header">
-          <div class="pg-card-title">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
-            </svg>
-            Live Response Inspector
-          </div>
-          <div class="pg-card-actions">
-            <span id="pg-latency" class="pg-latency">-- ms</span>
-            <span id="pg-status" class="pg-status-pill pg-status-idle">Awaiting Execution</span>
-            <button type="button" id="btn-copy-response" class="pg-action-btn" onclick="copyResponse()">Copy Output</button>
-          </div>
-        </div>
-
-        <div class="pg-editor-body">
-          <div id="pg-response" class="pg-response-box" aria-live="polite">// Select a tool and click "Run 0-Friction Test" to inspect live response.</div>
-        </div>
-
-        <div class="pg-footer-bar">
-          <span style="font-size: 0.85rem; color: var(--text-dim);">Settlement: Base Mainnet (Chain ID 8453)</span>
-          <span style="font-size: 0.85rem; color: #34D399;">Sandbox Header: x-playground-test: true</span>
-        </div>
-      </section>
-    </div>
+      <p style="margin-top:20px;color:var(--muted);max-width:70ch">Paying from a browser wallet sends real USDC on Base before the tool runs. If the tool then fails, the same transaction hash still works for another try.</p>
+    </details>
   </main>
 
+  ${renderPageJson({
+    page: "playground",
+    free_tools: ours
+      .filter((t) => priceLabel(t) === "Free")
+      .map((t) => ({ name: t.name, method: "POST", endpoint: `https://aipages.tech/tool/${t.namespace}`, input_schema: t.schema })),
+  })}
   ${renderSharedFooter()}
 
   <script>
-    var TOOL_MAP = ${JSON.stringify(toolPayloadMap)};
-    var currentMode = 'sandbox';
-
-    function setMode(mode) {
-      currentMode = mode;
-      var btnSandbox = document.getElementById('btn-mode-sandbox');
-      var btnProd = document.getElementById('btn-mode-prod');
-      var btnExecText = document.getElementById('btn-execute-text');
-
-      if (mode === 'sandbox') {
-        btnSandbox.classList.add('active');
-        btnProd.classList.remove('active');
-        btnExecText.textContent = 'Run 0-Friction Test';
-      } else {
-        btnProd.classList.add('active');
-        btnSandbox.classList.remove('active');
-        btnExecText.textContent = 'Execute (x402 Base)';
-      }
-    }
+    var TOOL_MAP = ${JSON.stringify(toolPayloadMap).replace(/</g, "\\u003c")};
+    var currentMode = '${initialIsX402 ? "prod" : "sandbox"}';
 
     function handleToolChange(namespace) {
       var info = TOOL_MAP[namespace];
       if (!info) return;
+      currentMode = info.isX402 ? 'prod' : 'sandbox';
 
       var textarea = document.getElementById('pg-payload');
       if (textarea) textarea.value = info.payload;
@@ -621,7 +167,7 @@ ${renderGoogleAnalyticsHead()}
         var isPaid = Boolean(info.isX402 && info.costUsdc > 0);
         walletBtn.style.display = isPaid ? 'inline-flex' : 'none';
         if (walletBtnText && isPaid) {
-          walletBtnText.textContent = 'Connect Wallet & Run Live x402 Call ($' + Number(info.costUsdc).toFixed(2) + ' USDC)';
+          walletBtnText.textContent = 'Pay from wallet and run ($' + Number(info.costUsdc).toFixed(2) + ' USDC)';
         }
       }
     }
@@ -715,7 +261,7 @@ ${renderGoogleAnalyticsHead()}
         if (statusPill) {
           if (res.status >= 200 && res.status < 300) {
             statusPill.className = 'pg-status-pill pg-status-200';
-            statusPill.textContent = currentMode === 'sandbox' ? '200 OK (0-Friction Test Passed)' : '200 OK (Settled)';
+            statusPill.textContent = currentMode === 'sandbox' ? '200 OK' : '200 OK, paid';
           } else if (res.status === 402) {
             statusPill.className = 'pg-status-pill pg-status-402';
             statusPill.textContent = '402 Payment Required';
@@ -744,7 +290,7 @@ ${renderGoogleAnalyticsHead()}
       } finally {
         if (btn) btn.disabled = false;
         if (btnText) {
-          btnText.textContent = currentMode === 'sandbox' ? 'Run 0-Friction Test' : 'Execute (x402 Base)';
+          btnText.textContent = 'Send request';
         }
       }
     }
@@ -759,7 +305,7 @@ ${renderGoogleAnalyticsHead()}
 
       if (!info || !info.isX402 || !(info.costUsdc > 0)) {
         if (responseBox) {
-          responseBox.textContent = '// This tool is free ($0.00 USDC). No wallet transfer is required — click "Run 0-Friction Test" directly.';
+          responseBox.textContent = 'This tool is free. Press Send request.';
         }
         return;
       }
@@ -770,12 +316,12 @@ ${renderGoogleAnalyticsHead()}
         if (responseBox) {
           responseBox.textContent = '// No Web3 wallet (MetaMask, Coinbase Wallet, or Rabby) detected in browser.\\n' +
             '// To execute live x402 on Base Mainnet directly from terminal:\\n\\n' +
-            'curl -X POST "https://aipages.tech/api/invoke/' + selTool + '" \\\\\\n' +
+            'curl -X POST "https://aipages.tech/tool/' + selTool + '" \\\\\\n' +
             '  -H "Content-Type: application/json" \\\\\\n' +
             '  -H "X-Payment: <YOUR_BASE_USDC_TX_HASH>" \\\\\\n' +
             '  -d \\'' + (document.getElementById('pg-payload')?.value || '{}') + '\\'';
         }
-        alert('No Web3 wallet extension found. You can test free tools in Sandbox Mode or paste your Base transaction hash.');
+        alert('No browser wallet found. You can run the free tools, or paste a Base transaction hash.');
         return;
       }
 
@@ -835,7 +381,6 @@ ${renderGoogleAnalyticsHead()}
         });
 
         if (receiptInput) receiptInput.value = txHash;
-        setMode('prod');
 
         if (statusPill) statusPill.textContent = 'Waiting for Base confirmation...';
         if (responseBox) {
@@ -861,7 +406,7 @@ ${renderGoogleAnalyticsHead()}
           if (responseBox) {
             responseBox.textContent = '// Transaction broadcast but not yet confirmed after 60s.\\n' +
               '// Your txHash is saved in the Payment Receipt field above.\\n' +
-              '// Once confirmed on BaseScan, click "Execute (x402 Base)".';
+              '// Once confirmed on BaseScan, press Send request.';
           }
           return;
         }
@@ -897,22 +442,82 @@ ${renderGoogleAnalyticsHead()}
       });
     }
 
-    function copyCurlSnippet() {
+    function copyCurlSnippet(btn) {
       var select = document.getElementById('pg-tool-select');
       var namespace = select ? select.value : '';
       var textarea = document.getElementById('pg-payload');
       var payload = textarea ? textarea.value.trim() : '{}';
       var headerFlag = currentMode === 'sandbox' ? '-H "x-playground-test: true" ' : '';
 
-      var curl = 'curl -X POST "https://aipages.tech/tool/' + namespace + '" \\\n' +
-        '  -H "Content-Type: application/json" \\\n' +
-        '  ' + headerFlag + '-H "x-agent-id: autonomous-agent" \\\n' +
-        '  -d \'' + payload.replace(/'/g, "'\\\\''") + '\'';
+      var curl = 'curl -X POST "https://aipages.tech/tool/' + namespace + '" \\\\\\n' +
+        '  -H "Content-Type: application/json" \\\\\\n' +
+        '  ' + headerFlag + '-H "x-agent-id: autonomous-agent" \\\\\\n' +
+        "  -d '" + payload.replace(/'/g, "'\\\\''") + "'";
 
-      navigator.clipboard.writeText(curl).then(function() {
-        alert('cURL command copied to clipboard!');
-      });
+      copyText(btn, curl);
     }
+
+    /* The four plain-language jobs */
+    (function() {
+      var JOBS = ${JSON.stringify(FREE_JOBS).replace(/</g, "\\u003c")};
+      var BODY = {
+        'parse-markdown': function(v) { return { url: v }; },
+        'markdown-distill': function(v) { return { raw_markdown: v }; },
+        'schema-sanitizer': function(v) { return { data: { text: v } }; },
+        'gas-optimizer': function(v) { return { urgency: v }; }
+      };
+      var PLAIN = {
+        'parse-markdown': function(r) { return r.markdown.replace(/^#+ /gm, ''); },
+        'markdown-distill': function(r) { return r.cleaned_markdown.replace(/^#+ /gm, ''); },
+        'schema-sanitizer': function(r) { return r.data.text; },
+        'gas-optimizer': function(r) {
+          return 'About ' + r.recommended.estimatedCostUsd + ' to send a payment.\\nThe network is ' + (r.congestion === 'low' ? 'quiet' : 'busy') + ' right now.';
+        }
+      };
+      var $ = function(id) { return document.getElementById(id); };
+      var job, run = 0;
+      function sent() { $('p-in').textContent = JSON.stringify(BODY[job.slug]($('p-val').value), null, 2); }
+      function reset() { run++; $('p-run').disabled = false; $('p-out').textContent = 'Your result will show up here.'; $('p-raw').textContent = 'Nothing yet.'; $('p-result').classList.remove('bad'); }
+      function pick(i) {
+        job = JOBS[i];
+        $('p-label').textContent = job.label;
+        $('p-field').innerHTML = job.kind === 'url' ? '<input id="p-val" type="url" required>'
+          : job.kind === 'text' ? '<textarea id="p-val" required></textarea>'
+          : '<select id="p-val"><option value="economy">Slow and cheapest</option><option value="standard">Normal</option><option value="immediate">As fast as possible</option></select>';
+        $('p-val').value = job.sample;
+        $('p-val').oninput = function() { sent(); reset(); };
+        sent(); reset();
+      }
+      rolo($('p-jobs'), pick);
+      pick(0);
+      $('p-form').onsubmit = async function(e) {
+        e.preventDefault();
+        reset();
+        var mine = run, now = job;
+        $('p-run').disabled = true;
+        $('p-out').textContent = 'Working on it...';
+        var text, bad = false;
+        try {
+          var res = await fetch('/tool/net.2xcel.aus.' + now.slug, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'x-agent-id': 'browser-playground' },
+            body: JSON.stringify(BODY[now.slug]($('p-val').value))
+          });
+          var data = await res.json();
+          if (mine !== run) return;
+          $('p-raw').textContent = JSON.stringify(data, null, 2);
+          bad = !res.ok;
+          text = bad ? 'That did not work. ' + (data.message || data.error || 'Please try again.') : PLAIN[now.slug](data.result || data) || 'It worked, but there was nothing left to show.';
+        } catch (err) {
+          bad = true;
+          text = "We couldn't get an answer. Please try again.";
+        }
+        if (mine !== run) return;
+        $('p-out').textContent = text;
+        $('p-result').classList.toggle('bad', bad);
+        $('p-run').disabled = false;
+      };
+    })();
   </script>
 </body>
 </html>`;

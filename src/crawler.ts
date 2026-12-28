@@ -36,7 +36,7 @@ import { config } from "./config.js";
 import { scrapeGitHub, searchGitHubRepos, fetchRepoInfo, scrapeNpm } from "./scraper.js";
 import { fetchManifest, extractTools, slugify, type ExtractedTool, type ManifestResult } from "./manifest.js";
 import { parseMcpServersConfig, probeMcpServer } from "./mcp-probe.js";
-import { healthCheck } from "./health-check.js";
+import { probeEndpoint } from "./health-check.js";
 import { generateToolSchema } from "./schema-generator.js";
 import { alertOnFailure } from "./notify.js";
 import {
@@ -562,12 +562,12 @@ export async function crawlOnce(existingStore?: ToolStore): Promise<CrawlResult>
           let failureReason: string | null = null;
 
           if (t.endpointUrl) {
-            const alive = await healthCheck(t.endpointUrl, CRAWL_TIMEOUT_MS);
-            healthStatus = alive ? "active" : "inactive";
+            const probe = await probeEndpoint(t.endpointUrl, CRAWL_TIMEOUT_MS);
+            healthStatus = probe.healthStatus;
             lastChecked = new Date();
-            failureReason = alive ? null : "Endpoint unreachable or timed out";
+            failureReason = probe.failureReason;
             result.healthChecked++;
-            if (!alive) {
+            if (healthStatus === "inactive") {
               console.log(`[crawler] health-check FAIL ${t.namespace} (${t.endpointUrl})`);
             }
           } else {

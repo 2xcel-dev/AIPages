@@ -144,9 +144,10 @@ if (isMainModule) {
         console.log(`Total eligible endpoints: ${summary.totalEligible}`);
         console.log(`Active (healthy):         ${summary.active}`);
         console.log(`Inactive (unhealthy):     ${summary.inactive}`);
+        console.log(`Unknown (not proven):     ${summary.unknown}`);
         console.log(`Duration:                 ${summary.durationMs}ms`);
         for (const r of summary.results) {
-          const flag = r.healthStatus === "active" ? "✅ ACTIVE" : "❌ INACTIVE";
+          const flag = { active: "✅ ACTIVE", inactive: "❌ INACTIVE", unknown: "❔ UNKNOWN" }[r.healthStatus];
           const reason = r.failureReason ? ` (Reason: ${r.failureReason})` : "";
           console.log(`  - [${flag}] ${r.namespace} -> ${r.endpointUrl} [${r.latencyMs}ms]${reason}`);
         }

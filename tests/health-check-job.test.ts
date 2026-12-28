@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import http from 'node:http';
 import { InMemoryToolStore } from '../src/db.js';
 import type { Tool } from '../src/types.js';
+import { config } from '../src/config.js';
+import { probeFirstPartyTool } from '../src/health-check.js';
 import {
   isEligibleTool,
   sanitizeFailureReason,
@@ -14,7 +16,11 @@ describe('Focused Health-Check Job & Persistence Model', () => {
   let server: http.Server;
   let serverUrl: string;
 
+  // The test server is on this computer, which the guard blocks by default.
+  const guard = config as { proxyAllowPrivate: boolean };
+
   before(async () => {
+    guard.proxyAllowPrivate = true;
     server = http.createServer((req, res) => {
       const url = req.url ?? '/';
       if (url === '/ok') {
@@ -34,6 +40,18 @@ describe('Focused Health-Check Job & Persistence Model', () => {
             res.end();
           }
         }, 3000);
+      } else if (url === '/get-only') {
+        res.writeHead(req.method === 'GET' ? 200 : 405);
+        res.end();
+      } else if (url === '/stream') {
+        res.writeHead(200, { 'Content-Type': 'text/event-stream' });
+        res.write('data: hello\n\n'); // never ends
+      } else if (url === '/to-private') {
+        res.writeHead(302, { Location: 'http://169.254.169.254/latest/meta-data' });
+        res.end();
+      } else if (url === '/paid') {
+        res.writeHead(402, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ accepts: [{ amount: '100000' }] }));
       } else {
         res.writeHead(200);
         res.end();
@@ -49,6 +67,7 @@ describe('Focused Health-Check Job & Persistence Model', () => {
   });
 
   after(async () => {
+    guard.proxyAllowPrivate = false;
     await new Promise<void>((resolve) => server.close(() => resolve()));
   });
 
@@ -103,22 +122,100 @@ describe('Focused Health-Check Job & Persistence Model', () => {
   describe('probeEndpoint', () => {
     it('returns healthy: true for 200 responses', async () => {
       const probe = await probeEndpoint(`${serverUrl}/ok`, 1000);
-      assert.equal(probe.healthy, true);
+      assert.equal(probe.healthStatus, 'active');
       assert.equal(probe.statusCode, 200);
       assert.equal(probe.failureReason, null);
       assert.ok(probe.latencyMs >= 0);
     });
 
-    it('returns healthy: true for 404 responses (server is reachable)', async () => {
+    it('says unknown for 404, because the tool itself was not confirmed', async () => {
       const probe = await probeEndpoint(`${serverUrl}/not-found`, 1000);
-      assert.equal(probe.healthy, true);
+      assert.equal(probe.healthStatus, 'unknown');
       assert.equal(probe.statusCode, 404);
-      assert.equal(probe.failureReason, null);
     });
 
+    it('accepts servers that only answer GET, and streams that never end', async () => {
+      assert.equal((await probeEndpoint(`${serverUrl}/get-only`, 1000)).healthStatus, 'active');
+      assert.equal((await probeEndpoint(`${serverUrl}/stream`, 1000)).healthStatus, 'active');
+    });
+
+    it('never calls a private address, directly or through a redirect', async () => {
+      guard.proxyAllowPrivate = false;
+      try {
+        const direct = await probeEndpoint(`${serverUrl}/ok`, 1000);
+        assert.equal(direct.healthStatus, 'unknown');
+        assert.equal(direct.statusCode, undefined);
+      } finally {
+        guard.proxyAllowPrivate = true;
+      }
+      const lookups: string[] = [];
+      const original = http.request;
+      (http as any).request = (opts: any, cb: any) => {
+        lookups.push(opts.hostname);
+        // Turn the guard back on once the first hop is on its way.
+        guard.proxyAllowPrivate = false;
+        return original(opts, cb);
+      };
+      try {
+        const probe = await probeEndpoint(`${serverUrl}/to-private`, 1000);
+        assert.equal(probe.healthStatus, 'unknown');
+        assert.deepEqual(lookups, ['127.0.0.1'], 'the redirect target must never be contacted');
+      } finally {
+        http.request = original;
+        guard.proxyAllowPrivate = true;
+      }
+    });
+  });
+
+  describe('probeFirstPartyTool', () => {
+    const tool = (path: string, model: 'free' | 'paid', costPerCall: number) =>
+      ({ namespace: 'net.2xcel.aus.t', schema: {}, endpointUrl: `${serverUrl}${path}`, pricing: { model, costPerCall } }) as unknown as Tool;
+
+    it('passes a paid tool only when it asks for the listed price', async () => {
+      assert.equal((await probeFirstPartyTool(tool('/paid', 'paid', 0.1))).healthStatus, 'active');
+      assert.match((await probeFirstPartyTool(tool('/paid', 'paid', 0.2))).failureReason!, /listed price/);
+      assert.equal((await probeFirstPartyTool(tool('/ok', 'paid', 0.1))).healthStatus, 'inactive');
+    });
+
+    it('passes a free tool only when it returns a result', async () => {
+      assert.equal((await probeFirstPartyTool(tool('/ok', 'free', 0))).healthStatus, 'active');
+      assert.equal((await probeFirstPartyTool(tool('/not-found', 'free', 0))).healthStatus, 'inactive');
+    });
+  });
+
+  describe('alerts', () => {
+    it('sends one alert when a working tool stops working, and none while it stays down', async () => {
+      const store = new InMemoryToolStore();
+      await store.upsert({
+        namespace: 'com.example.down', name: 'Down', description: 'Down', schema: {}, connectionType: 'http',
+        endpointUrl: `${serverUrl}/error-502`, healthStatus: 'active', updatedAt: new Date(),
+      });
+      const sent: string[] = [];
+      const originalFetch = globalThis.fetch;
+      const saved = { token: process.env.TLG_BOT_TOKEN, chat: process.env.TLG_CHAT_ID };
+      process.env.TLG_BOT_TOKEN = 'fake';
+      process.env.TLG_CHAT_ID = '1';
+      globalThis.fetch = (async (_url: unknown, init: any) => {
+        sent.push(JSON.parse(init.body).text);
+        return new Response('{}');
+      }) as typeof fetch;
+      try {
+        await runHealthCheckJob({ store, timeoutMs: 1000 });
+        await runHealthCheckJob({ store, timeoutMs: 1000 });
+      } finally {
+        globalThis.fetch = originalFetch;
+        if (saved.token === undefined) delete process.env.TLG_BOT_TOKEN; else process.env.TLG_BOT_TOKEN = saved.token;
+        if (saved.chat === undefined) delete process.env.TLG_CHAT_ID; else process.env.TLG_CHAT_ID = saved.chat;
+      }
+      assert.equal(sent.length, 1);
+      assert.match(sent[0], /com\.example\.down: HTTP 502/);
+    });
+  });
+
+  describe('probeEndpoint failures', () => {
     it('returns healthy: false for 502 Bad Gateway responses without body', async () => {
       const probe = await probeEndpoint(`${serverUrl}/error-502`, 1000);
-      assert.equal(probe.healthy, false);
+      assert.equal(probe.healthStatus, 'inactive');
       assert.equal(probe.statusCode, 502);
       assert.ok(probe.failureReason?.includes('HTTP 502'));
     });
@@ -129,7 +226,7 @@ describe('Focused Health-Check Job & Persistence Model', () => {
       const probe = await probeEndpoint(`${serverUrl}/timeout`, timeoutMs);
       const elapsed = performance.now() - start;
 
-      assert.equal(probe.healthy, false);
+      assert.equal(probe.healthStatus, 'inactive');
       assert.ok(elapsed < 1500, `Expected bounded timeout < 1500ms, took ${elapsed}ms`);
       assert.ok(probe.failureReason?.includes('timed out'));
     });
@@ -137,7 +234,7 @@ describe('Focused Health-Check Job & Persistence Model', () => {
     it('handles connection refused without throwing', async () => {
       // Ephemeral port that is closed
       const probe = await probeEndpoint('http://127.0.0.1:59999/none', 500);
-      assert.equal(probe.healthy, false);
+      assert.equal(probe.healthStatus, 'inactive');
       assert.ok(probe.failureReason?.includes('Connection refused') || probe.failureReason?.length! > 0);
     });
   });
