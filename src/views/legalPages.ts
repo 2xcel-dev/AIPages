@@ -110,7 +110,7 @@ ${renderGoogleAnalyticsHead()}
         <ul class="legal-list">
           <li>${renderCheckIcon()} <span><strong>Page visits:</strong> The page, the page you came from, your browser type, a random visitor ID saved in your browser, and your IP address with the last part removed.</span></li>
           <li>${renderCheckIcon()} <span><strong>Tool calls:</strong> Which tool was called, the caller ID that was sent, the time, how long it took, the fee, and whether it worked, including any error message.</span></li>
-          <li>${renderCheckIcon()} <span><strong>Payments:</strong> The transaction hash or payment ID, so the same payment can't be used twice. Payments on Base are public by design.</span></li>
+          <li>${renderCheckIcon()} <span><strong>Payments:</strong> The transaction hash, the wallet that paid, the amount, the tool and the time, so we can keep our books and stop a payment being used twice. Payments on Base are public by design.</span></li>
           <li>${renderCheckIcon()} <span><strong>Searches with no match:</strong> The search words are saved and may be shown on the public <a href="/bounties">bounties page</a>. Please don't put private details in a search.</span></li>
           <li>${renderCheckIcon()} <span><strong>What you submit:</strong> Tool listings, requests, job results and any email address you send us.</span></li>
         </ul>
