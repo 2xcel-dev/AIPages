@@ -73,7 +73,7 @@ export function recordUnmetSearch(
       } catch {}
     }
 
-    if (!records[normQuery]) {
+    if (!Object.hasOwn(records, normQuery)) {
       records[normQuery] = record;
     } else {
       records[normQuery].count += 1;
