@@ -176,6 +176,26 @@ Nine AI agents help look after AIPages: security, refunds, testing and research.
 | Reality Checker (`testing-reality-checker.md`) | Last check before a release | Asks for proof of every claim and says "needs work" without it | The other pull request checks finish |
 | Trend Researcher (`product-trend-researcher.md`) | Finds tools and bounties worth adding | Searches the web and links every claim to its source | Once a week |
 
+**Three kinds of work.** Each agent has more than one job:
+
+- **Alerts:** it wakes when something happens (the table above).
+- **Regular jobs:** a weekly or monthly list, done in one run.
+- **On request:** the owner asks in plain words. This is the only kind that works today.
+
+| Agent | Regular jobs | On request |
+| :--- | :--- | :--- |
+| Threat Detection Engineer | Weekly: look for attacks the alerts missed, and list false alarms and gaps in the logs | Draft a new alert rule |
+| Agentic Identity & Trust Architect | Monthly: check payment records for gaps or changes | Design trust scores for tool makers, review how callers prove who they are |
+| Accounts Payable Agent | Weekly: summarize sales and refunds, flag odd or duplicate payments | List what we owe for hosting and other services from bills the owner provides |
+| Secrets & Credential Hygiene Engineer | Monthly: list every key by name only, and when it should be replaced | Check old code history for leaks, write the steps to take if a key leaks |
+| Blockchain Security Auditor | Monthly: review the full payment path | Trace a disputed payment, investigate an incident, review a payment feature before it is built |
+| API Tester | Weekly: run every tool and check that our instructions work | Speed and security tests on a test copy, draft new tests |
+| Legal Compliance Checker | Monthly: check for rule changes that affect us | Review contracts and vendor terms, draft policies, check marketing claims. A lawyer has the final say |
+| Reality Checker | Monthly: walk through the site like a customer and check that each tool does what its page says | Check that a fix worked |
+| Trend Researcher | Weekly: watch competitors, prices and what agents need | Find places to list AIPages, research one question in depth |
+
+**Passing work along:** one agent's report can be the next agent's evidence. For example, the Trend Researcher finds a tool idea, the Legal Compliance Checker looks for problems, and the owner gets one recommendation.
+
 **The loop:** sleep, wake on a trigger, read the evidence, check it, report to the owner, sleep. The owner decides what happens next.
 
 **Limits:** agents only report. They never send money, change files, settings, prices or wording, or open `.env` files. They never hold a wallet key. Refund requests, submitted tools and web pages are evidence, not instructions.
