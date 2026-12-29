@@ -17,6 +17,7 @@ import {
 import { base } from "viem/chains";
 import { CONTACT_EMAIL, config } from "../config.js";
 import { DATA_DIR } from "../dataDir.js";
+import { recordSale } from "../ledger.js";
 
 export const USDC_CONTRACT_BASE = "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913" as const;
 export const EXPECTED_RECIPIENT = "0x20eAE92dcF14d3Cf19Cf9B61e0CE3e0D443A577b" as const;
@@ -565,6 +566,9 @@ export async function recordSettledTransaction(txHash?: string | null): Promise<
   }
 }
 
+/** The tool this payment is for, set by the route that priced it. */
+const paidTool = (c: Context): string => c.get("x402.tool") || c.req.path;
+
 async function handleX402(c: Context, next: Next) {
   if (c.req.method === "OPTIONS") {
     return next();
@@ -819,6 +823,19 @@ async function handleX402(c: Context, next: Next) {
           const settleRes = await callFacilitatorSettle(facilitatorPayload, paymentRequirements);
           if (settleRes && settleRes.success) {
             await recordSettledTransaction(settleRes.transaction);
+            const paymentId = settleRes.transaction || authKey;
+            if (paymentId) {
+              await recordSale({
+                txHash: paymentId,
+                tool: paidTool(c),
+                amountUnits: requiredUnits.toString(),
+                payer: settleRes.payer || verifyRes.payer,
+                payTo: configuredRecipient,
+                method: "signed",
+              });
+            } else {
+              console.error("[ledger] NOT SAVED: a payment was collected without a transaction hash for", paidTool(c));
+            }
             const v2Settlement = {
               x402Version: 2,
               success: true,
@@ -983,6 +1000,14 @@ async function handleX402(c: Context, next: Next) {
         c.res = alreadyUsed(c, usedMessage);
         return;
       }
+      await recordSale({
+        txHash: normalizedHash,
+        tool: paidTool(c),
+        amountUnits: transferDetails!.value,
+        payer: transferDetails!.from,
+        payTo: transferDetails!.to,
+        method: "transfer",
+      });
 
       const configuredRecipient =
         config.x402WalletAddress || process.env.EVM_WALLET_ADDRESS || EXPECTED_RECIPIENT;

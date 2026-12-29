@@ -39,6 +39,7 @@ import { trackInvocation, identifyAgent } from "./analytics.js";
 import { metrics } from "./metrics.js";
 import { freeTierManager } from "./free-tier.js";
 import { recordSettledTransaction, TOOL_RESPONSE_SCHEMA } from "./middleware/x402.js";
+import { recordSale } from "./ledger.js";
 import {
   sanitizeSchema,
   auditFinancialTransactions,
@@ -928,6 +929,14 @@ async function executeAndLog(
         );
         if (settleResult.success) {
           await recordSettledTransaction(settleResult.transaction);
+          await recordSale({
+            txHash: settleResult.transaction,
+            tool: tool.namespace,
+            amountUnits: paymentCtx.requirements.amount,
+            payer: settleResult.payer,
+            payTo: paymentCtx.requirements.payTo,
+            method: "signed",
+          });
           feeStatus = "collected";
         } else {
           feeStatus = "not_collected";

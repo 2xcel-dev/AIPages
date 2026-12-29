@@ -37,6 +37,7 @@ import { metrics } from "./metrics.js";
 import { trackSubmission, trackSearch, shutdownAnalytics, getUnmetSearches } from "./analytics.js";
 import { deriveReliability, type Tool, type ToolSchema, type ConnectionType, type HealthStatus, type SearchResult } from "./types.js";
 import { x402PaymentMiddleware, MongoReplayStore, setReplayStore } from "./middleware/x402.js";
+import { MongoLedger, getLedger, ledgerCsv, setLedger } from "./ledger.js";
 import { default as agentScraperRouter } from "./routes/agentScraper.js";
 import { default as ticketsRouter } from "./routes/tickets.js";
 import { default as jobsRouter } from "./routes/jobs.js";
@@ -148,6 +149,7 @@ function ensureInvokeRoutesMounted() {
       const price = tool ? callPriceUsdc(tool) : 0;
       if (price > 0) {
         (c as any).set("x402.requiredAmountUnits", parseUnits(String(price), 6));
+        (c as any).set("x402.tool", tool!.namespace);
       }
 
       const paymentHeader =
@@ -1883,6 +1885,25 @@ app.get("/api/x402-test", x402PaymentMiddleware, (c) => {
   });
 });
 
+// ── Sales ledger download (private) ────────────────────────
+// LEDGER_KEY is its own key: it can read the ledger and do nothing else.
+const LEDGER_PAGE = 5000;
+app.get("/api/ledger.csv", async (c) => {
+  c.header("Cache-Control", "no-store");
+  const expected = process.env.LEDGER_KEY ?? "";
+  if (expected.length < 32) return c.json({ error: "Ledger download is switched off: LEDGER_KEY is missing or shorter than 32 characters." }, 503);
+  const given = (c.req.header("authorization") ?? "").replace(/^Bearer\s+/i, "").trim();
+  if (!timingSafeEqualStr(given, expected)) return c.json({ error: "Unauthorized" }, 401);
+  const since = new Date(c.req.query("since") ?? 0);
+  if (Number.isNaN(since.getTime())) return c.json({ error: "since must be a date, such as 2026-12-28T00:00:00Z" }, 400);
+  // A full page means there may be more: ask again with `since` set to the last date received.
+  const entries = await getLedger().list(since, LEDGER_PAGE);
+  return c.body(ledgerCsv(entries), 200, {
+    "Content-Type": "text/csv; charset=utf-8",
+    "Content-Disposition": 'attachment; filename="aipages-ledger.csv"',
+  });
+});
+
 // ── Agent Scraper & Invoke Routes ────────────────────────────
 ensureInvokeRoutesMounted();
 app.route("/", agentScraperRouter);
@@ -1905,6 +1926,9 @@ export async function initApp(): Promise<{ store: ToolStore; app: Hono }> {
 
     // Initialize persistent rate limiting when MongoDB is available.
     if (mongoClient) {
+      // First, so a problem with the steps below can't send sales to a file that a redeploy wipes.
+      const mongoLedger = new MongoLedger(mongoClient.db("aipages").collection("ledger"));
+      setLedger(mongoLedger);
       try {
         const db = mongoClient.db("aipages");
         const rateColl = db.collection("rate_limits");
@@ -1918,6 +1942,8 @@ export async function initApp(): Promise<{ store: ToolStore; app: Hono }> {
         await mongoReplay.ensureIndexes();
         setReplayStore(mongoReplay);
         console.log("[replay-cache] MongoDB-backed persistent replay protection enabled");
+
+        await mongoLedger.ensureIndexes();
       } catch (err: any) {
         console.warn("[replay-cache] Failed to init persistent stores, using fallback:", err?.message);
       }
