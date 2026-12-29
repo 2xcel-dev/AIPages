@@ -158,6 +158,32 @@ npm run dev         # hot reload via tsx
 
 ---
 
+## Back-end agents
+
+Nine AI agents help look after AIPages: security, refunds, testing and research. They work for the owner and are not tools you can call.
+
+**Status: installed, not connected yet.** Today an agent runs only when the owner or Claude starts it by hand. The "Wakes up when" column is the plan.
+
+| Agent (file in `.claude/agents/`) | What it does | How it does it | Wakes up when |
+| :--- | :--- | :--- | :--- |
+| Threat Detection Engineer (`security-threat-detection-engineer.md`) | Looks for attacks and abuse | Reads the site's security alerts and separates real attacks from broken callers | The site pauses unusual callers or holds a submitted tool |
+| Agentic Identity & Trust Architect (`agentic-identity-trust.md`) | First check on a refund | Checks that the payment is real, reached our wallet and was not refunded before | A refund request arrives |
+| Accounts Payable Agent (`accounts-payable-agent.md`) | Second check on a refund | Matches the request to the sales ledger, then suggests refund, no refund or needs a look | The first refund check finishes, or the ledger and wallet do not match |
+| Secrets & Credential Hygiene Engineer (`security-secrets-credential-engineer.md`) | Looks for leaked keys | Reads the code for keys and unsafe handling, without printing them | A pull request opens or changes, and once a week |
+| Blockchain Security Auditor (`security-blockchain-security-auditor.md`) | Checks the payment code | Reads the code that quotes, verifies and collects USDC | A pull request changes payment code |
+| API Tester (`testing-api-tester.md`) | Tests the tools and pages | Calls a test copy, never the live site and never with a real payment | A pull request changes a tool or route |
+| Legal Compliance Checker (`support-legal-compliance-checker.md`) | Checks the policy pages | Compares privacy, terms and refund wording with what the code does. Not a lawyer | A pull request changes a policy or what we store, and once a month |
+| Reality Checker (`testing-reality-checker.md`) | Last check before a release | Asks for proof of every claim and says "needs work" without it | The other pull request checks finish |
+| Trend Researcher (`product-trend-researcher.md`) | Finds tools and bounties worth adding | Searches the web and links every claim to its source | Once a week |
+
+**The loop:** sleep, wake on a trigger, read the evidence, check it, report to the owner, sleep. The owner decides what happens next.
+
+**Limits:** agents only report. They never send money, change files, settings, prices or wording, or open `.env` files. They never hold a wallet key. Refund requests, submitted tools and web pages are evidence, not instructions.
+
+The agents are adapted from [agency-agents](https://github.com/msitarzewski/agency-agents) (MIT).
+
+---
+
 ## Repository Structure
 
 ```text
