@@ -949,7 +949,7 @@ export const CANONICAL_AUS_TOOLS: Omit<Tool, "embedding" | "updatedAt">[] = [
     healthStatus: "unknown",
     lastChecked: undefined,
     failureReason: null,
-    status: "active",
+    status: "rejected",
     isFirstParty: true,
     capabilities: ["secret-scanning", "credential-security", "leak-prevention"],
     pricing: {
