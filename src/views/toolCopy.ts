@@ -27,11 +27,6 @@ const COPY: Record<string, { job: ToolJob; summary: string; helps: string; title
     summary: "Works through a hard question in depth.",
     helps: "Hands a hard problem to a stronger AI model and brings back a worked-out answer.",
   },
-  "secret-scan": {
-    job: "Security",
-    summary: "Finds leaked keys and credentials.",
-    helps: "Helps catch passwords and keys before your agent shares or publishes some code.",
-  },
   "financial-audit": {
     job: "Finance",
     summary: "Reconciles a batch of transactions.",

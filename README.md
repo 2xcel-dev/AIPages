@@ -120,7 +120,6 @@ The following core micro-utilities are natively hosted on the AUS node (`aus.2xc
 | `net.2xcel.aus.claude-reason` | $0.12 USDC | Deep analytical reasoning via Anthropic Messages API |
 | `net.2xcel.aus.browser-stealth` | $0.15 USDC | Live public web extraction to Markdown, HTML, or JSON |
 | `net.2xcel.aus.media-transcoder` | $0.15 USDC | Base64 payload verification, size audit, and SHA-256 hashing |
-| `net.2xcel.aus.secret-scan` | $0.20 USDC | Credential, API key, and private key leak scanner |
 | `net.2xcel.aus.financial-audit` | $0.25 USDC | Batch transaction volume reconciliation and threshold flagging |
 | `net.2xcel.aus.rugcheck` | $0.25 USDC | Live Base Mainnet RPC bytecode, EIP-1967 proxy, and GoPlus audit |
 | `net.2xcel.aus.agentic-audit` | $0.35 USDC | Autonomous workflow trace auditing, loop detection, and spend check |

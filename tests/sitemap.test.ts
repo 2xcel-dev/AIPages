@@ -156,7 +156,7 @@ describe("Task 9: XML Sitemap & Discovery (/sitemap.xml & /robots.txt)", () => {
       assert.ok(body.includes("<loc>https://aipages.tech/tool</loc>"));
 
       // All 8 canonical AUS tools must be present
-      for (const aus of CANONICAL_AUS_TOOLS) {
+      for (const aus of CANONICAL_AUS_TOOLS.filter((t) => t.status !== "rejected")) {
         assert.ok(
           body.includes(`<loc>https://aipages.tech/tool/${aus.namespace}</loc>`),
           `Expected sitemap to include canonical AUS tool ${aus.namespace}`,

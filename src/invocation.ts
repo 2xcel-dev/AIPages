@@ -60,7 +60,6 @@ import {
   chunkSemanticText,
   distillMarkdown,
   repairJson,
-  scanSecrets,
 } from "./services/index.js";
 
 // ── x402 payment verification ─────────────────────────────────────────
@@ -796,7 +795,6 @@ export const FIRST_PARTY_HANDLERS: Record<string, FirstPartyHandler> = {
   "net.2xcel.aus.semantic-chunker": chunkSemanticText,
   "net.2xcel.aus.markdown-distill": distillMarkdown,
   "net.2xcel.aus.json-repair": repairJson,
-  "net.2xcel.aus.secret-scan": scanSecrets,
 };
 
 export function getFirstPartyHandlerCount(): number {

@@ -31,7 +31,7 @@ describe("llms.txt Machine Manifest for AI Crawlers", () => {
 
   it("lists all first-party AUS fleet tools with pricing and capability tags", () => {
     const markdown = generateLlmsTxt(tools);
-    for (const tool of CANONICAL_AUS_TOOLS) {
+    for (const tool of CANONICAL_AUS_TOOLS.filter((t) => t.status !== "rejected")) {
       assert.ok(markdown.includes(tool.name), `Must include tool name: ${tool.name}`);
       assert.ok(markdown.includes(`/tool/${tool.namespace}`), `Must link to tool: ${tool.namespace}`);
     }
